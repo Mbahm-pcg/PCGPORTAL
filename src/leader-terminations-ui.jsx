@@ -26,6 +26,7 @@ const STATUS = {
   asking: ['Waiting for a YES or NO', '#d97706'],
   approved: ['Approved', '#16a34a'],
   declined: ['Skipped (NO)', '#6b7280'],
+  expired: ['Too old to text - answer here if needed', '#6b7280'],
 };
 
 export function LeaderTerminations({ th, isMobile, onBack }) {
@@ -80,7 +81,7 @@ export function LeaderTerminations({ th, isMobile, onBack }) {
               onClick={async () => { setBusy(`v${r.id}`); try { const b = await call({ action: 'delivery', id: r.id }); setDelivery(d => ({ ...d, [r.id]: b.delivery })); } catch (e) { setErr(e.message); } setBusy(null); }}>{busy === `v${r.id}` ? 'Asking Textbelt…' : 'Check delivery'}</button>
           </div>
         )}
-        {r.status === 'asking' && data.canAnswer && (
+        {(r.status === 'asking' || r.status === 'expired') && data.canAnswer && (
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button type="button" className="fin-btn" disabled={busy === `a${r.id}`} style={{ ...S.primary, minHeight: 38 }}
               onClick={() => window.confirm(`Deactivate ${r.name}'s accounts? Their portal login is turned off now and IT is told.`) && act(`a${r.id}`, { action: 'answer', id: r.id, answer: 'yes' }, () => `YES for ${r.name}. IT has been told.`)}>Yes, deactivate</button>

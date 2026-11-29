@@ -1705,7 +1705,8 @@
     waiting: ["Not asked yet", "#6b7280"],
     asking: ["Waiting for a YES or NO", "#d97706"],
     approved: ["Approved", "#16a34a"],
-    declined: ["Skipped (NO)", "#6b7280"]
+    declined: ["Skipped (NO)", "#6b7280"],
+    expired: ["Too old to text - answer here if needed", "#6b7280"]
   };
   function LeaderTerminations({ th, isMobile, onBack }) {
     const S = finStyles(th);
@@ -1766,7 +1767,7 @@
           }
         },
         busy === `v${r.id}` ? "Asking Textbelt\u2026" : "Check delivery"
-      )), r.status === "asking" && data.canAnswer && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(
+      )), (r.status === "asking" || r.status === "expired") && data.canAnswer && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(
         "button",
         {
           type: "button",
@@ -35316,7 +35317,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.38";
+  var APP_VERSION = "v23.39";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {

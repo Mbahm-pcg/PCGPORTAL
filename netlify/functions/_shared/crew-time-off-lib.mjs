@@ -77,20 +77,34 @@ export async function badgesFor(db, employeeId) {
 }
 export async function checkBadge(db, store, employeeId, badge) {
   await db`CREATE TABLE IF NOT EXISTS crew_badge_attempts (employee_id text PRIMARY KEY, fails integer NOT NULL DEFAULT 0, locked_until timestamptz, last_at timestamptz)`;
-  const a = (await db`SELECT fails, locked_until FROM crew_badge_attempts WHERE employee_id = ${String(employeeId)}`)[0];
-  if (a?.locked_until && Date.parse(a.locked_until) > Date.now()) return { ok: false, locked: true };
+  // v23.39: the try is counted atomically BEFORE the (slow) Paycor check. Before, the count was read,
+  // the check ran (up to 8 s), then count+1 was written — parallel guesses all read the same count and
+  // never reached the lock. Now each try takes a numbered slot; slot 6+ inside the window is refused
+  // without checking. An expired lock, or no try for LOCK_MIN minutes, starts the count over.
+  const id = String(employeeId);
+  const slot = (await db`INSERT INTO crew_badge_attempts (employee_id, fails, locked_until, last_at) VALUES (${id}, 1, NULL, now())
+    ON CONFLICT (employee_id) DO UPDATE SET
+      fails = CASE
+        WHEN crew_badge_attempts.locked_until IS NOT NULL AND crew_badge_attempts.locked_until > now() THEN crew_badge_attempts.fails
+        WHEN crew_badge_attempts.locked_until IS NOT NULL OR crew_badge_attempts.last_at < now() - make_interval(mins => ${LOCK_MIN}::int) THEN 1
+        ELSE crew_badge_attempts.fails + 1 END,
+      locked_until = CASE WHEN crew_badge_attempts.locked_until > now() THEN crew_badge_attempts.locked_until ELSE NULL END,
+      last_at = now()
+    RETURNING fails, locked_until`)[0];
+  if (slot?.locked_until && Date.parse(slot.locked_until) > Date.now()) return { ok: false, locked: true };
+  const tries = Number(slot?.fails) || 1;
+  const lockNow = async () => { await db`UPDATE crew_badge_attempts SET locked_until = now() + make_interval(mins => ${LOCK_MIN}::int) WHERE employee_id = ${id} AND (locked_until IS NULL OR locked_until <= now())`; };
+  if (tries > BADGE_TRIES) { await lockNow(); return { ok: false, locked: true, left: 0 }; }
   const want = await badgesFor(db, employeeId);
-  if (!want.size) return { ok: false, noBadge: true };
+  if (!want.size) { await db`UPDATE crew_badge_attempts SET fails = GREATEST(fails - 1, 0) WHERE employee_id = ${id} AND locked_until IS NULL`; return { ok: false, noBadge: true }; }
   if (normBadge(badge) && want.has(normBadge(badge))) {
-    await db`DELETE FROM crew_badge_attempts WHERE employee_id = ${String(employeeId)}`;
+    await db`DELETE FROM crew_badge_attempts WHERE employee_id = ${id}`;
     return { ok: true };
   }
-  const fails = (a && (!a.locked_until || Date.parse(a.locked_until) <= Date.now()) ? a.fails : 0) + 1;
-  const lock = fails >= BADGE_TRIES ? new Date(Date.now() + LOCK_MIN * 60e3).toISOString() : null;
-  await db`INSERT INTO crew_badge_attempts (employee_id, fails, locked_until, last_at) VALUES (${String(employeeId)}, ${lock ? 0 : fails}, ${lock}, now())
-    ON CONFLICT (employee_id) DO UPDATE SET fails = ${lock ? 0 : fails}, locked_until = ${lock}, last_at = now()`;
-  console.warn('[crew-time-off] badge mismatch', String(employeeId).slice(0, 6), lock ? 'LOCKED' : `${fails}/${BADGE_TRIES}`);
-  return { ok: false, left: lock ? 0 : BADGE_TRIES - fails, locked: !!lock };
+  const lock = tries >= BADGE_TRIES;
+  if (lock) await lockNow();
+  console.warn('[crew-time-off] badge mismatch', id.slice(0, 6), lock ? 'LOCKED' : `${tries}/${BADGE_TRIES}`);
+  return { ok: false, left: lock ? 0 : BADGE_TRIES - tries, locked: lock };
 }
 const passSig = (pc, empId, exp) => createHmac('sha256', secret() || 'missing').update(`crew-pass|${pc}|${empId}|${exp}`).digest('base64url');
 export const makePass = (pc, empId) => { const exp = Date.now() + 2 * 3600e3; return `${exp}.${passSig(pc, empId, exp)}`; };

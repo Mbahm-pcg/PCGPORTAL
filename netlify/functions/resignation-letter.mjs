@@ -72,10 +72,10 @@ async function tellMaker(db, row, title, line) {
 
 // Signed by the employee → Drive (store → employee) + the alert list. Claims the row first so it
 // files once. Returns { drive, alert }.
-async function fileLetter(db, id) {
+async function fileLetter(db, id, by = null) {
   const upd = (await db`UPDATE resignation_letters SET status = 'signed', signed_at = COALESCE(signed_at, now()) WHERE id = ${id} AND status IN ('awaiting_signature', 'signed') AND filed_at IS NULL RETURNING *`)[0];
   if (!upd) return null;
-  await auditForm(db, 'resignation', 'filed', upd, null);
+  await auditForm(db, 'resignation', 'filed', upd, by); // v23.39: whoever filed it (null = the employee's own link signature)
   const store = storeOf(upd.pc);
   const v = upd.form_values || {};
   const pdf = Buffer.from(upd.pdf);
@@ -188,7 +188,7 @@ export default async (request) => {
       const r = (await db`SELECT * FROM resignation_letters WHERE id = ${Number(body.id)} AND status = 'signed' AND filed_at IS NULL`)[0];
       if (!r) return json(404, { error: 'That one is already filed — reload.' });
       if (!canSee(r)) return json(403, { error: 'forbidden' });
-      const out = await fileLetter(db, r.id);
+      const out = await fileLetter(db, r.id, { id: authed.sub, role: realType, name: myName });
       return json(200, { ok: !!out?.drive?.saved, drive: out?.drive, alert: out?.alert });
     }
 
@@ -226,7 +226,7 @@ export default async (request) => {
     if (inserted.length) await auditForm(db, 'resignation', row.status === 'signed' ? 'sent_signed_in_person' : 'sent_for_signature', row, { id: authed.sub, role: realType, name: myName });
 
     if (row.status === 'signed') {
-      const out = row.filed_at ? { drive: { saved: true, link: row.drive_link }, alert: row.alert_summary } : await fileLetter(db, row.id);
+      const out = row.filed_at ? { drive: { saved: true, link: row.drive_link }, alert: row.alert_summary } : await fileLetter(db, row.id, { id: authed.sub, role: realType, name: myName });
       return json(200, { ok: true, id: row.id, status: 'signed', already: !inserted.length, drive: out?.drive, alert: out?.alert });
     }
     // Waiting on the employee: email the link (a repeat press within a minute doesn't send twice).

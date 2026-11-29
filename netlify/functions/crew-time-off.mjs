@@ -191,7 +191,9 @@ export default async (request) => {
       }
       // approve, or file again an approved one whose filing failed
       const refile = r.status === 'approved' && (!r.drive_file_id || !r.alerted_at);
-      const upd = refile ? r : (await db`UPDATE crew_time_off SET status = 'approved', office_by = ${Number(authed.sub)}, office_by_name = ${myName}, office_at = now() WHERE id = ${r.id} AND status = 'office' RETURNING *`)[0];
+      // v23.39: two different people — whoever approved as manager can't also approve as the office.
+      if (!refile && r.manager_by != null && Number(r.manager_by) === Number(authed.sub)) return json(409, { error: 'You approved this as the manager - someone else in the office has to do the office step.' });
+      const upd = refile ? r : (await db`UPDATE crew_time_off SET status = 'approved', office_by = ${Number(authed.sub)}, office_by_name = ${myName}, office_at = now() WHERE id = ${r.id} AND status = 'office' AND manager_by IS DISTINCT FROM ${Number(authed.sub)} RETURNING *`)[0];
       if (!upd) return json(409, { error: 'This one was already decided — reload.' });
       await auditForm(db, 'crew_time_off', refile ? 'filed_again' : 'office_approved', upd, { id: authed.sub, role: real, name: myName });
       const v = upd.form_values || {};

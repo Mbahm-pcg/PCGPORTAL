@@ -417,11 +417,13 @@ export default async (request) => {
       await db`UPDATE violation_sign_requests SET signed_pdf = ${signed.toString('base64')} WHERE id = ${r.id}`;
     } catch (e) { await db`UPDATE violation_sign_requests SET signed_at = NULL WHERE id = ${r.id}`; throw e; }
     if (kind === 'resignation') {
+      await auditForm(db, 'resignation', 'signed_by_link', { id: r.notice_id, employee_name: r.employee_name, pc: r.pc }, null); // v23.39: was never logged
       try { await afterResignationSign(db, r.notice_id, signed); } catch (e) { console.error('[violation-sign] after resignation sign', e.message); }
       return json(200, { ok: true, pdf: signed.toString('base64') });
     }
     if (role === 'employee') await db`UPDATE violation_notices SET employee_signed = true WHERE id = ${r.notice_id}`.catch(() => {});
-    await auditForm(db, 'violation', role === 'employee' ? 'signed_by_link' : 'witness_signed_by_link', { id: r.notice_id, employee_name: r.employee_name, pc: r.pc }, null);
+    await auditForm(db, 'violation', role === 'employee' ? 'signed_by_link' : 'witness_signed_by_link', { id: r.notice_id, employee_name: r.employee_name, pc: r.pc },
+      role === 'employee' ? null : { id: null, role: 'witness', name: signer }); // v23.39: a witness was logged as the employee
     // Nothing is filed or sent to the alert list here any more (v22.81 approval step): the notice keeps
     // this latest copy, and once nobody is left to sign it goes to the approver (violation-notice.mjs).
     try {

@@ -7,7 +7,8 @@ import { getStore } from '@netlify/blobs';
 import { neon } from '@neondatabase/serverless';
 import { requireActiveUser, claimDistricts } from './auth-lib/require-user.js';
 import { isInternalCall } from './_shared/internal-key.mjs';
-import { STORES } from './labor-cron.mjs';
+import { STORES, ALL_STORES } from './labor-cron.mjs';
+import { refreshStoreList } from './_shared/store-status.mjs';
 import { recordHealth } from './health-lib/record-health.mjs';
 
 // Same lazy-init pattern as audits.mjs (netlify/functions/audits.mjs) — this
@@ -372,21 +373,61 @@ async function paycorGate(request, action, payload, headers) {
   const admin = role === 'executive' || role === 'it';
   if (ADMIN_ONLY.has(action) && !admin) return no(403, 'Exec / IT only.');
   if (PAY_OFFICE.has(action) && !(admin || role === 'office_staff')) return no(403, 'Exec, IT or office only.');
-  // Managers / DMs / Directors: a store-wide request only for their own store(s) (Paycor legal entity).
-  const le = payload?.legalEntityId != null ? String(payload.legalEntityId) : '';
-  if (le && (role === 'manager' || role === 'dm' || role === 'director')) {
-    let pcs = [];
-    if (role === 'manager') {
-      const r = (await db()`SELECT store_pc FROM users WHERE id = ${user.sub}`.catch(() => []))[0];
-      pcs = r?.store_pc ? [String(r.store_pc)] : [];
-    } else {
-      const ds = claimDistricts(user);
-      pcs = STORES.filter(s => ds.includes(String(s.district))).map(s => String(s.pc));
-    }
-    const entities = new Set(STORES.filter(s => pcs.includes(String(s.pc))).map(s => String(s.paycor)));
-    if (!entities.has(le)) return no(403, 'Only your own store(s).');
+  // Managers / DMs / Directors: only their own store(s) (Paycor legal entity) — both store-wide
+  // requests (legalEntityId) AND per-employee requests (employeeId: pay rates, punches, schedules…).
+  // Before v23.39 only legalEntityId was checked, so any employee's pay rates could be read by id.
+  if (role === 'manager' || role === 'dm' || role === 'director') {
+    const le = payload?.legalEntityId != null ? String(payload.legalEntityId) : '';
+    const empId = payload?.employeeId != null ? String(payload.employeeId) : '';
+    if (!le && !empId) return null;
+    const entities = await allowedEntities(user, role);
+    if (le && !entities.has(le)) return no(403, 'Only your own store(s).');
+    if (empId && !(await employeeInEntities(empId, entities))) return no(403, 'Only employees at your own store(s).');
   }
   return null;
+}
+
+// Paycor legal entities a manager / DM / Director may read. Districts come from the live
+// Locations list (refreshStoreList) so a district reassignment applies at once; closed stores
+// stay readable (their history is still theirs).
+async function allowedEntities(user, role) {
+  await refreshStoreList(STORES, ALL_STORES).catch(() => {});
+  let pcs = [];
+  if (role === 'manager') {
+    const r = (await db()`SELECT store_pc FROM users WHERE id = ${user.sub}`.catch(() => []))[0];
+    pcs = r?.store_pc ? [String(r.store_pc)] : [];
+  } else {
+    const ds = claimDistricts(user).map(String);
+    pcs = ALL_STORES.filter(s => ds.includes(String(s.district))).map(s => String(s.pc));
+  }
+  return new Set(ALL_STORES.filter(s => pcs.includes(String(s.pc))).map(s => String(s.paycor)));
+}
+
+// Is this Paycor employee id (the /employees id space — same as schedulingShifts / employeePunches /
+// payrates) on one of these legal entities' rosters? The nightly employee_directory answers most
+// lookups; someone hired since last night falls back to the live roster (cached 10 min per instance).
+const rosterCache = new Map(); // legalEntityId -> { at, ids:Set }
+async function employeeInEntities(empId, entities) {
+  if (!entities.size) return false;
+  const row = (await db()`SELECT legal_entity_id FROM employee_directory WHERE paycor_employee_id = ${empId}`.catch(() => []))[0];
+  if (row?.legal_entity_id && entities.has(String(row.legal_entity_id))) return true;
+  for (const le of entities) {
+    let hit = rosterCache.get(le);
+    if (!hit || Date.now() - hit.at > 10 * 60 * 1000) {
+      const ids = new Set();
+      let token = null, pages = 0;
+      do {
+        const res = await callPaycor(`/legalentities/${le}/employees${token ? `?continuationToken=${encodeURIComponent(token)}` : ''}`).catch(() => null);
+        if (!res || res.status >= 400) break;
+        for (const r of res.data?.records || []) if (r?.id) ids.add(String(r.id));
+        token = res.data?.continuationToken || null;
+      } while (token && ++pages < 20);
+      hit = { at: Date.now(), ids };
+      rosterCache.set(le, hit);
+    }
+    if (hit.ids.has(empId)) return true;
+  }
+  return false;
 }
 
 export default async (request, context) => {

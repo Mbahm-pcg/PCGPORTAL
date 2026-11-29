@@ -15,6 +15,7 @@ import { requireActiveUser, claimDistricts } from './auth-lib/require-user.js';
 import { formApprovers, mayDecide, usDay } from './_shared/form-approval.mjs';
 import { STORES, ALL_STORES } from './tips-report-cron-background.mjs';
 import { refreshStoreList } from './_shared/store-status.mjs';
+import { officePeople } from './_shared/crew-time-off-lib.mjs';
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const blobs = () => getStore({ name: 'pcg-portal', siteID: process.env.PCG_SITE_ID, token: process.env.PCG_AUTH_TOKEN });
@@ -90,9 +91,11 @@ export default async (request) => {
       if (pcs.has(String(r.pc))) items.push({ kind: 'crewmgr', id: r.id, title: r.employee_name, sub: `Crew time off · ${storeName(r.pc)}${r.form_values ? ` · ${usDay(r.form_values.startDate)} to ${usDay(r.form_values.returnDate)} · ${Number(r.form_values.totalHours)} h · ${r.form_values.leaveType || ''}` : ''}`, at: r.submitted_at });
   });
   await source('crewoffice', async () => {
-    if (!(await listOrFallbackList('pcg_crew_time_off_office_v1', 'pcg_pay_increase_office_step_v1')).includes(me)) return;
-    for (const r of await db`SELECT id, pc, employee_name, form_values, manager_by_name, manager_at FROM crew_time_off WHERE status = 'office' ORDER BY manager_at`.catch(() => []))
-      items.push({ kind: 'crewoffice', id: r.id, title: r.employee_name, sub: `Crew time off · needs the office · ${storeName(r.pc)}${r.form_values ? ` · ${usDay(r.form_values.startDate)} to ${usDay(r.form_values.returnDate)} · ${Number(r.form_values.totalHours)} h` : ''} · approved by ${r.manager_by_name || 'the manager'}`, at: r.manager_at });
+    // v23.39: exactly the same office list crew-time-off.mjs lets act (officePeople), so nobody is shown an item they'd get a 403 on;
+    // and not the item they already approved as the manager (someone else has to do the office step).
+    if (!(await officePeople()).ids.includes(me)) return;
+    for (const r of await db`SELECT id, pc, employee_name, form_values, manager_by, manager_by_name, manager_at FROM crew_time_off WHERE status = 'office' ORDER BY manager_at`.catch(() => []))
+      if (String(r.manager_by ?? '') !== me) items.push({ kind: 'crewoffice', id: r.id, title: r.employee_name, sub: `Crew time off · needs the office · ${storeName(r.pc)}${r.form_values ? ` · ${usDay(r.form_values.startDate)} to ${usDay(r.form_values.returnDate)} · ${Number(r.form_values.totalHours)} h` : ''} · approved by ${r.manager_by_name || 'the manager'}`, at: r.manager_at });
   });
 
   items.sort((a, b) => String(a.at).localeCompare(String(b.at)));

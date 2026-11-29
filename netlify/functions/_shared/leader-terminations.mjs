@@ -134,7 +134,9 @@ export async function detectLeaderTerminations(db) {
   await Promise.all(Array.from({ length: 6 }, async () => {
     for (let u; (u = queue.shift());) {
       try {
-        const res = await callPaycor(`/employees/${encodeURIComponent(u.paycor_employee_id)}`);
+        // v23.39: ?include=All — without it Paycor leaves out statusData / employmentDateData, so
+        // extractTermination never saw a termination (same include every other single-employee read uses).
+        const res = await callPaycor(`/employees/${encodeURIComponent(u.paycor_employee_id)}?include=All`);
         if (res.status !== 200 || !res.data) { errors++; continue; }
         checked++;
         const rec = res.data?.records?.[0] || res.data;
@@ -175,6 +177,12 @@ export async function askWaiting(db, { force = false } = {}) {
     const h = etHour();
     if (h < WINDOW.start || h >= WINDOW.end) return { asked: 0, held: 'night' };
   }
+  // v23.39: never ask about an old case. Rows recorded while Live was off stay 'waiting'; switching
+  // Live on used to text about every one of them, however old (a YES then turned off a login weeks
+  // later). Anything terminated more than RECENT_DAYS ago is set aside as 'expired' — it still shows
+  // on the screen, and can be handled there by hand.
+  await db`UPDATE leader_terminations SET status = 'expired' WHERE status = 'waiting' AND is_test = false
+    AND termination_date::date < ${minusDays(todayET(), RECENT_DAYS)}::date`;
   const rows = await db`SELECT * FROM leader_terminations WHERE status = 'waiting' AND is_test = false ORDER BY detected_at LIMIT 10`;
   for (const r of rows) await ask(db, r);
   return { asked: rows.length };
@@ -238,7 +246,7 @@ export async function handleReply(db, { fromNumber, text, data }) {
 export async function answer(db, id, ans, { by, phone = null, via }) {
   const upd = (await db`UPDATE leader_terminations SET status = ${ans === 'yes' ? 'approved' : 'declined'}, answer = ${ans}, answered_by = ${by},
       answered_phone = ${phone}, answered_at = now(), answered_via = ${via}
-    WHERE id = ${id} AND status IN ('asking', 'waiting') RETURNING *`)[0];
+    WHERE id = ${id} AND (status IN ('asking', 'waiting') OR (status = 'expired' AND ${via} = 'portal')) RETURNING *`)[0];
   if (!upd) {
     const r = (await db`SELECT * FROM leader_terminations WHERE id = ${id}`)[0];
     if (phone && r?.answered_by) await textThem([phone], `${r.answered_by} already answered ${String(r.answer || '').toUpperCase()} about ${r.name}. Nothing else to do.`);
