@@ -260,6 +260,19 @@
 # v23.24: every portal screen has its own address (/labor, /tools/missing-hours, ...). Any path that
 # isn't a real file or a function serves the app, which opens that screen. Real files (app.js,
 # terms.html, images, fonts) are served as-is, and /.netlify/functions/* is never rewritten.
+# iOS app source (Capacitor) lives in this repo but is not part of the website.
+[[redirects]]
+  from = "/ios/*"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/ios-shell/*"
+  to = "/index.html"
+  status = 404
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

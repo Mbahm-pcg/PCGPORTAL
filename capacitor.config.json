@@ -1,0 +1,16 @@
+{
+  "appId": "com.peoplecapitalgroup.uop",
+  "appName": "PCG Portal",
+  "webDir": "ios-shell",
+  "server": {
+    "url": "https://uop.peoplecapitalgroup.com",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "scheme": "PCG Portal",
+    "backgroundColor": "#111118",
+    "contentInset": "never",
+    "allowsLinkPreview": false
+  }
+}
