@@ -11,6 +11,7 @@ Netlify deploy shows up in the app immediately — no App Store resubmission for
 | Native project | `ios/App/App.xcodeproj` (Swift Package Manager, no CocoaPods) |
 | Offline screen | `ios-shell/offline.html` (shown when the site can't load) |
 | Min iOS | 15.0 |
+| Status bar / home bar | Page starts below the status bar (`contentInset: "always"`); `ios/App/App/MainViewController.swift` paints the strips above and below it with the colour the page is showing at its edges, so the app looks edge to edge in light and dark mode |
 
 `/ios/*` and `/ios-shell/*` return 404 on the website (`netlify.toml`) — they're app source, not site pages.
 
