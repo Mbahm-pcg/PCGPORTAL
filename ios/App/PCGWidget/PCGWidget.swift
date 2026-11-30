@@ -281,6 +281,10 @@ struct PCGWidgetBundle: WidgetBundle {
         PCGClockWidget()
         PCGApprovalsWidget()
         ClockLiveActivityWidget()
+        if #available(iOS 18.0, *) {
+            ClockInControl()
+            ClockOutControl()
+        }
     }
 }
 

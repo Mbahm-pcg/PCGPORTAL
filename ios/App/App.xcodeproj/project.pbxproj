@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B1D6E7000000000000000051 /* PCGAppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000050 /* PCGAppShortcuts.swift */; };
 		B1D6E7000000000000000041 /* PCGWidgetTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000040 /* PCGWidgetTheme.swift */; };
 		B1D6E7000000000000000031 /* PCGClockIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000030 /* PCGClockIntents.swift */; };
 		B1D6E7000000000000000032 /* PCGClockIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000030 /* PCGClockIntents.swift */; };
@@ -28,6 +29,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		B1D6E7000000000000000050 /* PCGAppShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PCGAppShortcuts.swift; sourceTree = "<group>"; };
 		B1D6E7000000000000000040 /* PCGWidgetTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PCGWidgetTheme.swift; sourceTree = "<group>"; };
 		B1D6E7000000000000000030 /* PCGClockIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PCGClockIntents.swift; sourceTree = "<group>"; };
 		B1D6E7000000000000000033 /* PCGClockApprovalsWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PCGClockApprovalsWidgets.swift; sourceTree = "<group>"; };
@@ -141,6 +143,7 @@
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				A1C0FFEE00000000000000A1 /* MainViewController.swift */,
+				B1D6E7000000000000000050 /* PCGAppShortcuts.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -276,6 +279,7 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				A1C0FFEE00000000000000A2 /* MainViewController.swift in Sources */,
+				B1D6E7000000000000000051 /* PCGAppShortcuts.swift in Sources */,
 				B1D6E7000000000000000002 /* PCGWidgetShared.swift in Sources */,
 				B1D6E7000000000000000031 /* PCGClockIntents.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,

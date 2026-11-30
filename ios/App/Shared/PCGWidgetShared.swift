@@ -203,12 +203,12 @@ enum WidgetAPI {
     }
 
     /// A time clock punch from the widget's button. Returns the new clock status.
-    static func punch(_ punchType: String, widgetKey: String) async throws -> ClockStatus {
+    static func punch(_ punchType: String, widgetKey: String, source: String = "widget") async throws -> ClockStatus {
         var req = URLRequest(url: PCGShared.endpoint)
         req.httpMethod = "POST"
         req.setValue("Bearer \(widgetKey)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: ["action": "punch", "punchType": punchType])
+        req.httpBody = try JSONSerialization.data(withJSONObject: ["action": "punch", "punchType": punchType, "source": source])
         req.timeoutInterval = 20
         let (data, resp) = try await URLSession.shared.data(for: req)
         if (resp as? HTTPURLResponse)?.statusCode == 409 { throw WidgetAPIError.conflict }

@@ -101,3 +101,106 @@ enum ClockLiveActivity {
         for a in Activity<ClockActivityAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
     }
 }
+
+// MARK: - Siri / Action Button / Control Center
+
+/// What Siri says, worked out from the clock before and after the punch.
+enum ClockSpeech {
+    static func time(_ d: Date?) -> String { (d ?? .now).formatted(date: .omitted, time: .shortened) }
+    static func duration(minutes: Int?) -> String {
+        let m = max(0, minutes ?? 0)
+        let h = m / 60, r = m % 60
+        if h == 0 { return "\(r) minute\(r == 1 ? "" : "s")" }
+        return "\(h) hour\(h == 1 ? "" : "s")\(r > 0 ? " \(r) minute\(r == 1 ? "" : "s")" : "")"
+    }
+}
+
+@available(iOS 17.0, *)
+enum ClockIntentError: Error, CustomLocalizedStringResourceConvertible {
+    case signedOut, notOffice, notLinked, unavailable
+    var localizedStringResource: LocalizedStringResource {
+        switch self {
+        case .signedOut: return "Open PCG Portal and sign in first."
+        case .notOffice: return "The PCG time clock is only for office staff."
+        case .notLinked: return "Your time clock isn't set up yet. Ask IT to link you to Paycor."
+        case .unavailable: return "Couldn't reach PCG Portal. Check your connection and try again."
+        }
+    }
+}
+
+@available(iOS 17.0, *)
+enum SiriClock {
+    static func key() throws -> String {
+        guard let k = WidgetKeyStore.load() else { throw ClockIntentError.signedOut }
+        return k
+    }
+
+    static func status(_ key: String) async throws -> ClockStatus {
+        do {
+            let s = try await WidgetAPI.fetchClock(widgetKey: key)
+            guard s.linked else { throw ClockIntentError.notLinked }
+            return s
+        } catch WidgetAPIError.signedOut { throw ClockIntentError.signedOut }
+        catch WidgetAPIError.noWidget { throw ClockIntentError.notOffice }
+        catch let e as ClockIntentError { throw e }
+        catch { throw ClockIntentError.unavailable }
+    }
+
+    /// Sends the punch (source "siri"), then updates the widget and the lock-screen timer.
+    static func punch(_ type: String, key: String) async throws -> ClockStatus {
+        do {
+            let s = try await WidgetAPI.punch(type, widgetKey: key, source: "siri")
+            WidgetCache.save(s, as: "clock")
+            WidgetCenter.shared.reloadTimelines(ofKind: PCGShared.clockKind)
+            await ClockLiveActivity.sync(s)
+            return s
+        } catch WidgetAPIError.signedOut { throw ClockIntentError.signedOut }
+        catch WidgetAPIError.noWidget { throw ClockIntentError.notOffice }
+        catch { throw ClockIntentError.unavailable }
+    }
+}
+
+@available(iOS 17.0, *)
+struct ClockInIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Clock In"
+    static var description = IntentDescription("Clock in on the PCG Portal time clock.")
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+    static var openAppWhenRun: Bool = false
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let key = try SiriClock.key()
+        let before = try await SiriClock.status(key)
+        switch before.state {
+        case "in":
+            return .result(dialog: "You're already clocked in, since \(ClockSpeech.time(ClockStatus.date(before.shiftStart))).")
+        case "meal":
+            return .result(dialog: "You're on a meal break. End it on the PCG Portal time clock first.")
+        default:
+            let after = try await SiriClock.punch("clock_in", key: key)
+            return .result(dialog: "You're clocked in at \(ClockSpeech.time(after.sinceDate)).")
+        }
+    }
+}
+
+@available(iOS 17.0, *)
+struct ClockOutIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Clock Out"
+    static var description = IntentDescription("Clock out on the PCG Portal time clock.")
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+    static var openAppWhenRun: Bool = false
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let key = try SiriClock.key()
+        let before = try await SiriClock.status(key)
+        guard before.state == "in" || before.state == "meal" else {
+            return .result(dialog: "You're not clocked in right now.")
+        }
+        // Clock out always asks first, so a misheard request never ends someone's shift.
+        try await requestConfirmation(
+            result: .result(dialog: "Clock out now? You've worked \(ClockSpeech.duration(minutes: before.workedMinutesToday)) today."),
+            confirmationActionName: .custom(acceptLabel: "Clock Out", acceptAlternatives: ["Yes", "Clock me out"],
+                                            denyLabel: "Cancel", denyAlternatives: ["No", "Not yet"]))
+        let after = try await SiriClock.punch("clock_out", key: key)
+        return .result(dialog: "You're clocked out. You worked \(ClockSpeech.duration(minutes: after.workedMinutesToday)) today.")
+    }
+}

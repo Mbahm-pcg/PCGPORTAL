@@ -48,12 +48,20 @@ same time last week, labor % (portal colours), week to date, and the top 5 store
 
 For office staff linked to Paycor (the same people who see the portal's Time Clock tab).
 
-- **Widget** (small / medium / lock screen): status (clocked out, on the clock, on meal), a live
-  "worked today" timer, today's punches and pay-period hours (medium), and buttons for the next
-  punch only (Clock in → Meal / Out → End meal). Clock out needs a second tap ("Confirm out").
+- **Clock in / Clock out only** — PCG office staff don't record meals. (A meal started on the
+  portal's own Time Clock screen still shows as "On meal" with End meal, so nobody gets stuck.)
+- **Widget** (small / medium / lock screen): status (clocked out / on the clock), a live
+  "worked today" timer, today's punches and pay-period hours (medium), and one button for the next
+  punch. Clock out needs a second tap ("Confirm out").
+- **Siri, Action Button, Control Center** (`ClockInIntent` / `ClockOutIntent` in
+  `Shared/PCGClockIntents.swift`, phrases in `App/PCGAppShortcuts.swift`): "Hey Siri, clock in with
+  PCG Portal" / "clock out with PCG Portal" (Apple requires the app name in the phrase; for an exact
+  "Hey Siri, clock me in", make a personal shortcut with that name in the Shortcuts app that runs
+  Clock In). Siri answers out loud; Clock out always asks "Clock out now? You've worked …" first.
+  Stored with `source = 'siri'`.
 - **Punches** go to `widget.mjs` `POST {action:'punch'}`: server time, office_staff + linked
   checks like `office-clock-punch.mjs`, out-of-order punches refused, stored with
-  `source = 'widget'` so IT can see where a punch came from in review. The phone must be unlocked
+  `source = 'widget'` or `'siri'` so IT can see where a punch came from in review. The phone must be unlocked
   (`PunchIntent.authenticationPolicy`).
 - **Lock screen / Dynamic Island timer** (`ClockLiveActivity` in `Shared/PCGClockIntents.swift`):
   runs while on the clock or on a meal, ends at clock out, restarts itself before iOS's 8-hour

@@ -12,7 +12,7 @@
 //       and which buttons are allowed next (src/widget-clock.mjs).
 //   POST { action: 'punch', punchType }  (widget key) → a punch from the widget's button. Same gates as
 //       office-clock-punch.mjs (office_staff, linked, server time) plus: only the next punch that makes
-//       sense is accepted, and it is stored with source 'widget'.
+//       sense is accepted, and it is stored with source 'widget' (or 'siri' when body.source says so).
 //   GET ?view=approvals         (widget key) → counts of what's waiting for this person's approval —
 //       the very same items as the sign-in popup (approval-inbox.mjs), src/widget-approvals.mjs.
 //
@@ -139,7 +139,7 @@ async function clockView(auth, db, clock) {
   return json(200, withRenewal(await clockState(clock, db, auth.claims.sub), auth));
 }
 
-async function widgetPunch(auth, db, clock, punchType) {
+async function widgetPunch(auth, db, clock, punchType, source = 'widget') {
   if (auth.row.user_type !== 'office_staff') return json(403, { error: 'no-clock' });
   if (!CLOCK_LABELS[punchType]) return json(400, { error: 'invalid punchType' });
   if (!(await clock.linked(db, auth.claims.sub))) return json(409, { error: 'not linked to Paycor yet — contact IT' });
@@ -147,7 +147,7 @@ async function widgetPunch(auth, db, clock, punchType) {
   if (!punchAllowed(punchType, await clock.todayPunches(db, auth.claims.sub))) {
     return json(409, { error: 'out-of-order', state: await clockState(clock, db, auth.claims.sub) });
   }
-  await clock.insertPunch(db, auth.claims.sub, punchType);
+  await clock.insertPunch(db, auth.claims.sub, punchType, source);
   return json(200, { ok: true, ...(await clockState(clock, db, auth.claims.sub)) });
 }
 
@@ -168,13 +168,13 @@ const defaultClock = {
       WHERE user_id = ${id} AND pay_period_end = ${periodEnd} ORDER BY captured_at ASC`;
     return rows.map((r) => ({ punchType: r.punch_type, capturedAt: new Date(r.captured_at).toISOString() }));
   },
-  async insertPunch(db, id, punchType) {
+  async insertPunch(db, id, punchType, source = 'widget') {
     await ensurePunchesTable(db);
-    // Server time, same pay-period rule as office-clock-punch.mjs. source 'widget' so IT can see in
-    // review that it came from the iPhone widget rather than the portal screen.
+    // Server time, same pay-period rule as office-clock-punch.mjs. source 'widget' / 'siri' so IT can
+    // see in review where it came from (iPhone widget button, or Siri / Action Button / Control Center).
     const capturedAt = new Date();
     await db`INSERT INTO office_clock_punches (user_id, punch_type, captured_at, pay_period_end, source, paycor_status)
-             VALUES (${id}, ${punchType}, ${capturedAt.toISOString()}, ${payPeriodEndFor(etDateStr(capturedAt))}, 'widget', 'unsent')`;
+             VALUES (${id}, ${punchType}, ${capturedAt.toISOString()}, ${payPeriodEndFor(etDateStr(capturedAt))}, ${source}, 'unsent')`;
   },
 };
 
@@ -212,7 +212,9 @@ export function createWidgetHandler({ db = () => sql(), loadToday = cachedToday,
       if (body.action === 'punch') {
         const auth = await authWidgetKey(request, conn);
         if (auth instanceof Response) return auth;
-        return widgetPunch(auth, conn, clock, body.punchType);
+        // Only these two labels are ever stored; anything else is treated as the widget.
+        const source = body.source === 'siri' ? 'siri' : 'widget';
+        return widgetPunch(auth, conn, clock, body.punchType, source);
       }
       return json(400, { error: 'unknown action' });
     }

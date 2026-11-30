@@ -463,3 +463,31 @@ struct PCGApprovalsWidget: Widget {
             .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
+
+// MARK: - Control Center buttons (iOS 18+)
+
+@available(iOS 18.0, *)
+struct ClockInControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "PCGClockInControl") {
+            ControlWidgetButton(action: ClockInIntent()) {
+                Label("Clock In", systemImage: "play.circle.fill")
+            }
+        }
+        .displayName("PCG Clock In")
+        .description("Clock in on the PCG Portal time clock.")
+    }
+}
+
+@available(iOS 18.0, *)
+struct ClockOutControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "PCGClockOutControl") {
+            ControlWidgetButton(action: ClockOutIntent()) {
+                Label("Clock Out", systemImage: "stop.circle.fill")
+            }
+        }
+        .displayName("PCG Clock Out")
+        .description("Clock out on the PCG Portal time clock (asks to confirm).")
+    }
+}

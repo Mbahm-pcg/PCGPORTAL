@@ -13,9 +13,12 @@ export const CLOCK_LABELS = {
   clock_out: 'Clock out',
 };
 
+// PCG office staff don't take recorded meals (user, 2026-11-30): the widget and Siri only offer
+// Clock in / Clock out. A meal started on the portal's own Time Clock screen is still understood —
+// it shows as "On meal" with End meal, so nobody gets stuck.
 const NEXT = {
   out: ['clock_in'],
-  in: ['meal_start', 'clock_out'],
+  in: ['clock_out'],
   meal: ['meal_end'],
 };
 

@@ -107,7 +107,7 @@ const fakeClock = {
   linked: async (_db, id) => id === 7,
   todayPunches: async (_db, id) => punches.get(id) || [],
   periodPunches: async (_db, id) => punches.get(id) || [],
-  insertPunch: async (_db, id, punchType) => { punches.get(id).push({ punchType, capturedAt: new Date().toISOString(), source: 'widget' }); },
+  insertPunch: async (_db, id, punchType, source) => { punches.get(id).push({ punchType, capturedAt: new Date().toISOString(), source }); },
 };
 const seenAuthed = [];
 const clockHandler = createWidgetHandler({
@@ -116,8 +116,8 @@ const clockHandler = createWidgetHandler({
 });
 const key = (id) => signToken({ kind: 'portal-widget', sub: id }, process.env.DEAL_SESSION_SECRET);
 const view = (id, v) => clockHandler(new Request(`https://x/.netlify/functions/widget?view=${v}`, { headers: { Authorization: `Bearer ${key(id)}` } }));
-const punch = (id, punchType) => clockHandler(new Request('https://x/.netlify/functions/widget', {
-  method: 'POST', headers: { Authorization: `Bearer ${key(id)}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'punch', punchType }),
+const punch = (id, punchType, source) => clockHandler(new Request('https://x/.netlify/functions/widget', {
+  method: 'POST', headers: { Authorization: `Bearer ${key(id)}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'punch', punchType, source }),
 }));
 
 test('clock: linked office staff see their status and can punch in order; out-of-order is refused', async () => {
@@ -160,4 +160,13 @@ test('approvals: counts for this person, scoped the same way as the sign-in popu
   const dmAuthed = seenAuthed.find((x) => x.sub === 2);
   assert.equal(dmAuthed.userType, 'dm');
   assert.deepEqual(dmAuthed.districts, [1]);
+});
+
+test('clock: a Siri punch is stored as siri; unknown sources fall back to widget', async () => {
+  punches.set(7, []);
+  assert.equal((await punch(7, 'clock_in', 'siri')).status, 200);
+  assert.equal(punches.get(7)[0].source, 'siri');
+  assert.equal((await punch(7, 'clock_out', 'portal-admin-edit')).status, 200);
+  assert.equal(punches.get(7)[1].source, 'widget');
+  assert.equal((await punch(7, 'meal_start')).status, 409, 'no meals from the widget or Siri');
 });

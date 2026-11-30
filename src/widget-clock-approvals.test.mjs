@@ -18,7 +18,7 @@ test('clock: on the clock counts the running stretch up to now', () => {
   assert.equal(s.state, 'in');
   assert.equal(s.workedMinutesToday, 240);
   assert.equal(s.shiftStart, at('13:00'));
-  assert.deepEqual(s.nextActions, ['meal_start', 'clock_out']);
+  assert.deepEqual(s.nextActions, ['clock_out'], 'no meal button: PCG office staff only clock in and out');
 });
 
 test('clock: a meal does not count as worked time', () => {
@@ -47,6 +47,10 @@ test('clock: clocked out after a full day; punches out of order are ignored, any
   assert.equal(s.state, 'out');
   assert.equal(s.workedMinutesToday, 4 * 60 + 210);
   assert.deepEqual(s.nextActions, ['clock_in']);
+});
+
+test('clock: no meals offered while on the clock', () => {
+  assert.equal(punchAllowed('meal_start', [{ punchType: 'clock_in', capturedAt: at('13:00') }], now), false);
 });
 
 test('clock: the server refuses punches that are out of order', () => {
