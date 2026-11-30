@@ -76,7 +76,7 @@ export async function ensurePunchesTable(db) {
 // paycor_department_id must be set; a department-less link can never
 // actually send a punch (see office-clock-roster.mjs's departmentId
 // gating, I6).
-async function isLinkedToPaycor(db, userId) {
+export async function isLinkedToPaycor(db, userId) {
   const rows = await db`SELECT paycor_employee_id, paycor_department_id FROM users WHERE id = ${userId}`;
   const link = rows[0];
   return !!(link && link.paycor_employee_id && link.paycor_department_id);
@@ -87,7 +87,7 @@ async function isLinkedToPaycor(db, userId) {
 // already uses, reused here (not UTC's own `toISOString().slice(0,10)`) so a
 // punch made after ~8pm ET is assigned to the correct pay period instead of
 // silently rolling into the next UTC calendar day (I4).
-function etDateStr(date) {
+export function etDateStr(date) {
   return date.toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 }
 

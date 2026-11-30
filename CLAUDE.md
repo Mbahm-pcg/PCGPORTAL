@@ -222,6 +222,19 @@ netlify/functions/
   weather-forecast-cron.js    — Daily weather forecast
   reviews-cron.js / reviews-cron-background.js — Google Reviews + sentiment
   daily-feed.js               — Daily quotes + news headlines
+  # ── iOS app ──
+  widget.mjs                  — iPhone home/lock-screen sales widget (v23.40). POST {action:'token'} with a
+                                portal session → 90-day READ-ONLY widget key (kind 'portal-widget', never
+                                accepted as a portal session); GET with that key → today's sales, vs same
+                                time last week, labor %, WTD, top 5 stores (src/widget-summary.mjs over
+                                execToday). Scope = the Joy rule: manager → own store, DM/Director → own
+                                districts, exec/IT/office → network, others → 403. Role/store/district are
+                                re-read from Neon on every call, and a deactivated or signed-out-everywhere
+                                user stops getting data at once; fails CLOSED on a DB error. iOS side:
+                                ios/App/PCGWidget + ios/App/Shared, see docs/IOS_APP.md.
+                                Also ?view=clock + POST {action:'punch'} (office time clock widget; office_staff
+                                + linked only, next-punch-only, source 'widget') and ?view=approvals (counts from
+                                approval-inbox.mjs collectApprovalItems — shared with the sign-in popup).
 ```
 
 ### MCP Endpoint

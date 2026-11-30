@@ -38,6 +38,8 @@
 	<string>PCG Portal can save reports and photos you download to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>PCG Portal lets you choose photos from your library to attach to reports, tickets, expenses and project updates.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

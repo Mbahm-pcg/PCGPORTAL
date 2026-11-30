@@ -7,6 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B1D6E7000000000000000041 /* PCGWidgetTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000040 /* PCGWidgetTheme.swift */; };
+		B1D6E7000000000000000031 /* PCGClockIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000030 /* PCGClockIntents.swift */; };
+		B1D6E7000000000000000032 /* PCGClockIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000030 /* PCGClockIntents.swift */; };
+		B1D6E7000000000000000034 /* PCGClockApprovalsWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000033 /* PCGClockApprovalsWidgets.swift */; };
+		B1D6E7000000000000000002 /* PCGWidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000001 /* PCGWidgetShared.swift */; };
+		B1D6E7000000000000000003 /* PCGWidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000001 /* PCGWidgetShared.swift */; };
+		B1D6E7000000000000000005 /* PCGWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000004 /* PCGWidget.swift */; };
+		B1D6E7000000000000000007 /* PCGWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1D6E7000000000000000006 /* PCGWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A1C0FFEE00000000000000A2 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE00000000000000A1 /* MainViewController.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
@@ -20,6 +28,14 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		B1D6E7000000000000000040 /* PCGWidgetTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PCGWidgetTheme.swift; sourceTree = "<group>"; };
+		B1D6E7000000000000000030 /* PCGClockIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PCGClockIntents.swift; sourceTree = "<group>"; };
+		B1D6E7000000000000000033 /* PCGClockApprovalsWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PCGClockApprovalsWidgets.swift; sourceTree = "<group>"; };
+		B1D6E7000000000000000001 /* PCGWidgetShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PCGWidgetShared.swift; sourceTree = "<group>"; };
+		B1D6E7000000000000000004 /* PCGWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PCGWidget.swift; sourceTree = "<group>"; };
+		B1D6E7000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B1D6E7000000000000000009 /* PCGWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PCGWidget.entitlements; sourceTree = "<group>"; };
+		B1D6E7000000000000000006 /* PCGWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PCGWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1C0FFEE00000000000000A1 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
@@ -34,7 +50,38 @@
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
+/* Begin PBXContainerItemProxy section */
+		B1D6E7000000000000000012 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B1D6E700000000000000000A;
+			remoteInfo = PCGWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B1D6E7000000000000000013 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B1D6E7000000000000000007 /* PCGWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFrameworksBuildPhase section */
+		B1D6E700000000000000000C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3011FED79650016851F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -46,11 +93,34 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		B1D6E7000000000000000014 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				B1D6E7000000000000000001 /* PCGWidgetShared.swift */,
+				B1D6E7000000000000000030 /* PCGClockIntents.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		B1D6E7000000000000000015 /* PCGWidget */ = {
+			isa = PBXGroup;
+			children = (
+				B1D6E7000000000000000004 /* PCGWidget.swift */,
+				B1D6E7000000000000000040 /* PCGWidgetTheme.swift */,
+				B1D6E7000000000000000033 /* PCGClockApprovalsWidgets.swift */,
+				B1D6E7000000000000000008 /* Info.plist */,
+				B1D6E7000000000000000009 /* PCGWidget.entitlements */,
+			);
+			path = PCGWidget;
+			sourceTree = "<group>";
+		};
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
+				B1D6E7000000000000000014 /* Shared */,
+				B1D6E7000000000000000015 /* PCGWidget */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -59,6 +129,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				B1D6E7000000000000000006 /* PCGWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -83,6 +154,23 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		B1D6E700000000000000000A /* PCGWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1D6E700000000000000000E /* Build configuration list for PBXNativeTarget "PCGWidgetExtension" */;
+			buildPhases = (
+				B1D6E700000000000000000B /* Sources */,
+				B1D6E700000000000000000C /* Frameworks */,
+				B1D6E700000000000000000D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PCGWidgetExtension;
+			productName = PCGWidgetExtension;
+			productReference = B1D6E7000000000000000006 /* PCGWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		504EC3031FED79650016851F /* App */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 504EC3161FED79650016851F /* Build configuration list for PBXNativeTarget "App" */;
@@ -90,10 +178,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				B1D6E7000000000000000013 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B1D6E7000000000000000011 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -112,6 +202,9 @@
 				LastSwiftUpdateCheck = 0920;
 				LastUpgradeCheck = 0920;
 				TargetAttributes = {
+					B1D6E700000000000000000A = {
+						CreatedOnToolsVersion = 27.2;
+					};
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
@@ -136,11 +229,19 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				B1D6E700000000000000000A /* PCGWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		B1D6E700000000000000000D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3021FED79650016851F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -157,17 +258,39 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		B1D6E700000000000000000B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1D6E7000000000000000005 /* PCGWidget.swift in Sources */,
+				B1D6E7000000000000000003 /* PCGWidgetShared.swift in Sources */,
+				B1D6E7000000000000000032 /* PCGClockIntents.swift in Sources */,
+				B1D6E7000000000000000034 /* PCGClockApprovalsWidgets.swift in Sources */,
+				B1D6E7000000000000000041 /* PCGWidgetTheme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3001FED79650016851F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				A1C0FFEE00000000000000A2 /* MainViewController.swift in Sources */,
+				B1D6E7000000000000000002 /* PCGWidgetShared.swift in Sources */,
+				B1D6E7000000000000000031 /* PCGClockIntents.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B1D6E7000000000000000011 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B1D6E700000000000000000A /* PCGWidgetExtension */;
+			targetProxy = B1D6E7000000000000000012 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
@@ -189,6 +312,53 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		B1D6E700000000000000000F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = PCGWidget/PCGWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = PCGWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.peoplecapitalgroup.uop.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B1D6E7000000000000000010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = PCGWidget/PCGWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = PCGWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.peoplecapitalgroup.uop.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		504EC3141FED79650016851F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
@@ -347,6 +517,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		B1D6E700000000000000000E /* Build configuration list for PBXNativeTarget "PCGWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1D6E700000000000000000F /* Debug */,
+				B1D6E7000000000000000010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

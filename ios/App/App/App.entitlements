@@ -2,11 +2,13 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Lets passkeys / Face ID sign-in saved on uop.peoplecapitalgroup.com work inside the app.
-	     Needs /.well-known/apple-app-site-association on the site (added once the Apple Team ID is known). -->
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>webcredentials:uop.peoplecapitalgroup.com</string>
+	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.peoplecapitalgroup.uop</string>
 	</array>
 </dict>
 </plist>

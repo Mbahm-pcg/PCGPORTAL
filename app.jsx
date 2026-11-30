@@ -31723,7 +31723,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.39";
+const APP_VERSION = "v23.40";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -51075,6 +51075,10 @@ function PCGPortal() {
   }, [user?.id, user?.userType]);
   const handleLogout = () => {
     try { window.google?.accounts?.id?.disableAutoSelect(); } catch {}
+    // v23.40: tells the iOS app (ios/App/App/MainViewController.swift) this was a deliberate
+    // Sign out, so it removes the home-screen widget's key. The inactivity / background
+    // timeouts below do NOT send it — a timeout must not switch the widget off.
+    try { window.dispatchEvent(new Event('pcg:signout')); } catch {}
     logClientEvent(user?.id, user?.userType, 'logout', { name: user?.name });
     portalLogout(); // drop the portal token AND expire the secure session cookie server-side
     setManagerMode(null);

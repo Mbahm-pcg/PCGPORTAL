@@ -22,6 +22,49 @@ npx cap sync ios    # after changing capacitor.config.json, ios-shell/ or adding
 npx cap open ios    # open the project in Xcode (Xcode must be installed)
 ```
 
+## Sales widget (v23.40)
+
+Home-screen (small / medium / large) and lock-screen widget **PCG Sales**: today's sales, vs the
+same time last week, labor % (portal colours), week to date, and the top 5 stores.
+
+- **Who sees what** — decided by the portal (`netlify/functions/widget.mjs`, same rule as the Joy
+  leaderboard): Store Manager → their store, DM / Director → their districts, exec / IT / office →
+  the network. Other roles get a "not available" widget.
+- **Sign-in** — after the person signs in, the app swaps their 12-hour portal session for a 90-day
+  read-only *widget key* and keeps it in the Keychain shared with the widget (App Group
+  `group.com.peoplecapitalgroup.uop`). Signing out in the app removes it. Deactivating the user or
+  "sign out everywhere" stops the widget at its next refresh.
+- **Refresh** — about every 15 minutes (iOS decides exactly); the data itself updates every 30.
+- **Code** — `ios/App/PCGWidget/PCGWidget.swift` (widget), `ios/App/Shared/PCGWidgetShared.swift`
+  (key storage, data model, API — compiled into app and widget), `ios/App/App/MainViewController.swift`
+  (gets the key after sign-in).
+- **Needs on the Apple developer account** — App Group `group.com.peoplecapitalgroup.uop` on both
+  `com.peoplecapitalgroup.uop` and `com.peoplecapitalgroup.uop.widget` (Xcode → Signing &
+  Capabilities adds it automatically once the team is selected).
+- **Testing before deploy** — Debug builds read an override endpoint from the App Group defaults key
+  `debugWidgetEndpoint`, so the widget can be pointed at a local test server. Release builds ignore it.
+
+## Time clock widget + live timer (v23.40)
+
+For office staff linked to Paycor (the same people who see the portal's Time Clock tab).
+
+- **Widget** (small / medium / lock screen): status (clocked out, on the clock, on meal), a live
+  "worked today" timer, today's punches and pay-period hours (medium), and buttons for the next
+  punch only (Clock in → Meal / Out → End meal). Clock out needs a second tap ("Confirm out").
+- **Punches** go to `widget.mjs` `POST {action:'punch'}`: server time, office_staff + linked
+  checks like `office-clock-punch.mjs`, out-of-order punches refused, stored with
+  `source = 'widget'` so IT can see where a punch came from in review. The phone must be unlocked
+  (`PunchIntent.authenticationPolicy`).
+- **Lock screen / Dynamic Island timer** (`ClockLiveActivity` in `Shared/PCGClockIntents.swift`):
+  runs while on the clock or on a meal, ends at clock out, restarts itself before iOS's 8-hour
+  limit, and re-syncs whenever the app opens (covers punches made on the portal screen).
+
+## Approvals widget (v23.40)
+
+Counts of what's waiting for the signed-in person's approval, by type, plus how many have waited
+3+ hours. Same items as the sign-in "Waiting for your approval" popup —
+`approval-inbox.mjs collectApprovalItems`, shared so the two can never disagree.
+
 ## Still to do before App Store submission
 
 1. **Install Xcode** (Mac App Store) and join the **Apple Developer Program** as an organization.

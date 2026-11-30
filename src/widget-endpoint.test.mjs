@@ -1,0 +1,163 @@
+// End-to-end checks for netlify/functions/widget.mjs with a fake Neon and fake sales data.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import tokenLib from '../netlify/functions/deal-lib/token.js';
+
+process.env.DEAL_SESSION_SECRET = 'test-secret-for-widget';
+const { signToken } = tokenLib;
+const { createWidgetHandler } = await import('../netlify/functions/widget.mjs');
+
+const users = new Map([
+  [1, { id: 1, user_type: 'executive', district: null, director_districts: null, store_pc: null, active: true, sessions_valid_from: null }],
+  [2, { id: 2, user_type: 'dm', district: 1, director_districts: null, store_pc: null, active: true, sessions_valid_from: null }],
+  [3, { id: 3, user_type: 'manager', district: 2, director_districts: null, store_pc: '3', active: true, sessions_valid_from: null }],
+  [4, { id: 4, user_type: 'vendor', district: null, director_districts: null, store_pc: null, active: true, sessions_valid_from: null }],
+  [5, { id: 5, user_type: 'dm', district: 1, director_districts: null, store_pc: null, active: false, sessions_valid_from: null }],
+  [6, { id: 6, user_type: 'dm', district: 1, director_districts: null, store_pc: null, active: true, sessions_valid_from: new Date(Date.now() + 60_000).toISOString() }],
+]);
+// Neon-style tagged template: the last interpolated value is always the user id here.
+const fakeDb = (strings, ...vals) => {
+  const row = users.get(Number(vals[vals.length - 1]));
+  return Promise.resolve(row ? [row] : []);
+};
+const today = {
+  busDt: '2026-11-30', asOf: 'x', laborThresholdPct: 23,
+  stores: [
+    { pc: '1', name: 'Alpha', district: 1, sales: 3000, laborDollars: 600, laborPct: 20, wtdSales: 9000, wtdLastWeekSameDays: 8000, sameTime: null },
+    { pc: '3', name: 'Charlie', district: 2, sales: 4000, laborDollars: 800, laborPct: 20, wtdSales: 12000, wtdLastWeekSameDays: null, sameTime: null },
+  ],
+};
+const handler = createWidgetHandler({ db: () => fakeDb, loadToday: async () => today });
+
+const portalToken = (id, userType) => signToken({ kind: 'portal', sub: id, username: `u${id}`, userType }, process.env.DEAL_SESSION_SECRET);
+const mint = (token) => handler(new Request('https://x/.netlify/functions/widget', {
+  method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'token' }),
+}));
+const get = (token) => handler(new Request('https://x/.netlify/functions/widget', { headers: token ? { Authorization: `Bearer ${token}` } : {} }));
+
+test('exec: mint a widget key, then read the whole network', async () => {
+  const m = await mint(portalToken(1, 'executive'));
+  assert.equal(m.status, 200);
+  const { token, expiresIn } = await m.json();
+  assert.equal(expiresIn, 90 * 24 * 3600);
+  const r = await get(token);
+  assert.equal(r.status, 200);
+  const w = await r.json();
+  assert.equal(w.scope.label, 'PCG Network');
+  assert.equal(w.sales, 7000);
+});
+
+test('DM key only returns their district; manager key only their store', async () => {
+  const dm = await (await mint(portalToken(2, 'dm'))).json();
+  const wd = await (await get(dm.token)).json();
+  assert.equal(wd.scope.label, 'District 1');
+  assert.deepEqual(wd.topStores.map((s) => s.pc), ['1']);
+  const mgr = await (await mint(portalToken(3, 'manager'))).json();
+  const wm = await (await get(mgr.token)).json();
+  assert.deepEqual(wm.topStores.map((s) => s.pc), ['3']);
+});
+
+test('roles without a widget are refused a key', async () => {
+  assert.equal((await mint(portalToken(4, 'vendor'))).status, 403);
+});
+
+test('a widget key is not a portal session, and a portal session is not a widget key', async () => {
+  const { token } = await (await mint(portalToken(1, 'executive'))).json();
+  assert.equal((await mint(token)).status, 401, 'widget key must not mint more keys');
+  assert.equal((await get(portalToken(1, 'executive'))).status, 401, 'portal token must not read widget data');
+  assert.equal((await get('')).status, 401);
+  assert.equal((await get(token + 'x')).status, 401);
+});
+
+test('self-renewing key: a day-old key gets a fresh 90-day key back; a new one does not', async () => {
+  const fresh = signToken({ kind: 'portal-widget', sub: 1 }, process.env.DEAL_SESSION_SECRET);
+  assert.equal((await (await get(fresh)).json()).renewedKey, undefined);
+
+  const old = signToken({ kind: 'portal-widget', sub: 1 }, process.env.DEAL_SESSION_SECRET,
+    { nowMs: Date.now() - 2 * 24 * 3600_000, ttlSeconds: 90 * 24 * 3600 });
+  const w = await (await get(old)).json();
+  assert.ok(w.renewedKey, 'expected a renewed key');
+  const claims = tokenLib.verifyToken(w.renewedKey, process.env.DEAL_SESSION_SECRET);
+  assert.equal(claims.kind, 'portal-widget');
+  assert.equal(claims.sub, 1);
+  assert.ok(claims.exp - Math.floor(Date.now() / 1000) > 89 * 24 * 3600, 'renewed key must run a full 90 days');
+  assert.equal((await get(w.renewedKey)).status, 200, 'renewed key must work');
+  assert.equal((await mint(w.renewedKey)).status, 401, 'renewed key is still not a portal session');
+});
+
+test('a revoked user cannot renew', async () => {
+  const k6 = signToken({ kind: 'portal-widget', sub: 6 }, process.env.DEAL_SESSION_SECRET, { nowMs: Date.now() - 2 * 24 * 3600_000 });
+  const r = await get(k6);
+  assert.equal(r.status, 401);
+  assert.equal((await r.json()).renewedKey, undefined);
+});
+
+test('deactivated or signed-out-everywhere users stop getting data', async () => {
+  const k5 = signToken({ kind: 'portal-widget', sub: 5 }, process.env.DEAL_SESSION_SECRET);
+  assert.equal((await get(k5)).status, 401);
+  const k6 = signToken({ kind: 'portal-widget', sub: 6 }, process.env.DEAL_SESSION_SECRET, { nowMs: Date.now() - 3600_000 });
+  assert.equal((await get(k6)).status, 401);
+});
+
+// ── Time clock + approvals views ─────────────────────────────────────────────────────────────────
+users.set(7, { id: 7, user_type: 'office_staff', district: null, director_districts: null, store_pc: null, active: true, sessions_valid_from: null });
+users.set(8, { id: 8, user_type: 'office_staff', district: null, director_districts: null, store_pc: null, active: true, sessions_valid_from: null });
+const punches = new Map([[7, []]]);
+const fakeClock = {
+  linked: async (_db, id) => id === 7,
+  todayPunches: async (_db, id) => punches.get(id) || [],
+  periodPunches: async (_db, id) => punches.get(id) || [],
+  insertPunch: async (_db, id, punchType) => { punches.get(id).push({ punchType, capturedAt: new Date().toISOString(), source: 'widget' }); },
+};
+const seenAuthed = [];
+const clockHandler = createWidgetHandler({
+  db: () => fakeDb, loadToday: async () => today, clock: fakeClock,
+  loadApprovals: async (_db, authed) => { seenAuthed.push(authed); return authed.sub === 1 ? [{ kind: 'pay', at: new Date(Date.now() - 4 * 3600e3).toISOString() }, { kind: 'timeoff', at: new Date().toISOString() }] : []; },
+});
+const key = (id) => signToken({ kind: 'portal-widget', sub: id }, process.env.DEAL_SESSION_SECRET);
+const view = (id, v) => clockHandler(new Request(`https://x/.netlify/functions/widget?view=${v}`, { headers: { Authorization: `Bearer ${key(id)}` } }));
+const punch = (id, punchType) => clockHandler(new Request('https://x/.netlify/functions/widget', {
+  method: 'POST', headers: { Authorization: `Bearer ${key(id)}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'punch', punchType }),
+}));
+
+test('clock: linked office staff see their status and can punch in order; out-of-order is refused', async () => {
+  const s0 = await (await view(7, 'clock')).json();
+  assert.equal(s0.state, 'out');
+  assert.deepEqual(s0.nextActions, ['clock_in']);
+  assert.equal((await punch(7, 'clock_out')).status, 409, 'clock out before clock in is refused');
+  const r1 = await punch(7, 'clock_in');
+  assert.equal(r1.status, 200);
+  assert.equal((await r1.json()).state, 'in');
+  assert.equal((await punch(7, 'clock_in')).status, 409, 'no double clock-in');
+  assert.equal(punches.get(7).length, 1);
+  assert.equal(punches.get(7)[0].source, 'widget');
+});
+
+test('clock: not office staff → no clock; unlinked office staff → linked:false and no punching', async () => {
+  assert.equal((await view(1, 'clock')).status, 403);
+  assert.equal((await punch(2, 'clock_in')).status, 403);
+  assert.deepEqual(await (await view(8, 'clock')).json(), { linked: false });
+  assert.equal((await punch(8, 'clock_in')).status, 409);
+  assert.equal((await punch(7, 'lunch')).status, 400);
+});
+
+test('clock + approvals refuse bad keys like the sales view', async () => {
+  const bad = (v) => clockHandler(new Request(`https://x/.netlify/functions/widget?view=${v}`, { headers: { Authorization: 'Bearer nope' } }));
+  assert.equal((await bad('clock')).status, 401);
+  assert.equal((await bad('approvals')).status, 401);
+  const k5 = signToken({ kind: 'portal-widget', sub: 5 }, process.env.DEAL_SESSION_SECRET); // deactivated
+  const r = await clockHandler(new Request('https://x/.netlify/functions/widget', { method: 'POST', headers: { Authorization: `Bearer ${k5}`, 'Content-Type': 'application/json' }, body: '{"action":"punch","punchType":"clock_in"}' }));
+  assert.equal(r.status, 401);
+});
+
+test('approvals: counts for this person, scoped the same way as the sign-in popup', async () => {
+  const a = await (await view(1, 'approvals')).json();
+  assert.equal(a.total, 2);
+  assert.equal(a.overdue, 1);
+  assert.deepEqual(a.byKind.map((k) => k.kind).sort(), ['pay', 'timeoff']);
+  const dm = await (await view(2, 'approvals')).json();
+  assert.equal(dm.total, 0);
+  const dmAuthed = seenAuthed.find((x) => x.sub === 2);
+  assert.equal(dmAuthed.userType, 'dm');
+  assert.deepEqual(dmAuthed.districts, [1]);
+});

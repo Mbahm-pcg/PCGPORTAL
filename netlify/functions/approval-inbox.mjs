@@ -39,10 +39,10 @@ async function listOrFallbackList(primary, fallback) {
 }
 async function source(name, fn) { try { await fn(); } catch (e) { console.warn('[approval-inbox]', name, e.message); } }
 
-export default async (request) => {
-  const db = sql();
-  const authed = await requireActiveUser({ headers: Object.fromEntries(request.headers.entries()) }, db);
-  if (!authed) return json(401, { error: 'unauthorized' });
+// Everything waiting for this person (`authed` = verified portal claims, or the same shape built by
+// widget.mjs for the iPhone approvals widget, v23.40). Shared so the popup and the widget can never
+// disagree about who may decide what.
+export async function collectApprovalItems(db, authed) {
   const me = String(authed.sub);
   const real = authed.realUserType || authed.userType;
   const items = [];
@@ -99,5 +99,12 @@ export default async (request) => {
   });
 
   items.sort((a, b) => String(a.at).localeCompare(String(b.at)));
-  return json(200, { items });
+  return items;
+}
+
+export default async (request) => {
+  const db = sql();
+  const authed = await requireActiveUser({ headers: Object.fromEntries(request.headers.entries()) }, db);
+  if (!authed) return json(401, { error: 'unauthorized' });
+  return json(200, { items: await collectApprovalItems(db, authed) });
 };
