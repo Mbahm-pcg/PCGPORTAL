@@ -11,6 +11,7 @@
     "scheme": "PCG Portal",
     "backgroundColor": "#111118",
     "contentInset": "never",
-    "allowsLinkPreview": false
+    "allowsLinkPreview": false,
+    "appendUserAgent": "PCGPortalApp/1.0"
   }
 }

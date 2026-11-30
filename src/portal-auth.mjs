@@ -9,6 +9,7 @@
 // credential) from an unreachable endpoint (network error / 5xx). Only the latter
 // returns { unreachable:true }, which the caller treats as a grace signal to fall
 // back to the legacy client-side compare. A clean 401 is a real "invalid login".
+import { IN_IOS_APP, IOS_PASSKEYS_READY } from './native-app.mjs';
 const FN = '/.netlify/functions';
 const TOKEN_KEY = 'pcg_portal_token';
 
@@ -150,6 +151,8 @@ async function postAuthenticated(body) {
 // (fingerprint/Face ID hardware present) — check before showing any
 // biometric UI so devices without it never see a button that can't work.
 export async function webauthnAvailable() {
+  // Inside the iPhone app passkeys only work once the apple-app-site-association file is live.
+  if (IN_IOS_APP && !IOS_PASSKEYS_READY) return false;
   try {
     if (!window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable) return false;
     return await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();

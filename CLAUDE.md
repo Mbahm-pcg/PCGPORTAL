@@ -5,7 +5,7 @@
 
 **Live URL:** https://pcg-ops.netlify.app
 **Hosting:** Netlify (Pro plan) — bundled static SPA + serverless functions + Netlify Blobs + Neon Postgres
-**Version:** Single source of truth is the `APP_VERSION` constant in `app.jsx` (currently **v23.20**), rendered in both the sidebar footer and the Admin · System "Portal version / live build" field. **Increment on every code change.**
+**Version:** Single source of truth is the `APP_VERSION` constant in `app.jsx` (currently **v23.41**), rendered in both the sidebar footer and the Admin · System "Portal version / live build" field. **Increment on every code change.**
 
 ---
 
@@ -238,6 +238,11 @@ netlify/functions/
                                 Keys carry a per-device id (`did`, kept through renewals); POST {action:'revoke'}
                                 (app Sign out) adds it to `widget_revoked_devices` (self-created table) and that
                                 device's key stops working server-side.
+                                v23.41: usernames in env `WIDGET_DEMO_USERNAMES` (App Store reviewer) get sample
+                                sales/approvals and a practice clock (`widget_demo_punches` table, never
+                                office_clock_punches/Paycor) — src/widget-demo.mjs. Inside the app (UA
+                                `PCGPortalApp/`, src/native-app.mjs `IN_IOS_APP`) the portal hides Google
+                                sign-in, web push and Face ID/passkeys (until IOS_PASSKEYS_READY).
 ```
 
 ### MCP Endpoint

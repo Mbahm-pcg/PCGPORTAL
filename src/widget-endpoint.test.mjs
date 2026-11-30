@@ -201,3 +201,55 @@ test('revoke: sign out stops this device key on the server, and renewals keep th
   const noDid = signToken({ kind: 'portal-widget', sub: 1 }, process.env.DEAL_SESSION_SECRET);
   assert.equal((await get(noDid)).status, 401);
 });
+
+// ── App Store review demo account (v23.41) ────────────────────────────────────────────────────────
+test('demo account: sample data on every view; practice clock never touches real punches', async () => {
+  users.set(9, { id: 9, username: 'u9', user_type: 'vendor', district: null, director_districts: null, store_pc: null, active: true, sessions_valid_from: null });
+  const practice = [];
+  const realInserts = [];
+  const demoHandler = createWidgetHandler({
+    db: () => fakeDb, demoList: new Set(['u9']),
+    loadToday: async () => { throw new Error('demo must not read real sales'); },
+    loadApprovals: async () => { throw new Error('demo must not read real approvals'); },
+    clock: { ...fakeClock, insertPunch: async (...a) => { realInserts.push(a); } },
+    practiceClock: {
+      linked: async () => true,
+      todayPunches: async () => practice,
+      periodPunches: async () => practice,
+      insertPunch: async (_db, _id, punchType) => { practice.push({ punchType, capturedAt: new Date().toISOString() }); },
+    },
+  });
+  // A vendor would normally get no key; the demo account does.
+  const m = await demoHandler(new Request('https://x/.netlify/functions/widget', {
+    method: 'POST', headers: { Authorization: `Bearer ${portalToken(9, 'vendor')}`, 'Content-Type': 'application/json' }, body: '{"action":"token"}',
+  }));
+  assert.equal(m.status, 200);
+  const { token } = await m.json();
+  const g = (v) => demoHandler(new Request(`https://x/.netlify/functions/widget?view=${v}`, { headers: { Authorization: `Bearer ${token}` } }));
+  const sales = await (await g('sales')).json();
+  assert.equal(sales.scope.label, 'Sample data');
+  assert.equal(sales.demo, true);
+  assert.ok(sales.topStores.every((s) => s.name.startsWith('Sample Store')));
+  const appr = await (await g('approvals')).json();
+  assert.equal(appr.total, 5);
+  assert.equal((await g('clock')).status, 200);
+  const p = await demoHandler(new Request('https://x/.netlify/functions/widget', {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{"action":"punch","punchType":"clock_in"}',
+  }));
+  assert.equal(p.status, 200);
+  assert.equal((await p.json()).state, 'in');
+  assert.equal(practice.length, 1);
+  assert.equal(realInserts.length, 0, 'a demo punch must never reach office_clock_punches');
+});
+
+test('demo list: only exact usernames from the env var, case-insensitive; others unchanged', async () => {
+  const { demoUsernames, isDemoUser } = await import('./widget-demo.mjs');
+  const list = demoUsernames(' AppReview , other ');
+  assert.ok(isDemoUser('appreview', list));
+  assert.ok(isDemoUser('OTHER', list));
+  assert.ok(!isDemoUser('appreview2', list));
+  assert.ok(!isDemoUser('', list));
+  assert.equal(demoUsernames(undefined).size, 0);
+  // vendor user 4 (not on any list) is still refused a key by the normal handler
+  assert.equal((await mint(portalToken(4, 'vendor'))).status, 403);
+});

@@ -18,6 +18,10 @@
 //   GET ?view=approvals         (widget key) → counts of what's waiting for this person's approval —
 //       the very same items as the sign-in popup (approval-inbox.mjs), src/widget-approvals.mjs.
 //
+//   App Store review (v23.41): usernames in WIDGET_DEMO_USERNAMES get sample data on every view and a
+//   practice time clock (widget_demo_punches table — never office_clock_punches, never Paycor), whatever
+//   their role. See src/widget-demo.mjs.
+//
 //   GET [?view=sales]           (Authorization: Bearer <widget key>)
 //     → src/widget-summary.mjs buildWidgetSummary(): today's sales, labor %, vs same time last
 //       week, week to date and the top stores — for the stores this person may see.
@@ -44,6 +48,7 @@ import { summarizeApprovals } from '../../src/widget-approvals.mjs';
 import { payPeriodEndFor, dailyHoursFromPunches } from '../../src/office-clock-lib.mjs';
 import { ensurePunchesTable, isLinkedToPaycor, etDateStr } from './office-clock-punch.mjs';
 import { collectApprovalItems } from './approval-inbox.mjs';
+import { demoUsernames, isDemoUser, demoToday, demoApprovalItems } from '../../src/widget-demo.mjs';
 
 const WIDGET_KIND = 'portal-widget';
 const WIDGET_TTL = 90 * 24 * 3600; // 90 days; the app mints a fresh one on every sign-in
@@ -87,13 +92,13 @@ async function ensureRevokedTable(db) {
 const signWidgetKey = (claims, secret) =>
   signToken({ kind: WIDGET_KIND, sub: claims.sub, username: claims.username, did: claims.did }, secret, { ttlSeconds: WIDGET_TTL });
 
-async function mintToken(request, db) {
+async function mintToken(request, db, demoList) {
   const claims = await requireActiveUser({ headers: headersOf(request) }, db);
   if (!claims || claims.sub == null) return json(401, { error: 'unauthorized' });
   const role = claims.realUserType || claims.userType;
-  // Don't hand out a key to someone who could never see a widget.
+  // Don't hand out a key to someone who could never see a widget (the demo account always can).
   const probe = widgetScopeFor({ role, districts: ['x'], storePC: 'x' });
-  if (!probe) return json(403, { error: 'no-widget' });
+  if (!probe && !isDemoUser(claims.username, demoList)) return json(403, { error: 'no-widget' });
   const secret = process.env.DEAL_SESSION_SECRET;
   if (!secret) return json(500, { error: 'not configured' });
   const token = signWidgetKey({ sub: claims.sub, username: claims.username, did: randomUUID() }, secret);
@@ -101,7 +106,7 @@ async function mintToken(request, db) {
 }
 
 // Verifies a widget key and re-reads the person from Neon. Returns { claims, row, secret } or a Response.
-async function authWidgetKey(request, db) {
+async function authWidgetKey(request, db, demoList) {
   const secret = process.env.DEAL_SESSION_SECRET;
   if (!secret) return json(500, { error: 'not configured' });
   const claims = verifyToken(bearerOf(request), secret);
@@ -113,7 +118,7 @@ async function authWidgetKey(request, db) {
     await ensureRevokedTable(db);
     const revoked = await db`SELECT 1 FROM widget_revoked_devices WHERE device_id = ${claims.did}`;
     if (revoked.length) return json(401, { error: 'unauthorized' });
-    const rows = await db`SELECT user_type, district, director_districts, store_pc, active, sessions_valid_from
+    const rows = await db`SELECT username, user_type, district, director_districts, store_pc, active, sessions_valid_from
                           FROM users WHERE id = ${claims.sub}`;
     row = rows[0];
   } catch {
@@ -122,7 +127,8 @@ async function authWidgetKey(request, db) {
   if (!row || row.active === false || !sessionIsValid(claims, row.sessions_valid_from)) {
     return json(401, { error: 'unauthorized' });
   }
-  return { claims, row, secret };
+  // Demo is decided by the username in the database, not the key.
+  return { claims, row, secret, demo: isDemoUser(row.username, demoList) };
 }
 
 // Sign out in the app: stop this device's key on the server. Needs only a genuine (signed, unexpired)
@@ -157,6 +163,12 @@ const districtsOf = (row) => (row.user_type === 'director' ? parseDistricts(row.
 
 async function salesView(auth, loadToday) {
   const { row } = auth;
+  if (auth.demo) {
+    const data = buildWidgetSummary(demoToday(), { kind: 'all' });
+    data.scope.label = 'Sample data';
+    data.demo = true;
+    return json(200, withRenewal(data, auth));
+  }
   const scope = widgetScopeFor({ role: row.user_type, districts: districtsOf(row), storePC: row.store_pc });
   if (!scope) return json(403, { error: 'no-widget' });
   const data = buildWidgetSummary(await loadToday(), scope);
@@ -179,13 +191,13 @@ async function clockState(clock, db, userId) {
 }
 
 async function clockView(auth, db, clock) {
-  if (auth.row.user_type !== 'office_staff') return json(403, { error: 'no-clock' });
+  if (auth.row.user_type !== 'office_staff' && !auth.demo) return json(403, { error: 'no-clock' });
   if (!(await clock.linked(db, auth.claims.sub))) return json(200, withRenewal({ linked: false }, auth));
   return json(200, withRenewal(await clockState(clock, db, auth.claims.sub), auth));
 }
 
 async function widgetPunch(auth, db, clock, punchType, source = 'widget') {
-  if (auth.row.user_type !== 'office_staff') return json(403, { error: 'no-clock' });
+  if (auth.row.user_type !== 'office_staff' && !auth.demo) return json(403, { error: 'no-clock' });
   if (!CLOCK_LABELS[punchType]) return json(400, { error: 'invalid punchType' });
   if (!(await clock.linked(db, auth.claims.sub))) return json(409, { error: 'not linked to Paycor yet — contact IT' });
   // Never out of order from a widget (no double clock-in, no meal end without a meal start).
@@ -223,6 +235,40 @@ const defaultClock = {
   },
 };
 
+// Practice clock for the demo account: always "linked", punches kept apart from real ones.
+let _demoPunchesReady = false;
+async function ensureDemoPunchesTable(db) {
+  if (_demoPunchesReady) return;
+  await db`CREATE TABLE IF NOT EXISTS widget_demo_punches (
+    id          serial PRIMARY KEY,
+    user_id     integer NOT NULL,
+    punch_type  text NOT NULL,
+    captured_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  _demoPunchesReady = true;
+}
+export const demoClock = {
+  linked: async () => true,
+  async todayPunches(db, id) {
+    await ensureDemoPunchesTable(db);
+    const rows = await db`SELECT punch_type, captured_at FROM widget_demo_punches
+      WHERE user_id = ${id}
+        AND captured_at >= (date_trunc('day', now() AT TIME ZONE 'America/New_York') AT TIME ZONE 'America/New_York')
+      ORDER BY captured_at ASC`;
+    return rows.map((r) => ({ punchType: r.punch_type, capturedAt: new Date(r.captured_at).toISOString() }));
+  },
+  async periodPunches(db, id) {
+    await ensureDemoPunchesTable(db);
+    const rows = await db`SELECT punch_type, captured_at FROM widget_demo_punches
+      WHERE user_id = ${id} AND captured_at >= now() - interval '14 days' ORDER BY captured_at ASC`;
+    return rows.map((r) => ({ punchType: r.punch_type, capturedAt: new Date(r.captured_at).toISOString() }));
+  },
+  async insertPunch(db, id, punchType) {
+    await ensureDemoPunchesTable(db);
+    await db`INSERT INTO widget_demo_punches (user_id, punch_type) VALUES (${id}, ${punchType})`;
+  },
+};
+
 // ── Approvals ───────────────────────────────────────────────────────────────────────────────────
 // Exactly what the sign-in popup shows this person (approval-inbox.mjs collectApprovalItems).
 async function approvalsView(auth, db, loadApprovals) {
@@ -233,34 +279,36 @@ async function approvalsView(auth, db, loadApprovals) {
     sub: claims.sub, realUserType: real, userType: real === 'director' ? 'dm' : real,
     district: real === 'director' ? (districts[0] ?? null) : row.district, districts,
   };
-  const items = await loadApprovals(db, authed);
+  const items = auth.demo ? demoApprovalItems() : await loadApprovals(db, authed);
   return json(200, withRenewal(summarizeApprovals(items), auth));
 }
 
 // Dependencies are injectable for tests (src/widget-endpoint.test.mjs); production uses Neon + blobs.
-export function createWidgetHandler({ db = () => sql(), loadToday = cachedToday, clock = defaultClock, loadApprovals = collectApprovalItems } = {}) {
+export function createWidgetHandler({ db = () => sql(), loadToday = cachedToday, clock = defaultClock, practiceClock = demoClock, loadApprovals = collectApprovalItems, demoList = null } = {}) {
   return async (request) => {
     const conn = db();
+    const demos = demoList || demoUsernames(); // read per request so an env change applies at once
+    const clockFor = (auth) => (auth.demo ? practiceClock : clock);
     if (request.method === 'GET') {
-      const auth = await authWidgetKey(request, conn);
+      const auth = await authWidgetKey(request, conn, demos);
       if (auth instanceof Response) return auth;
       const view = new URL(request.url).searchParams.get('view') || 'sales';
       if (view === 'sales') return salesView(auth, loadToday);
-      if (view === 'clock') return clockView(auth, conn, clock);
+      if (view === 'clock') return clockView(auth, conn, clockFor(auth));
       if (view === 'approvals') return approvalsView(auth, conn, loadApprovals);
       return json(400, { error: 'unknown view' });
     }
     if (request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch { /* empty body */ }
-      if (body.action === 'token') return mintToken(request, conn);
+      if (body.action === 'token') return mintToken(request, conn, demos);
       if (body.action === 'revoke') return revokeKey(request, conn);
       if (body.action === 'punch') {
-        const auth = await authWidgetKey(request, conn);
+        const auth = await authWidgetKey(request, conn, demos);
         if (auth instanceof Response) return auth;
         // Only these two labels are ever stored; anything else is treated as the widget.
         const source = body.source === 'siri' ? 'siri' : 'widget';
-        return widgetPunch(auth, conn, clock, body.punchType, source);
+        return widgetPunch(auth, conn, clockFor(auth), body.punchType, source);
       }
       return json(400, { error: 'unknown action' });
     }

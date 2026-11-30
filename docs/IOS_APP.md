@@ -75,23 +75,41 @@ Counts of what's waiting for the signed-in person's approval, by type, plus how 
 3+ hours. Same items as the sign-in "Waiting for your approval" popup —
 `approval-inbox.mjs collectApprovalItems`, shared so the two can never disagree.
 
+## App Review readiness (v23.41)
+
+- **The portal knows it is inside the app:** the app adds `PCGPortalApp/1.0` to its user agent
+  (`capacitor.config.json` → `ios.appendUserAgent`); `src/native-app.mjs` exports `IN_IOS_APP`.
+  Inside the app the portal hides what can't work there, so the reviewer never hits a dead button:
+  - **Google sign-in** (Google blocks OAuth in embedded web views) — button and "or" divider hidden.
+  - **Web push** — `isPushSupported()` is false; the profile toggle says "Coming soon in the app".
+  - **Face ID / passkeys** — `webauthnAvailable()` is false until `IOS_PASSKEYS_READY` is true
+    (flip it in the same deploy that adds the apple-app-site-association file, below).
+- **Privacy Policy** link on the sign-in screen and in the profile (next to the account-deletion
+  link). Links with `target="_blank"` open in Safari from the app (Capacitor's default).
+- **Privacy manifests:** `ios/App/App/PrivacyInfo.xcprivacy` and `ios/App/PCGWidget/PrivacyInfo.xcprivacy`
+  (no tracking; UserDefaults reasons CA92.1 / 1C8F.1 for the App Group; the app declares name, email
+  and user ID collected for app functionality). Keep them in line with the App Privacy answers.
+- **iPhone only, iOS 17+** (both targets).
+- **Demo account for Apple's reviewer:** create a normal portal user with a limited role, and put its
+  username in the Netlify env var `WIDGET_DEMO_USERNAMES` (comma separated). For that account the
+  widgets show **sample** sales and approvals (`src/widget-demo.mjs`), and the time clock always works
+  but writes only to `widget_demo_punches` — never `office_clock_punches`, never Paycor. The portal's own
+  screens still follow the account's real role, so pick one that shows nothing sensitive.
+
 ## Still to do before App Store submission
 
-1. **Install Xcode** (Mac App Store) and join the **Apple Developer Program** as an organization.
-2. In Xcode → target **App** → Signing & Capabilities: pick the PCG team. Note the **Team ID**.
-3. **Passkeys in the app:** add `/.well-known/apple-app-site-association` to the site with
+1. Join the PCG Apple developer team with certificate access; in Xcode → target **App** and
+   **PCGWidgetExtension** → Signing & Capabilities: pick the PCG team and note the **Team ID**.
+   Register the App Group `group.com.peoplecapitalgroup.uop`.
+2. **Passkeys in the app:** add `/.well-known/apple-app-site-association` to the site with
    `{"webcredentials":{"apps":["<TEAMID>.com.peoplecapitalgroup.uop"]}}`, served as
-   `application/json` (add a `[[headers]]` rule in `netlify.toml`). The entitlement is already in
-   `ios/App/App/App.entitlements`.
-4. **Google sign-in will not work inside the app** — Google blocks OAuth in embedded web views
-   (`disallowed_useragent`). Users sign in with username/password or passkey/Face ID instead; hide
-   the Google button when `window.Capacitor?.isNativePlatform()` is true.
-5. **Native push notifications** (`@capacitor/push-notifications` + APNs key + a send path in
-   `push.mjs`). Web push in the PWA keeps working separately. This is also the main "native
-   feature" that helps with App Review guideline 4.2.
-6. **App icon:** currently `icon-512.png` upscaled to 1024px. Replace
+   `application/json` (add a `[[headers]]` rule in `netlify.toml`), and set `IOS_PASSKEYS_READY = true`
+   in `src/native-app.mjs` in the same deploy.
+3. **Native push notifications** (`@capacitor/push-notifications` + APNs key + a send path in
+   `push.mjs`). Web push in the PWA keeps working separately.
+4. **App icon:** currently `icon-512.png` upscaled to 1024px. Replace
    `ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png` with a true 1024×1024 PNG
    (no transparency) for a sharp icon.
-7. App Store Connect listing: screenshots, description, privacy policy (`/privacy-policy.html`),
-   account deletion (`/delete-account.html`), and a demo login for Apple's reviewers.
-   Distribution: **Unlisted** is recommended for an internal staff app.
+5. App Store Connect listing: screenshots, description, privacy policy (`/privacy-policy.html`),
+   account deletion (`/delete-account.html`), App Privacy answers, and the demo login above in the
+   review notes. Distribution: **Unlisted** is recommended for an internal staff app.

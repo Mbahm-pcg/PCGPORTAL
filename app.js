@@ -249,6 +249,10 @@
     );
   }
 
+  // src/native-app.mjs
+  var IN_IOS_APP = typeof navigator !== "undefined" && /\bPCGPortalApp\//.test(navigator.userAgent || "");
+  var IOS_PASSKEYS_READY = false;
+
   // node_modules/@simplewebauthn/browser/esm/helpers/bufferToBase64URLString.js
   function bufferToBase64URLString(buffer) {
     const bytes = new Uint8Array(buffer);
@@ -770,6 +774,7 @@
     return { ok: true, ...j };
   }
   async function webauthnAvailable() {
+    if (IN_IOS_APP && !IOS_PASSKEYS_READY) return false;
     try {
       if (!window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable) return false;
       return await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
@@ -13467,7 +13472,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         },
         loading ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { style: { display: "inline-block", width: 14, height: 14, border: "2px solid #ffffff66", borderTopColor: "#fff", borderRadius: "50%", animation: "loginMeshShift 0.8s linear infinite" } }), authStage === "2fa" ? "Verifying..." : "Signing In...") : /* @__PURE__ */ React.createElement(React.Fragment, null, authStage === "2fa" ? twoFactorSetupSecret && !twoFactorSetupReady ? "I added it" : "Verify Code" : "Sign In", " ", /* @__PURE__ */ React.createElement("span", { style: { fontSize: "1rem" } }, "\u2192"))
       ),
-      authStage === "password" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: {
+      authStage === "password" && /* @__PURE__ */ React.createElement(React.Fragment, null, !IN_IOS_APP && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: {
         display: "flex",
         alignItems: "center",
         gap: "0.75rem",
@@ -13505,7 +13510,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         userSelect: "none",
         boxSizing: "border-box",
         transition: "box-shadow .15s"
-      } }, /* @__PURE__ */ React.createElement("svg", { width: "18", height: "18", viewBox: "0 0 24 24" }, /* @__PURE__ */ React.createElement("path", { fill: "#4285F4", d: "M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" }), /* @__PURE__ */ React.createElement("path", { fill: "#34A853", d: "M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" }), /* @__PURE__ */ React.createElement("path", { fill: "#FBBC05", d: "M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" }), /* @__PURE__ */ React.createElement("path", { fill: "#EA4335", d: "M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" })), "Sign in with Google")), bioAvailable && /* @__PURE__ */ React.createElement(
+      } }, /* @__PURE__ */ React.createElement("svg", { width: "18", height: "18", viewBox: "0 0 24 24" }, /* @__PURE__ */ React.createElement("path", { fill: "#4285F4", d: "M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" }), /* @__PURE__ */ React.createElement("path", { fill: "#34A853", d: "M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" }), /* @__PURE__ */ React.createElement("path", { fill: "#FBBC05", d: "M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" }), /* @__PURE__ */ React.createElement("path", { fill: "#EA4335", d: "M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" })), "Sign in with Google"))), bioAvailable && /* @__PURE__ */ React.createElement(
         "button",
         {
           type: "button",
@@ -13554,7 +13559,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         padding: 0,
         fontFamily: "'Source Sans 3'",
         fontSize: "0.72rem"
-      } }, /* @__PURE__ */ React.createElement("span", { style: { color: "#FF671F", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 2 } }, "Need access?"), /* @__PURE__ */ React.createElement("span", { style: { color: palette.textGhost } }, " Contact IT to activate your account")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.5rem", fontSize: "0.62rem", opacity: 0.7, color: palette.textGhost } }, "\xA9 ", (/* @__PURE__ */ new Date()).getFullYear(), " ", BRAND_CONFIG.name, " \xB7 All rights reserved")),
+      } }, /* @__PURE__ */ React.createElement("span", { style: { color: "#FF671F", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 2 } }, "Need access?"), /* @__PURE__ */ React.createElement("span", { style: { color: palette.textGhost } }, " Contact IT to activate your account")), /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.5rem", fontSize: "0.62rem", opacity: 0.7, color: palette.textGhost } }, "\xA9 ", (/* @__PURE__ */ new Date()).getFullYear(), " ", BRAND_CONFIG.name, " \xB7 All rights reserved"), /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.4rem", fontSize: "0.66rem" } }, /* @__PURE__ */ React.createElement("a", { href: "/privacy-policy.html", target: "_blank", rel: "noopener noreferrer", style: { color: palette.textGhost, textDecoration: "underline" } }, "Privacy Policy"), /* @__PURE__ */ React.createElement("span", { style: { color: palette.textGhost } }, " \xB7 "), /* @__PURE__ */ React.createElement("a", { href: "/terms.html", target: "_blank", rel: "noopener noreferrer", style: { color: palette.textGhost, textDecoration: "underline" } }, "Terms of Use"))),
       showItModal && /* @__PURE__ */ React.createElement("div", { onClick: () => setShowItModal(false), style: {
         position: "fixed",
         inset: 0,
@@ -18127,6 +18132,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     }
   }
   async function subscribeToPush(userId) {
+    if (IN_IOS_APP) return false;
     try {
       const reg = await registerServiceWorker();
       if (!reg || !("PushManager" in window)) return false;
@@ -18180,6 +18186,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     }
   }
   function isPushSupported() {
+    if (IN_IOS_APP) return false;
     return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   }
   function isStandaloneMode() {
@@ -35317,7 +35324,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.40";
+  var APP_VERSION = "v23.41";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
@@ -36571,7 +36578,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       cursor: "pointer",
       transition: "background .25s",
       flexShrink: 0
-    } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: 3, left: form.smsNotify ? 19 : 3, width: 16, height: 16, borderRadius: "50%", background: "#fff", transition: "left .25s", boxShadow: "0 1px 3px #00000030" } }))), /* @__PURE__ */ React.createElement("label", { style: { flex: 1, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.75rem", background: th.card2, borderRadius: "0.5rem", cursor: "pointer", opacity: isPushSupported() ? 1 : 0.5 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: th.text } }, "\u{1F514} Push"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.65rem", color: th.muted } }, !isPushSupported() ? "Not supported" : !isStandaloneMode() ? "Install app first" : "Device alerts")), /* @__PURE__ */ React.createElement("div", { onClick: async () => {
+    } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: 3, left: form.smsNotify ? 19 : 3, width: 16, height: 16, borderRadius: "50%", background: "#fff", transition: "left .25s", boxShadow: "0 1px 3px #00000030" } }))), /* @__PURE__ */ React.createElement("label", { style: { flex: 1, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.75rem", background: th.card2, borderRadius: "0.5rem", cursor: "pointer", opacity: isPushSupported() ? 1 : 0.5 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: th.text } }, "\u{1F514} Push"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.65rem", color: th.muted } }, !isPushSupported() ? IN_IOS_APP ? "Coming soon in the app" : "Not supported" : !isStandaloneMode() ? "Install app first" : "Device alerts")), /* @__PURE__ */ React.createElement("div", { onClick: async () => {
       if (!isPushSupported()) return;
       if (!form.pushNotify) {
         const ok = await subscribeToPush(user.id);
@@ -36834,7 +36841,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         background: "#fff",
         transition: "left .25s",
         boxShadow: "0 1px 3px #00000030"
-      } }))), /* @__PURE__ */ React.createElement("label", { style: { flex: 1, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.625rem 0.75rem", background: th.card2, borderRadius: "0.5rem", cursor: "pointer", opacity: isPushSupported() ? 1 : 0.5 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: th.text } }, "\u{1F514} Push"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.65rem", color: th.muted } }, !isPushSupported() ? "Not supported" : !isStandaloneMode() ? "Install app first" : typeof Notification !== "undefined" && Notification.permission === "denied" ? "Blocked \u2014 tap for help" : "Device alerts")), /* @__PURE__ */ React.createElement("div", { onClick: async () => {
+      } }))), /* @__PURE__ */ React.createElement("label", { style: { flex: 1, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.625rem 0.75rem", background: th.card2, borderRadius: "0.5rem", cursor: "pointer", opacity: isPushSupported() ? 1 : 0.5 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", fontWeight: 600, color: th.text } }, "\u{1F514} Push"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.65rem", color: th.muted } }, !isPushSupported() ? IN_IOS_APP ? "Coming soon in the app" : "Not supported" : !isStandaloneMode() ? "Install app first" : typeof Notification !== "undefined" && Notification.permission === "denied" ? "Blocked \u2014 tap for help" : "Device alerts")), /* @__PURE__ */ React.createElement("div", { onClick: async () => {
         if (!isPushSupported()) return;
         if (typeof Notification !== "undefined" && Notification.permission === "denied") {
           const isChrome = /Chrome/.test(navigator.userAgent) && !/Edg/.test(navigator.userAgent);
@@ -36906,6 +36913,15 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
           style: { fontSize: "0.7rem", color: th.muted, textDecoration: "underline" }
         },
         "Request account & data deletion"
+      ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.7rem", color: th.muted } }, " \xB7 "), /* @__PURE__ */ React.createElement(
+        "a",
+        {
+          href: "/privacy-policy.html",
+          target: "_blank",
+          rel: "noopener noreferrer",
+          style: { fontSize: "0.7rem", color: th.muted, textDecoration: "underline" }
+        },
+        "Privacy Policy"
       )))
     );
   }

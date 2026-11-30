@@ -22,6 +22,7 @@ import { pathForTab, tabForPath } from './src/routes.mjs';
 import { RemoteSignPage } from './src/remote-sign-ui.jsx';
 import { JoyLeaderboard, JoyMobileTile } from './src/joy-leaderboard-ui.jsx';
 import { isDirector, parseDistricts } from './src/director-scope.mjs';
+import { IN_IOS_APP } from './src/native-app.mjs';
 import { portalLogin, portalLoginGoogle, portalLoginGoogleAccess, authHeader, portalChangePassword, portalLogout, portalValidate, portalRevokeSessions, portalMe, getSessionToken, webauthnAvailable, webauthnRegister, webauthnList, webauthnDelete, webauthnLogin, webauthnDeviceEnrolled, webauthnDeviceDeclined, markWebauthnDeviceDeclined } from './src/portal-auth.mjs';
 import { DEFAULT_EVIDENCE_ITEMS, buildEvidenceList, autofillFromStore, splitPeopleForPdf, buildSubjectEmployeeParty, canEditReport, evidenceToForm } from './src/incident-report.mjs';
 import { filterIssuesForRole } from './src/minor-timecard-lifecycle.mjs';
@@ -1886,9 +1887,11 @@ function Login({ onLogin, dark, toggleDark, users }) {
               )}
             </button>
 
-            {/* Google Workspace sign-in */}
+            {/* Google Workspace sign-in — not inside the iPhone app (v23.41): Google blocks sign-in in
+                embedded web views, and Apple's review rejects a button that can't work. */}
             {authStage === "password" && (
             <>
+            {!IN_IOS_APP && (<>
             <div style={{
               display: "flex", alignItems: "center", gap: "0.75rem",
               margin: "1.25rem 0 1.1rem",
@@ -1932,6 +1935,7 @@ function Login({ onLogin, dark, toggleDark, users }) {
                 </div>
               )}
             </div>
+            </>)}
 
             {bioAvailable && (
               <button
@@ -1977,6 +1981,12 @@ function Login({ onLogin, dark, toggleDark, users }) {
               </button>
               <div style={{ marginTop: "0.5rem", fontSize: "0.62rem", opacity: 0.7, color: palette.textGhost }}>
                 © {new Date().getFullYear()} {BRAND_CONFIG.name} · All rights reserved
+              </div>
+              {/* v23.41: Apple requires the privacy policy to be reachable inside the app, before sign-in too */}
+              <div style={{ marginTop: "0.4rem", fontSize: "0.66rem" }}>
+                <a href="/privacy-policy.html" target="_blank" rel="noopener noreferrer" style={{ color: palette.textGhost, textDecoration: "underline" }}>Privacy Policy</a>
+                <span style={{ color: palette.textGhost }}> · </span>
+                <a href="/terms.html" target="_blank" rel="noopener noreferrer" style={{ color: palette.textGhost, textDecoration: "underline" }}>Terms of Use</a>
               </div>
             </div>
 
@@ -7899,6 +7909,7 @@ async function registerServiceWorker() {
 }
 
 async function subscribeToPush(userId) {
+  if (IN_IOS_APP) return false;
   try {
     const reg = await registerServiceWorker();
     if (!reg || !('PushManager' in window)) return false;
@@ -7951,6 +7962,7 @@ async function sendPushNotification(userIds, title, body, url, tag) {
 }
 
 function isPushSupported() {
+  if (IN_IOS_APP) return false; // v23.41: no web push inside the iPhone app (native push comes later)
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
@@ -31723,7 +31735,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.40";
+const APP_VERSION = "v23.41";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -33399,7 +33411,7 @@ function FirstLoginSetup({ user, setUser, setUsers, th }) {
                 <label style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"space-between", padding:"0.75rem", background:th.card2, borderRadius:"0.5rem", cursor:"pointer", opacity: isPushSupported() ? 1 : 0.5 }}>
                   <div>
                     <div style={{ fontSize:"0.8rem", fontWeight:600, color:th.text }}>🔔 Push</div>
-                    <div style={{ fontSize:"0.65rem", color:th.muted }}>{!isPushSupported() ? "Not supported" : !isStandaloneMode() ? "Install app first" : "Device alerts"}</div>
+                    <div style={{ fontSize:"0.65rem", color:th.muted }}>{!isPushSupported() ? (IN_IOS_APP ? "Coming soon in the app" : "Not supported") : !isStandaloneMode() ? "Install app first" : "Device alerts"}</div>
                   </div>
                   <div onClick={async ()=>{
                     if (!isPushSupported()) return;
@@ -33739,7 +33751,7 @@ function ProfileModal({ user, setUser, setUsers, th, onClose }) {
             <div>
               <div style={{ fontSize:"0.8rem", fontWeight:600, color:th.text }}>🔔 Push</div>
               <div style={{ fontSize:"0.65rem", color:th.muted }}>
-                {!isPushSupported() ? "Not supported" : !isStandaloneMode() ? "Install app first" : (typeof Notification !== 'undefined' && Notification.permission === "denied") ? "Blocked — tap for help" : "Device alerts"}
+                {!isPushSupported() ? (IN_IOS_APP ? "Coming soon in the app" : "Not supported") : !isStandaloneMode() ? "Install app first" : (typeof Notification !== 'undefined' && Notification.permission === "denied") ? "Blocked — tap for help" : "Device alerts"}
               </div>
             </div>
             <div onClick={async ()=>{
@@ -33851,6 +33863,11 @@ function ProfileModal({ user, setUser, setUsers, th, onClose }) {
           <a href="/delete-account.html" target="_blank" rel="noopener noreferrer"
             style={{ fontSize:"0.7rem", color:th.muted, textDecoration:"underline" }}>
             Request account &amp; data deletion
+          </a>
+          <span style={{ fontSize:"0.7rem", color:th.muted }}> · </span>
+          <a href="/privacy-policy.html" target="_blank" rel="noopener noreferrer"
+            style={{ fontSize:"0.7rem", color:th.muted, textDecoration:"underline" }}>
+            Privacy Policy
           </a>
         </div>
       </div>
