@@ -11,7 +11,7 @@ Netlify deploy shows up in the app immediately — no App Store resubmission for
 | Native project | `ios/App/App.xcodeproj` (Swift Package Manager, no CocoaPods) |
 | Offline screen | `ios-shell/offline.html` (shown when the site can't load) |
 | Min iOS | 15.0 |
-| Status bar / home bar | Page starts below the status bar (`contentInset: "always"`); `ios/App/App/MainViewController.swift` paints the strips above and below it with the colour the page is showing at its edges, so the app looks edge to edge in light and dark mode |
+| Status bar / home bar | The web view has a real frame from just below the status bar to the bottom of the screen (`ios/App/App/MainViewController.swift`, `contentInset: "never"`), so the portal's bottom tab bar always sits low above the home indicator and never jumps. The strip behind the status bar is painted with the colour the page shows at its top edge (light/dark aware) |
 
 `/ios/*` and `/ios-shell/*` return 404 on the website (`netlify.toml`) — they're app source, not site pages.
 
@@ -32,8 +32,10 @@ same time last week, labor % (portal colours), week to date, and the top 5 store
   the network. Other roles get a "not available" widget.
 - **Sign-in** — after the person signs in, the app swaps their 12-hour portal session for a 90-day
   read-only *widget key* and keeps it in the Keychain shared with the widget (App Group
-  `group.com.peoplecapitalgroup.uop`). Signing out in the app removes it. Deactivating the user or
-  "sign out everywhere" stops the widget at its next refresh.
+  `group.com.peoplecapitalgroup.uop`). Signing out in the app removes it from the phone **and revokes
+  it on the server** (`widget.mjs` action `revoke` → `widget_revoked_devices`, per device; retried on
+  next app open if the phone was offline). Deactivating the user or "sign out everywhere" stops every
+  device at its next refresh.
 - **Refresh** — about every 15 minutes (iOS decides exactly); the data itself updates every 30.
 - **Code** — `ios/App/PCGWidget/PCGWidget.swift` (widget), `ios/App/Shared/PCGWidgetShared.swift`
   (key storage, data model, API — compiled into app and widget), `ios/App/App/MainViewController.swift`

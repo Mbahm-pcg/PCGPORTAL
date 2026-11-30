@@ -16,7 +16,13 @@ const users = new Map([
   [6, { id: 6, user_type: 'dm', district: 1, director_districts: null, store_pc: null, active: true, sessions_valid_from: new Date(Date.now() + 60_000).toISOString() }],
 ]);
 // Neon-style tagged template: the last interpolated value is always the user id here.
+const revokedDevices = new Set();
+// Neon-style tagged template. Routes by the SQL text: the revoke list, else a user lookup by id.
 const fakeDb = (strings, ...vals) => {
+  const q = strings.join('?');
+  if (q.includes('CREATE TABLE')) return Promise.resolve([]);
+  if (q.includes('INSERT INTO widget_revoked_devices')) { revokedDevices.add(vals[0]); return Promise.resolve([]); }
+  if (q.includes('FROM widget_revoked_devices')) return Promise.resolve(revokedDevices.has(vals[0]) ? [{ '?column?': 1 }] : []);
   const row = users.get(Number(vals[vals.length - 1]));
   return Promise.resolve(row ? [row] : []);
 };
@@ -70,10 +76,10 @@ test('a widget key is not a portal session, and a portal session is not a widget
 });
 
 test('self-renewing key: a day-old key gets a fresh 90-day key back; a new one does not', async () => {
-  const fresh = signToken({ kind: 'portal-widget', sub: 1 }, process.env.DEAL_SESSION_SECRET);
+  const fresh = signToken({ kind: 'portal-widget', sub: 1, did: `dev-1` }, process.env.DEAL_SESSION_SECRET);
   assert.equal((await (await get(fresh)).json()).renewedKey, undefined);
 
-  const old = signToken({ kind: 'portal-widget', sub: 1 }, process.env.DEAL_SESSION_SECRET,
+  const old = signToken({ kind: 'portal-widget', sub: 1, did: `dev-1` }, process.env.DEAL_SESSION_SECRET,
     { nowMs: Date.now() - 2 * 24 * 3600_000, ttlSeconds: 90 * 24 * 3600 });
   const w = await (await get(old)).json();
   assert.ok(w.renewedKey, 'expected a renewed key');
@@ -86,16 +92,16 @@ test('self-renewing key: a day-old key gets a fresh 90-day key back; a new one d
 });
 
 test('a revoked user cannot renew', async () => {
-  const k6 = signToken({ kind: 'portal-widget', sub: 6 }, process.env.DEAL_SESSION_SECRET, { nowMs: Date.now() - 2 * 24 * 3600_000 });
+  const k6 = signToken({ kind: 'portal-widget', sub: 6, did: `dev-6` }, process.env.DEAL_SESSION_SECRET, { nowMs: Date.now() - 2 * 24 * 3600_000 });
   const r = await get(k6);
   assert.equal(r.status, 401);
   assert.equal((await r.json()).renewedKey, undefined);
 });
 
 test('deactivated or signed-out-everywhere users stop getting data', async () => {
-  const k5 = signToken({ kind: 'portal-widget', sub: 5 }, process.env.DEAL_SESSION_SECRET);
+  const k5 = signToken({ kind: 'portal-widget', sub: 5, did: `dev-5` }, process.env.DEAL_SESSION_SECRET);
   assert.equal((await get(k5)).status, 401);
-  const k6 = signToken({ kind: 'portal-widget', sub: 6 }, process.env.DEAL_SESSION_SECRET, { nowMs: Date.now() - 3600_000 });
+  const k6 = signToken({ kind: 'portal-widget', sub: 6, did: `dev-6` }, process.env.DEAL_SESSION_SECRET, { nowMs: Date.now() - 3600_000 });
   assert.equal((await get(k6)).status, 401);
 });
 
@@ -114,7 +120,7 @@ const clockHandler = createWidgetHandler({
   db: () => fakeDb, loadToday: async () => today, clock: fakeClock,
   loadApprovals: async (_db, authed) => { seenAuthed.push(authed); return authed.sub === 1 ? [{ kind: 'pay', at: new Date(Date.now() - 4 * 3600e3).toISOString() }, { kind: 'timeoff', at: new Date().toISOString() }] : []; },
 });
-const key = (id) => signToken({ kind: 'portal-widget', sub: id }, process.env.DEAL_SESSION_SECRET);
+const key = (id) => signToken({ kind: 'portal-widget', sub: id, did: `dev-id` }, process.env.DEAL_SESSION_SECRET);
 const view = (id, v) => clockHandler(new Request(`https://x/.netlify/functions/widget?view=${v}`, { headers: { Authorization: `Bearer ${key(id)}` } }));
 const punch = (id, punchType, source) => clockHandler(new Request('https://x/.netlify/functions/widget', {
   method: 'POST', headers: { Authorization: `Bearer ${key(id)}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'punch', punchType, source }),
@@ -145,7 +151,7 @@ test('clock + approvals refuse bad keys like the sales view', async () => {
   const bad = (v) => clockHandler(new Request(`https://x/.netlify/functions/widget?view=${v}`, { headers: { Authorization: 'Bearer nope' } }));
   assert.equal((await bad('clock')).status, 401);
   assert.equal((await bad('approvals')).status, 401);
-  const k5 = signToken({ kind: 'portal-widget', sub: 5 }, process.env.DEAL_SESSION_SECRET); // deactivated
+  const k5 = signToken({ kind: 'portal-widget', sub: 5, did: `dev-5` }, process.env.DEAL_SESSION_SECRET); // deactivated
   const r = await clockHandler(new Request('https://x/.netlify/functions/widget', { method: 'POST', headers: { Authorization: `Bearer ${k5}`, 'Content-Type': 'application/json' }, body: '{"action":"punch","punchType":"clock_in"}' }));
   assert.equal(r.status, 401);
 });
@@ -169,4 +175,29 @@ test('clock: a Siri punch is stored as siri; unknown sources fall back to widget
   assert.equal((await punch(7, 'clock_out', 'portal-admin-edit')).status, 200);
   assert.equal(punches.get(7)[1].source, 'widget');
   assert.equal((await punch(7, 'meal_start')).status, 409, 'no meals from the widget or Siri');
+});
+
+test('revoke: sign out stops this device key on the server, and renewals keep the same device', async () => {
+  const { token } = await (await mint(portalToken(1, 'executive'))).json();
+  assert.equal((await get(token)).status, 200);
+  const rv = (t) => handler(new Request('https://x/.netlify/functions/widget', {
+    method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: '{"action":"revoke"}',
+  }));
+  assert.equal((await rv(token)).status, 200);
+  assert.equal((await get(token)).status, 401, 'revoked key must stop working');
+  assert.equal((await rv(token)).status, 200, 'revoking twice is fine');
+  // another device of the same person is unaffected
+  const { token: other } = await (await mint(portalToken(1, 'executive'))).json();
+  assert.equal((await get(other)).status, 200);
+  // a renewed key carries the same device id, so revoking covers it
+  const old = signToken({ kind: 'portal-widget', sub: 1, did: 'dev-renew' }, process.env.DEAL_SESSION_SECRET,
+    { nowMs: Date.now() - 2 * 24 * 3600_000, ttlSeconds: 90 * 24 * 3600 });
+  const { renewedKey } = await (await get(old)).json();
+  assert.equal(tokenLib.verifyToken(renewedKey, process.env.DEAL_SESSION_SECRET).did, 'dev-renew');
+  assert.equal((await rv(old)).status, 200);
+  assert.equal((await get(renewedKey)).status, 401, 'renewed key of a revoked device must stop too');
+  // junk can't revoke anything, and a key without a device id is not accepted
+  assert.equal((await rv('nope')).status, 401);
+  const noDid = signToken({ kind: 'portal-widget', sub: 1 }, process.env.DEAL_SESSION_SECRET);
+  assert.equal((await get(noDid)).status, 401);
 });

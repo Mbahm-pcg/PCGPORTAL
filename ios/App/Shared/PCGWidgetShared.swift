@@ -27,16 +27,20 @@ enum PCGShared {
 enum WidgetKeyStore {
     private static let service = "com.peoplecapitalgroup.uop.widget-key"
     private static let account = "default"
+    /// A signed-out key whose server-side revoke hasn't gone through yet (phone was offline).
+    static let pendingRevokeAccount = "pending-revoke"
 
-    private static var baseQuery: [String: Any] {
+    private static func query(_ account: String = account) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: service,
          kSecAttrAccount as String: account,
          kSecAttrAccessGroup as String: PCGShared.appGroup]
     }
+    private static var baseQuery: [String: Any] { query() }
 
     @discardableResult
-    static func save(_ key: String) -> Bool {
+    static func save(_ key: String, account: String = account) -> Bool {
+        let baseQuery = query(account)
         SecItemDelete(baseQuery as CFDictionary)
         var item = baseQuery
         item[kSecValueData as String] = Data(key.utf8)
@@ -45,8 +49,8 @@ enum WidgetKeyStore {
         return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
     }
 
-    static func load() -> String? {
-        var query = baseQuery
+    static func load(account: String = account) -> String? {
+        var query = query(account)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: AnyObject?
@@ -55,8 +59,8 @@ enum WidgetKeyStore {
         return String(data: data, encoding: .utf8)
     }
 
-    static func clear() {
-        SecItemDelete(baseQuery as CFDictionary)
+    static func clear(account: String = account) {
+        SecItemDelete(query(account) as CFDictionary)
     }
 }
 
@@ -200,6 +204,28 @@ enum WidgetAPI {
 
     static func fetchApprovals(widgetKey: String) async throws -> ApprovalsSummary {
         try await get(view: "approvals", widgetKey: widgetKey)
+    }
+
+    /// Sign out: stop this device's widget key on the server too (widget.mjs action 'revoke').
+    static func revoke(widgetKey: String) async throws {
+        var req = URLRequest(url: PCGShared.endpoint)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(widgetKey)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = #"{"action":"revoke"}"#.data(using: .utf8)
+        req.timeoutInterval = 15
+        let (_, resp) = try await URLSession.shared.data(for: req)
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        // 401 = already unusable (expired / malformed): nothing left to revoke.
+        guard code == 200 || code == 401 else { throw WidgetAPIError.server(code) }
+    }
+
+    /// Retries a revoke that couldn't reach the portal at sign-out time.
+    static func retryPendingRevoke() async {
+        guard let pending = WidgetKeyStore.load(account: WidgetKeyStore.pendingRevokeAccount) else { return }
+        if (try? await revoke(widgetKey: pending)) != nil {
+            WidgetKeyStore.clear(account: WidgetKeyStore.pendingRevokeAccount)
+        }
     }
 
     /// A time clock punch from the widget's button. Returns the new clock status.

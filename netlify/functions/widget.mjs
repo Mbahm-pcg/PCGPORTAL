@@ -7,6 +7,8 @@
 //       The key's kind is 'portal-widget', so it can never be used as a portal session
 //       (require-user.js only accepts kind 'portal'), and this endpoint accepts nothing else.
 //
+//   POST { action: 'revoke' }   (widget key) → sign out in the app: this device's key stops working
+//       on the server (widget_revoked_devices). Other devices of the same person are unaffected.
 //   GET ?view=clock             (widget key) → office time clock status for office_staff linked to
 //       Paycor: clocked out / on the clock / on a meal, today's punches, worked today, pay period so far,
 //       and which buttons are allowed next (src/widget-clock.mjs).
@@ -30,6 +32,7 @@
 // list and store come from the database on each call too, never from the key, so a role or store
 // change applies immediately. Unlike requireActiveUser this fails CLOSED on a DB error — sales
 // figures are not served to an unverified key.
+import { randomUUID } from 'node:crypto';
 import { sql } from './_shared/db.mjs';
 import { signToken, verifyToken } from './deal-lib/token.js';
 import { requireActiveUser, sessionIsValid } from './auth-lib/require-user.js';
@@ -66,6 +69,24 @@ async function cachedToday() {
   return data;
 }
 
+// Per-device revocation (v23.40, security review): every key carries a device id (`did`) that stays the
+// same through renewals. Signing out in the app sends POST {action:'revoke'}, which records that device
+// id here, so the key stops working on the server too — not just deleted from the phone. Other phones of
+// the same person keep working; "sign out everywhere" (users.sessions_valid_from) still stops them all.
+let _revokedReady = false;
+async function ensureRevokedTable(db) {
+  if (_revokedReady) return;
+  await db`CREATE TABLE IF NOT EXISTS widget_revoked_devices (
+    device_id  text PRIMARY KEY,
+    user_id    integer NOT NULL,
+    revoked_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  _revokedReady = true;
+}
+
+const signWidgetKey = (claims, secret) =>
+  signToken({ kind: WIDGET_KIND, sub: claims.sub, username: claims.username, did: claims.did }, secret, { ttlSeconds: WIDGET_TTL });
+
 async function mintToken(request, db) {
   const claims = await requireActiveUser({ headers: headersOf(request) }, db);
   if (!claims || claims.sub == null) return json(401, { error: 'unauthorized' });
@@ -75,7 +96,7 @@ async function mintToken(request, db) {
   if (!probe) return json(403, { error: 'no-widget' });
   const secret = process.env.DEAL_SESSION_SECRET;
   if (!secret) return json(500, { error: 'not configured' });
-  const token = signToken({ kind: WIDGET_KIND, sub: claims.sub, username: claims.username }, secret, { ttlSeconds: WIDGET_TTL });
+  const token = signWidgetKey({ sub: claims.sub, username: claims.username, did: randomUUID() }, secret);
   return json(200, { token, expiresIn: WIDGET_TTL });
 }
 
@@ -84,9 +105,14 @@ async function authWidgetKey(request, db) {
   const secret = process.env.DEAL_SESSION_SECRET;
   if (!secret) return json(500, { error: 'not configured' });
   const claims = verifyToken(bearerOf(request), secret);
-  if (!claims || claims.kind !== WIDGET_KIND || claims.sub == null) return json(401, { error: 'unauthorized' });
+  if (!claims || claims.kind !== WIDGET_KIND || claims.sub == null || typeof claims.did !== 'string' || !claims.did) {
+    return json(401, { error: 'unauthorized' });
+  }
   let row;
   try {
+    await ensureRevokedTable(db);
+    const revoked = await db`SELECT 1 FROM widget_revoked_devices WHERE device_id = ${claims.did}`;
+    if (revoked.length) return json(401, { error: 'unauthorized' });
     const rows = await db`SELECT user_type, district, director_districts, store_pc, active, sessions_valid_from
                           FROM users WHERE id = ${claims.sub}`;
     row = rows[0];
@@ -99,11 +125,30 @@ async function authWidgetKey(request, db) {
   return { claims, row, secret };
 }
 
+// Sign out in the app: stop this device's key on the server. Needs only a genuine (signed, unexpired)
+// widget key — a deactivated user can still revoke their own device. Idempotent.
+async function revokeKey(request, db) {
+  const secret = process.env.DEAL_SESSION_SECRET;
+  if (!secret) return json(500, { error: 'not configured' });
+  const claims = verifyToken(bearerOf(request), secret);
+  if (!claims || claims.kind !== WIDGET_KIND || claims.sub == null || typeof claims.did !== 'string' || !claims.did) {
+    return json(401, { error: 'unauthorized' });
+  }
+  try {
+    await ensureRevokedTable(db);
+    await db`INSERT INTO widget_revoked_devices (device_id, user_id) VALUES (${claims.did}, ${claims.sub})
+             ON CONFLICT (device_id) DO NOTHING`;
+  } catch {
+    return json(503, { error: 'try again' });
+  }
+  return json(200, { ok: true });
+}
+
 // Sliding 90 days: a key more than a day old gets a fresh one back on any successful read.
 function withRenewal(data, { claims, secret }) {
   const ageSec = Math.floor(Date.now() / 1000) - (Number(claims.iat) || 0);
   if (ageSec >= RENEW_AFTER) {
-    data.renewedKey = signToken({ kind: WIDGET_KIND, sub: claims.sub, username: claims.username }, secret, { ttlSeconds: WIDGET_TTL });
+    data.renewedKey = signWidgetKey(claims, secret); // same device id, so a revoke still covers it
   }
   return data;
 }
@@ -209,6 +254,7 @@ export function createWidgetHandler({ db = () => sql(), loadToday = cachedToday,
       let body = {};
       try { body = await request.json(); } catch { /* empty body */ }
       if (body.action === 'token') return mintToken(request, conn);
+      if (body.action === 'revoke') return revokeKey(request, conn);
       if (body.action === 'punch') {
         const auth = await authWidgetKey(request, conn);
         if (auth instanceof Response) return auth;

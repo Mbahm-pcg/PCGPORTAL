@@ -5,8 +5,11 @@ import Capacitor
 
 /// Main screen of the PCG Portal app.
 ///
-/// The portal page starts below the status bar and above the home indicator (contentInset "always"),
-/// which leaves two strips the page itself doesn't draw. This controller paints those strips with the
+/// The web view is given a real frame between the status bar and the home indicator (inside a plain
+/// container view), rather than scroll-view content insets: with insets, WebKit sometimes lays out
+/// fixed-position elements (the portal's bottom tab bar, `position: fixed; bottom: 10px`) as if the
+/// page reached under the home indicator after a page change, and the bar dropped behind the strip.
+/// A real frame can't drift. This leaves two strips the page itself doesn't draw; this controller paints them with the
 /// colour the page is actually showing at its top and bottom edges (read from the rendered pixels, so
 /// gradients and theme changes are matched too), giving an edge-to-edge look in light and dark mode,
 /// and switches the status bar text between light and dark to stay readable. The live site is unchanged.
@@ -52,25 +55,33 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         controller.addUserScript(WKUserScript(source: Self.sessionWatchScript,
                                               injectionTime: .atDocumentEnd,
                                               forMainFrameOnly: true))
+        // Swap Capacitor's "the web view is the whole screen" for a container that holds the web view
+        // inside the safe area plus the two colour strips around it (sized in viewDidLayoutSubviews).
+        let container = UIView()
+        container.backgroundColor = webView.backgroundColor
+        view = container
+        container.addSubview(webView)
         for strip in [topStrip, bottomStrip] {
             strip.isUserInteractionEnabled = false
             strip.backgroundColor = webView.backgroundColor
-            webView.addSubview(strip)
+            container.addSubview(strip)
         }
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         guard let webView = webView else { return }
-        // Size the strips to exactly the status bar area and the home indicator area.
-        let bounds = webView.bounds
-        let insets = edgeInsets
+        // The page starts below the status bar (the top strip fills that) and runs to the very bottom of
+        // the screen, so the portal's bottom tab bar sits low, just above the home indicator, like a
+        // native tab bar (user, 2026-11-30: "sit lower, exactly where it is right now"). No bottom strip.
+        let bounds = view.bounds
+        let insets = view.safeAreaInsets
+        let pageFrame = CGRect(x: insets.left, y: insets.top,
+                               width: bounds.width - insets.left - insets.right,
+                               height: bounds.height - insets.top)
+        if webView.frame != pageFrame { webView.frame = pageFrame }
         topStrip.frame = CGRect(x: 0, y: 0, width: bounds.width, height: insets.top)
-        bottomStrip.frame = CGRect(x: 0, y: bounds.height - insets.bottom,
-                                   width: bounds.width, height: insets.bottom)
-        // Keep the strips above page content that scrolls underneath them.
-        webView.bringSubviewToFront(topStrip)
-        webView.bringSubviewToFront(bottomStrip)
+        bottomStrip.isHidden = true
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -102,8 +113,14 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "pcgSession", let body = message.body as? [String: Any] else { return }
         if body["signedOut"] as? Bool == true {
-            // The person tapped Sign out: switch the widget off too.
+            // The person tapped Sign out: switch the widgets off, and stop this device's key on the
+            // server too (security review). If the phone is offline, the revoke is kept and retried the
+            // next time the app opens.
             lastPortalToken = nil
+            if let key = WidgetKeyStore.load() {
+                WidgetKeyStore.save(key, account: WidgetKeyStore.pendingRevokeAccount)
+                Task { await WidgetAPI.retryPendingRevoke() }
+            }
             WidgetKeyStore.clear()
             WidgetCache.clearAll()
             WidgetCenter.shared.reloadAllTimelines()
@@ -135,6 +152,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     /// punch made on the portal's own Time Clock screen. Runs on sign-in and whenever the app comes
     /// back to the front. Not office staff → the portal says so (403) and nothing happens.
     static func syncClock() async {
+        await WidgetAPI.retryPendingRevoke()
         guard let key = WidgetKeyStore.load(),
               let status = try? await WidgetAPI.fetchClock(widgetKey: key) else { return }
         WidgetCache.save(status, as: "clock")
@@ -142,18 +160,16 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         if #available(iOS 17.0, *) { await ClockLiveActivity.sync(status) }
     }
 
-    private var edgeInsets: UIEdgeInsets { view.window?.safeAreaInsets ?? view.safeAreaInsets }
-
     /// Reads a thin row of rendered page pixels just inside the top and bottom edges.
     private func sampleEdges() {
         guard !sampling, let webView = webView, webView.window != nil else { return }
         let bounds = webView.bounds
-        let insets = edgeInsets
-        guard bounds.width > 0, bounds.height > insets.top + insets.bottom + 4 else { return }
+        guard bounds.width > 0, bounds.height > 4 else { return }
         sampling = true
 
-        let topRect = CGRect(x: 0, y: insets.top, width: bounds.width, height: 2)
-        let bottomRect = CGRect(x: 0, y: bounds.height - insets.bottom - 2, width: bounds.width, height: 2)
+        // The page now fills the web view exactly, so its edges are the web view's edges.
+        let topRect = CGRect(x: 0, y: 0, width: bounds.width, height: 2)
+        let bottomRect = CGRect(x: 0, y: bounds.height - 2, width: bounds.width, height: 2)
         snapshotColor(webView, rect: topRect) { [weak self] top in
             self?.snapshotColor(webView, rect: bottomRect) { bottom in
                 self?.sampling = false
@@ -189,6 +205,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
             webView?.isOpaque = false
             webView?.backgroundColor = top
             webView?.scrollView.backgroundColor = top
+            view.backgroundColor = top // side margins in landscape
             let style: UIStatusBarStyle = Self.isLight(top) ? .darkContent : .lightContent
             if style != edgeBarStyle {
                 edgeBarStyle = style

@@ -235,6 +235,9 @@ netlify/functions/
                                 Also ?view=clock + POST {action:'punch'} (office time clock widget; office_staff
                                 + linked only, next-punch-only, source 'widget') and ?view=approvals (counts from
                                 approval-inbox.mjs collectApprovalItems — shared with the sign-in popup).
+                                Keys carry a per-device id (`did`, kept through renewals); POST {action:'revoke'}
+                                (app Sign out) adds it to `widget_revoked_devices` (self-created table) and that
+                                device's key stops working server-side.
 ```
 
 ### MCP Endpoint

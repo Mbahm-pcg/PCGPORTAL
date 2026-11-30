@@ -10,7 +10,7 @@
   "ios": {
     "scheme": "PCG Portal",
     "backgroundColor": "#111118",
-    "contentInset": "always",
+    "contentInset": "never",
     "allowsLinkPreview": false
   }
 }
