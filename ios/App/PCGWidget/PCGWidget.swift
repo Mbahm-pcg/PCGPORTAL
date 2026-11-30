@@ -151,8 +151,11 @@ private struct MediumView: View {
     @Environment(\.pcgTheme) private var t
     let s: WidgetSummary; let stale: Bool
     var body: some View {
+        // Two equal halves, so a bigger widget (e.g. the iPhone Duo's inner screen) spreads out evenly
+        // instead of leaving a gap at the right.
         HStack(alignment: .top, spacing: 14) {
             SmallView(s: s, stale: stale, showLabor: false)
+                .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 8) {
                 Stat(title: "Week to date", value: money(s.wtd.sales)) { Delta(pct: s.wtd.pct, suffix: " vs last wk") }
                 Stat(title: "Labor today", value: s.laborPct.map { String(format: "%.1f%%", $0) } ?? "—",

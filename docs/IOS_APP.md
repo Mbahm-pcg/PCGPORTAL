@@ -75,6 +75,14 @@ Counts of what's waiting for the signed-in person's approval, by type, plus how 
 3+ hours. Same items as the sign-in "Waiting for your approval" popup —
 `approval-inbox.mjs collectApprovalItems`, shared so the two can never disagree.
 
+## iPhone Duo (foldable)
+
+Checked in the iPhone Duo simulator, closed / half-open / open. Nothing forces full screen and the app uses
+the scene life cycle, so the portal simply re-lays out: phone layout on the outer screen, wide layout on the
+inner one. On the Duo the status bar is a column on one side (a left/right safe-area inset, in every fold
+position), so `MainViewController` paints side strips too (`GradientStrip`), from the page's own side edge
+top to bottom, and picks light/dark status-bar text from that column. Insets are read fresh on every layout.
+
 ## App Review readiness (v23.41)
 
 - **The portal knows it is inside the app:** the app adds `PCGPortalApp/1.0` to its user agent

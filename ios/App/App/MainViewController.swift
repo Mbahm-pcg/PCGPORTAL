@@ -23,6 +23,12 @@ import Capacitor
 class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private let topStrip = UIView()
     private let bottomStrip = UIView()
+    // Side strips: on the iPhone Duo iOS puts the status bar in a column on one side (a horizontal safe
+    // area inset that lasts for the whole configuration, in every fold position), so those are painted
+    // from the page's own side edge too.
+    // Each follows the page's colour from top to bottom (the portal's backgrounds are gradients).
+    private let leadingStrip = GradientStrip()
+    private let trailingStrip = GradientStrip()
     private var edgeBarStyle: UIStatusBarStyle = .lightContent
     private var sampleTimer: Timer?
     private var sampling = false
@@ -61,7 +67,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         container.backgroundColor = webView.backgroundColor
         view = container
         container.addSubview(webView)
-        for strip in [topStrip, bottomStrip] {
+        for strip in [topStrip, bottomStrip, leadingStrip as UIView, trailingStrip as UIView] {
             strip.isUserInteractionEnabled = false
             strip.backgroundColor = webView.backgroundColor
             container.addSubview(strip)
@@ -82,6 +88,9 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         if webView.frame != pageFrame { webView.frame = pageFrame }
         topStrip.frame = CGRect(x: 0, y: 0, width: bounds.width, height: insets.top)
         bottomStrip.isHidden = true
+        // Read fresh on every layout: the insets change when the Duo folds or unfolds.
+        leadingStrip.frame = CGRect(x: 0, y: 0, width: insets.left, height: bounds.height)
+        trailingStrip.frame = CGRect(x: bounds.width - insets.right, y: 0, width: insets.right, height: bounds.height)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -170,15 +179,25 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         // The page now fills the web view exactly, so its edges are the web view's edges.
         let topRect = CGRect(x: 0, y: 0, width: bounds.width, height: 2)
         let bottomRect = CGRect(x: 0, y: bounds.height - 2, width: bounds.width, height: 2)
+        // Side columns are only sampled when there is a side strip to paint (iPhone Duo, landscape).
+        let insets = view.safeAreaInsets
+        let leadingRect: CGRect? = insets.left > 0 ? CGRect(x: 0, y: 0, width: 2, height: bounds.height) : nil
+        let trailingRect: CGRect? = insets.right > 0 ? CGRect(x: bounds.width - 2, y: 0, width: 2, height: bounds.height) : nil
         snapshotColor(webView, rect: topRect) { [weak self] top in
             self?.snapshotColor(webView, rect: bottomRect) { bottom in
-                self?.sampling = false
-                self?.apply(top: top, bottom: bottom)
+                self?.snapshotColumn(webView, rect: leadingRect) { leading in
+                    self?.snapshotColumn(webView, rect: trailingRect) { trailing in
+                        self?.sampling = false
+                        self?.apply(top: top, bottom: bottom)
+                        self?.applySides(leading: leading, trailing: trailing)
+                    }
+                }
             }
         }
     }
 
-    private func snapshotColor(_ webView: WKWebView, rect: CGRect, completion: @escaping (UIColor?) -> Void) {
+    private func snapshotColor(_ webView: WKWebView, rect: CGRect?, completion: @escaping (UIColor?) -> Void) {
+        guard let rect else { completion(nil); return }
         let config = WKSnapshotConfiguration()
         config.rect = rect
         config.snapshotWidth = 40
@@ -205,15 +224,80 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
             webView?.isOpaque = false
             webView?.backgroundColor = top
             webView?.scrollView.backgroundColor = top
-            view.backgroundColor = top // side margins in landscape
-            let style: UIStatusBarStyle = Self.isLight(top) ? .darkContent : .lightContent
-            if style != edgeBarStyle {
-                edgeBarStyle = style
-                setNeedsStatusBarAppearanceUpdate()
-            }
+            view.backgroundColor = top
+            if !statusBarOnSide { updateStatusBarStyle(for: top) }
         }
         if let bottom = bottom, !Self.same(bottomStrip.backgroundColor, bottom) {
             bottomStrip.backgroundColor = bottom
+        }
+    }
+
+    /// A full-height column of the page, as a few colours from top to bottom. The image is kept 1 point
+    /// wide: the snapshot keeps the rect's proportions, so a wider one would be thousands of pixels tall.
+    private func snapshotColumn(_ webView: WKWebView, rect: CGRect?, completion: @escaping ([UIColor]?) -> Void) {
+        guard let rect else { completion(nil); return }
+        let config = WKSnapshotConfiguration()
+        config.rect = rect
+        config.snapshotWidth = 1
+        config.afterScreenUpdates = false
+        webView.takeSnapshot(with: config) { image, _ in
+            completion(image.flatMap { Self.bandColors($0, bands: GradientStrip.bands) })
+        }
+    }
+
+    private var pendingLeading: [UIColor]?
+    private var pendingTrailing: [UIColor]?
+
+    /// The status bar sits in a side column (iPhone Duo) when a side inset is bigger than the top one.
+    private var statusBarOnSide: Bool {
+        let i = view.safeAreaInsets
+        return max(i.left, i.right) > i.top
+    }
+
+    private func applySides(leading newLeading: [UIColor]?, trailing newTrailing: [UIColor]?) {
+        // Same two-samples-in-a-row rule as the top strip, so a page change doesn't flash.
+        let leading = newLeading.flatMap { c in pendingLeading.map { Self.same($0, c) } == true ? c : nil }
+        let trailing = newTrailing.flatMap { c in pendingTrailing.map { Self.same($0, c) } == true ? c : nil }
+        pendingLeading = newLeading
+        pendingTrailing = newTrailing
+        if let leading, !Self.same(leadingStrip.colors, leading) { leadingStrip.colors = leading }
+        if let trailing, !Self.same(trailingStrip.colors, trailing) { trailingStrip.colors = trailing }
+        // Keep the clock and battery readable against whichever side column holds them (they sit at the
+        // top of the column, so the column's top colour decides).
+        if statusBarOnSide {
+            let i = view.safeAreaInsets
+            let column = i.right >= i.left ? trailingStrip : leadingStrip
+            if let color = column.colors.first { updateStatusBarStyle(for: color) }
+        } else if let top = topStrip.backgroundColor {
+            updateStatusBarStyle(for: top)
+        }
+    }
+
+    private static func same(_ a: [UIColor], _ b: [UIColor]) -> Bool {
+        a.count == b.count && zip(a, b).allSatisfy { same($0, $1) }
+    }
+
+    /// Averages an image into `bands` horizontal bands, top to bottom.
+    private static func bandColors(_ image: UIImage, bands: Int) -> [UIColor]? {
+        guard let cg = image.cgImage, bands > 0 else { return nil }
+        var pixels = [UInt8](repeating: 0, count: 4 * bands)
+        guard let ctx = CGContext(data: &pixels, width: 1, height: bands, bitsPerComponent: 8, bytesPerRow: 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: bands))
+        // Bitmap row 0 is the top of the image.
+        return (0..<bands).map { i in
+            UIColor(red: CGFloat(pixels[i * 4]) / 255, green: CGFloat(pixels[i * 4 + 1]) / 255,
+                    blue: CGFloat(pixels[i * 4 + 2]) / 255, alpha: 1)
+        }
+    }
+
+    private func updateStatusBarStyle(for color: UIColor) {
+        let style: UIStatusBarStyle = Self.isLight(color) ? .darkContent : .lightContent
+        if style != edgeBarStyle {
+            edgeBarStyle = style
+            setNeedsStatusBarAppearanceUpdate()
         }
     }
 
@@ -243,5 +327,25 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         color.getRed(&r, green: &g, blue: &b, alpha: &a)
         return (0.299 * r + 0.587 * g + 0.114 * b) > 0.6
+    }
+}
+
+/// A side strip painted as a top-to-bottom gradient of the page colours next to it.
+final class GradientStrip: UIView {
+    static let bands = 12
+    override class var layerClass: AnyClass { CAGradientLayer.self }
+    private var gradient: CAGradientLayer { layer as! CAGradientLayer }
+
+    var colors: [UIColor] = [] {
+        didSet {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true) // no fade: follow the page at once, like the top strip
+            gradient.colors = colors.map(\.cgColor)
+            CATransaction.commit()
+        }
+    }
+
+    override var backgroundColor: UIColor? {
+        didSet { if colors.isEmpty, let c = backgroundColor { gradient.colors = [c.cgColor, c.cgColor] } }
     }
 }
