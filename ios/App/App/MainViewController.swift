@@ -48,6 +48,19 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         if (t) post({ token: t });
       }
       window.addEventListener('pcg:signout', function () { post({ signedOut: true }); });
+      // The portal's Light/Dark switch plays a 0.65s ripple in the new theme's colour (app.jsx
+      // spawnThemeRipple, index.html .theme-ripple). Tell the app so its edge strips change with it.
+      try {
+        new MutationObserver(function (list) {
+          list.forEach(function (m) {
+            m.addedNodes.forEach(function (n) {
+              if (n.classList && n.classList.contains('theme-ripple')) {
+                post({ ripple: n.style.background || getComputedStyle(n).backgroundColor });
+              }
+            });
+          });
+        }).observe(document.body, { childList: true });
+      } catch (e) {}
       setInterval(check, 2000);
       check();
     })();
@@ -72,6 +85,53 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
             strip.backgroundColor = webView.backgroundColor
             container.addSubview(strip)
         }
+        restoreEdgeColors()
+    }
+
+    // MARK: - Remembered edge colours
+    //
+    // The strips can only copy the page once it has drawn, and a colour is only taken after two matching
+    // samples (so tab switches don't flash). Until then they would show the app's dark launch colour — a
+    // black bar beside a light page on the iPhone Duo (user recording, 2026-11-30). So the last colours
+    // the page showed are kept (in this app's own UserDefaults) and used from the very first frame.
+    private static let edgeKey = "pcgEdgeColors"
+
+    private func restoreEdgeColors() {
+        guard let saved = UserDefaults.standard.dictionary(forKey: Self.edgeKey) else { return }
+        if let top = (saved["top"] as? [Double]).flatMap(Self.color) {
+            topStrip.backgroundColor = top
+            webView?.isOpaque = false
+            webView?.backgroundColor = top
+            webView?.scrollView.backgroundColor = top
+            view.backgroundColor = top
+            edgeBarStyle = Self.isLight(top) ? .darkContent : .lightContent
+        }
+        if let l = (saved["leading"] as? [[Double]])?.compactMap(Self.color), !l.isEmpty { leadingStrip.colors = l }
+        if let t = (saved["trailing"] as? [[Double]])?.compactMap(Self.color), !t.isEmpty { trailingStrip.colors = t }
+        if statusBarOnSideAtLaunch, let first = trailingStrip.colors.first ?? leadingStrip.colors.first {
+            edgeBarStyle = Self.isLight(first) ? .darkContent : .lightContent
+        }
+    }
+
+    /// Before layout the safe area isn't known yet; a remembered side colour means the last run had one.
+    private var statusBarOnSideAtLaunch: Bool { !trailingStrip.colors.isEmpty || !leadingStrip.colors.isEmpty }
+
+    private func saveEdgeColors() {
+        var d: [String: Any] = [:]
+        if let top = topStrip.backgroundColor { d["top"] = Self.components(top) }
+        if !leadingStrip.colors.isEmpty { d["leading"] = leadingStrip.colors.map(Self.components) }
+        if !trailingStrip.colors.isEmpty { d["trailing"] = trailingStrip.colors.map(Self.components) }
+        UserDefaults.standard.set(d, forKey: Self.edgeKey)
+    }
+
+    private static func components(_ c: UIColor) -> [Double] {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        c.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return [Double(r), Double(g), Double(b)]
+    }
+
+    private static func color(_ v: [Double]) -> UIColor? {
+        v.count == 3 ? UIColor(red: v[0], green: v[1], blue: v[2], alpha: 1) : nil
     }
 
     override func viewDidLayoutSubviews() {
@@ -121,6 +181,10 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "pcgSession", let body = message.body as? [String: Any] else { return }
+        if let css = body["ripple"] as? String, let color = Self.cssColor(css) {
+            followRipple(to: color)
+            return
+        }
         if body["signedOut"] as? Bool == true {
             // The person tapped Sign out: switch the widgets off, and stop this device's key on the
             // server too (security review). If the phone is offline, the revoke is kept and retried the
@@ -211,14 +275,16 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private var pendingBottom: UIColor?
 
     private func apply(top newTop: UIColor?, bottom newBottom: UIColor?) {
+        if rippleRunning { return }
         // Only change a strip once the same colour is seen on two samples in a row. During a page
         // change the web view briefly shows its own dark background; this keeps that from flashing.
-        let top = newTop.flatMap { c in pendingTop.map { Self.same($0, c) } == true ? c : nil }
-        let bottom = newBottom.flatMap { c in pendingBottom.map { Self.same($0, c) } == true ? c : nil }
+        // "Same" allows a little drift: the sign-in page's background moves slowly all the time.
+        let top = newTop.flatMap { c in pendingTop.map { Self.same($0, c, tolerance: Self.drift) } == true ? c : nil }
+        let bottom = newBottom.flatMap { c in pendingBottom.map { Self.same($0, c, tolerance: Self.drift) } == true ? c : nil }
         pendingTop = newTop
         pendingBottom = newBottom
 
-        if let top = top, !Self.same(topStrip.backgroundColor, top) {
+        if let top = top, !Self.same(topStrip.backgroundColor, top, tolerance: 0.02) {
             topStrip.backgroundColor = top
             // What shows behind the page while a tab is switching: the page's own colour, not black.
             webView?.isOpaque = false
@@ -226,6 +292,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
             webView?.scrollView.backgroundColor = top
             view.backgroundColor = top
             if !statusBarOnSide { updateStatusBarStyle(for: top) }
+            saveEdgeColors()
         }
         if let bottom = bottom, !Self.same(bottomStrip.backgroundColor, bottom) {
             bottomStrip.backgroundColor = bottom
@@ -255,13 +322,18 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     }
 
     private func applySides(leading newLeading: [UIColor]?, trailing newTrailing: [UIColor]?) {
-        // Same two-samples-in-a-row rule as the top strip, so a page change doesn't flash.
-        let leading = newLeading.flatMap { c in pendingLeading.map { Self.same($0, c) } == true ? c : nil }
-        let trailing = newTrailing.flatMap { c in pendingTrailing.map { Self.same($0, c) } == true ? c : nil }
+        if rippleRunning { return }
+        // Same two-samples-in-a-row rule as the top strip, so a page change doesn't flash. Each of the
+        // 12 bands may drift a little between samples (moving background) without blocking the update —
+        // with an exact match the column could stay on the old theme (user recording, 2026-11-30).
+        let leading = newLeading.flatMap { c in pendingLeading.map { Self.same($0, c, tolerance: Self.drift) } == true ? c : nil }
+        let trailing = newTrailing.flatMap { c in pendingTrailing.map { Self.same($0, c, tolerance: Self.drift) } == true ? c : nil }
         pendingLeading = newLeading
         pendingTrailing = newTrailing
-        if let leading, !Self.same(leadingStrip.colors, leading) { leadingStrip.colors = leading }
-        if let trailing, !Self.same(trailingStrip.colors, trailing) { trailingStrip.colors = trailing }
+        var changed = false
+        if let leading, !Self.same(leadingStrip.colors, leading, tolerance: 0.02) { leadingStrip.colors = leading; changed = true }
+        if let trailing, !Self.same(trailingStrip.colors, trailing, tolerance: 0.02) { trailingStrip.colors = trailing; changed = true }
+        if changed { saveEdgeColors() }
         // Keep the clock and battery readable against whichever side column holds them (they sit at the
         // top of the column, so the column's top colour decides).
         if statusBarOnSide {
@@ -273,8 +345,48 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         }
     }
 
-    private static func same(_ a: [UIColor], _ b: [UIColor]) -> Bool {
-        a.count == b.count && zip(a, b).allSatisfy { same($0, $1) }
+    private static func same(_ a: [UIColor], _ b: [UIColor], tolerance: CGFloat = 0.01) -> Bool {
+        a.count == b.count && zip(a, b).allSatisfy { same($0, $1, tolerance: tolerance) }
+    }
+
+    /// How far two samples may differ and still count as "the page has settled".
+    private static let drift: CGFloat = 0.04
+
+    // MARK: - Theme switch
+
+    private var rippleEndsAt = Date.distantPast
+    private var rippleRunning: Bool { Date() < rippleEndsAt }
+
+    /// Fades every strip to the new theme's colour over the same 0.65s as the portal's ripple, instead of
+    /// waiting for the page to settle and then jumping. Normal sampling takes over again afterwards and
+    /// corrects to the exact page colour.
+    private func followRipple(to color: UIColor) {
+        let duration: TimeInterval = 0.65
+        rippleEndsAt = Date().addingTimeInterval(duration + 0.1)
+        pendingTop = nil; pendingBottom = nil; pendingLeading = nil; pendingTrailing = nil
+        webView?.isOpaque = false
+        webView?.backgroundColor = color
+        webView?.scrollView.backgroundColor = color
+        UIView.animate(withDuration: duration, delay: 0, options: [.curveEaseInOut, .beginFromCurrentState]) {
+            self.topStrip.backgroundColor = color
+            self.view.backgroundColor = color
+        }
+        for strip in [leadingStrip, trailingStrip] where !strip.colors.isEmpty {
+            strip.fade(to: Array(repeating: color, count: GradientStrip.bands), duration: duration)
+        }
+        updateStatusBarStyle(for: color)
+    }
+
+    /// "rgb(15, 15, 15)" or "#f0ede8" → UIColor.
+    private static func cssColor(_ css: String) -> UIColor? {
+        let s = css.trimmingCharacters(in: .whitespaces).lowercased()
+        if s.hasPrefix("#"), s.count == 7, let v = Int(s.dropFirst(), radix: 16) {
+            return UIColor(red: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255,
+                           blue: CGFloat(v & 255) / 255, alpha: 1)
+        }
+        let nums = s.split(whereSeparator: { !"0123456789.".contains($0) }).compactMap { Double($0) }
+        guard s.hasPrefix("rgb"), nums.count >= 3 else { return nil }
+        return UIColor(red: nums[0] / 255, green: nums[1] / 255, blue: nums[2] / 255, alpha: 1)
     }
 
     /// Averages an image into `bands` horizontal bands, top to bottom.
@@ -314,13 +426,13 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
                        blue: CGFloat(pixel[2]) / 255, alpha: 1)
     }
 
-    private static func same(_ a: UIColor?, _ b: UIColor) -> Bool {
+    private static func same(_ a: UIColor?, _ b: UIColor, tolerance: CGFloat = 0.01) -> Bool {
         guard let a = a else { return false }
         var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
         var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
         a.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
         b.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
-        return abs(r1 - r2) < 0.01 && abs(g1 - g2) < 0.01 && abs(b1 - b2) < 0.01
+        return abs(r1 - r2) < tolerance && abs(g1 - g2) < tolerance && abs(b1 - b2) < tolerance
     }
 
     private static func isLight(_ color: UIColor) -> Bool {
@@ -347,5 +459,16 @@ final class GradientStrip: UIView {
 
     override var backgroundColor: UIColor? {
         didSet { if colors.isEmpty, let c = backgroundColor { gradient.colors = [c.cgColor, c.cgColor] } }
+    }
+
+    /// Cross-fades to new colours (theme switch).
+    func fade(to newColors: [UIColor], duration: TimeInterval) {
+        let anim = CABasicAnimation(keyPath: "colors")
+        anim.fromValue = gradient.presentation()?.colors ?? gradient.colors
+        anim.toValue = newColors.map(\.cgColor)
+        anim.duration = duration
+        anim.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        colors = newColors
+        gradient.add(anim, forKey: "fade")
     }
 }
