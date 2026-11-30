@@ -20,6 +20,7 @@ import { crewSummary, crewFileName, usDay, isEmail, isPhone } from '../../src/cr
 import { baseFor, ensureTable, storeOf, newToken, hashToken, linkFor, linkExpiry, sendInvite, posterUrl, docUrl, officePeople, notifyOffice, tellCrew, stampApproval, approvalLine, readList } from './_shared/crew-time-off-lib.mjs';
 import { sendSms, sendPush } from './_shared/channels.mjs';
 import { auditForm } from './_shared/audit.mjs';
+import { getMode as clashMode, setMode as setClashMode, runClashCheck, clashesForRequest } from './_shared/crew-schedule-clash.mjs';
 import { contactsFrom, pickContact } from '../../src/paycor-fields.mjs';
 import { getStore } from '@netlify/blobs';
 
@@ -90,6 +91,13 @@ export default async (request) => {
         const picked = pickContact({ phones, emails });
         return json(200, { ...picked, found: { phones: phones.length, emails: emails.length } });
       }
+      // v23.42: the approve screen — is this crew member already on the posted schedule during it?
+      const clashId = url.searchParams.get('clashes');
+      if (clashId) {
+        const r = (await db`SELECT id, pc, employee_id, employee_name, form_values FROM crew_time_off WHERE id = ${Number(clashId)}`)[0];
+        if (!r || !(inScope(r.pc) || canOffice)) return json(404, { error: 'Not found' });
+        return json(200, { shifts: await clashesForRequest(r) });
+      }
       const posterPc = url.searchParams.get('poster');
       if (posterPc) {
         if (!inScope(posterPc)) return json(403, { error: 'forbidden' });
@@ -112,6 +120,7 @@ export default async (request) => {
       const mine = rows.filter(r => inScope(r.pc));
       return json(200, {
         stores, employees, canOffice, today: todayET(), role: real,
+        clash: real === 'executive' || real === 'it' ? await clashMode() : undefined,
         lists: {
           manager: mine.filter(r => r.status === 'manager').map(item),
           office: (canOffice ? rows : mine).filter(r => r.status === 'office').map(item),
@@ -122,6 +131,18 @@ export default async (request) => {
     }
     if (request.method !== 'POST') return json(405, { error: 'Method not allowed' });
     const body = await request.json().catch(() => ({}));
+
+    // v23.42: schedule-clash alerts — Live / Off, Check now (exec / IT)
+    if (['clashMode', 'clashCheck'].includes(body.action)) {
+      if (real !== 'executive' && real !== 'it') return json(403, { error: 'Exec or IT only.' });
+      if (body.action === 'clashMode') {
+        const m = await setClashMode(db, String(body.mode), { id: authed.sub, name: myName });
+        await db`INSERT INTO audit_log (type, user_id, user_role, action, metadata) VALUES ('form', ${String(authed.sub)}, ${real}, ${'crew_time_off.clash_alerts_' + m.mode}, ${JSON.stringify({ form: 'crew_time_off', byName: myName, targetName: 'Schedule clash alerts' })})`.catch(() => {});
+        return json(200, { clash: m });
+      }
+      const r = await runClashCheck(db, { manual: true });
+      return json(200, { result: r, clash: await clashMode() });
+    }
 
     // v23.30: clear a badge lockout (5 wrong tries → 30 minutes) — exec / IT only.
     if (body.action === 'unlockBadge') {

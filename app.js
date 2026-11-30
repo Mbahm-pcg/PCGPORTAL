@@ -3743,6 +3743,14 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const [err, setErr] = useState6(null);
     const [backing, setBacking] = useState6(false);
     const [note, setNote] = useState6("");
+    const [clash, setClash] = useState6(void 0);
+    useEffect6(() => {
+      let on = true;
+      call4(`?clashes=${item.id}`).then((b) => on && setClash(b.shifts)).catch(() => on && setClash(null));
+      return () => {
+        on = false;
+      };
+    }, [item.id]);
     const decide = async (decision) => {
       setBusy(true);
       setErr(null);
@@ -3758,7 +3766,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       }
     };
     const pdf = `${FN3}?pdf=${item.id}`;
-    return /* @__PURE__ */ React.createElement("div", { className: "pcg-stagger", style: { ...S.panel, padding: "1rem 1.1rem", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { ...S.panelTitle, fontSize: "1.05rem" } }, item.name, ", ", item.store), /* @__PURE__ */ React.createElement("p", { style: { margin: "0.3rem 0 0.8rem" } }, item.summary, item.values?.phone ? ` \xB7 ${item.values.phone}` : "", item.via === "poster" ? " \xB7 started from the store QR poster" : ""), item.managerBy && /* @__PURE__ */ React.createElement("p", { style: { color: th.muted, fontSize: "0.85rem", marginTop: 0 } }, "Manager: approved by ", item.managerBy, ", ", when2(item.managerAt)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "1rem", alignItems: "flex-end", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(FormPreview, { th, id: pdf, title: `Time off for ${item.name}`, thumbWidth: isMobile ? 200 : 260 }), /* @__PURE__ */ React.createElement("p", { style: { fontSize: "0.82rem", color: th.muted, margin: 0, maxWidth: "22em" } }, "Click the form to see it full size. ", /* @__PURE__ */ React.createElement("a", { href: pdf, target: "_blank", rel: "noreferrer", style: { color: O } }, "Download the PDF"))), (item.docs || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.6rem", flexWrap: "wrap", marginTop: "0.8rem" } }, item.docs.map((d, i) => /* @__PURE__ */ React.createElement("a", { key: i, href: d.url, target: "_blank", rel: "noopener noreferrer", style: { ...S.ghost, textDecoration: "none", color: O, fontWeight: 700, fontSize: "0.85rem" } }, "Open ", d.name))), err && /* @__PURE__ */ React.createElement(FinBanner, { th, tone: "error", style: { marginTop: "0.8rem" } }, err), backing && /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("div", { className: "pcg-stagger", style: { ...S.panel, padding: "1rem 1.1rem", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { ...S.panelTitle, fontSize: "1.05rem" } }, item.name, ", ", item.store), /* @__PURE__ */ React.createElement("p", { style: { margin: "0.3rem 0 0.8rem" } }, item.summary, item.values?.phone ? ` \xB7 ${item.values.phone}` : "", item.via === "poster" ? " \xB7 started from the store QR poster" : ""), item.managerBy && /* @__PURE__ */ React.createElement("p", { style: { color: th.muted, fontSize: "0.85rem", marginTop: 0 } }, "Manager: approved by ", item.managerBy, ", ", when2(item.managerAt)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "1rem", alignItems: "flex-end", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(FormPreview, { th, id: pdf, title: `Time off for ${item.name}`, thumbWidth: isMobile ? 200 : 260 }), /* @__PURE__ */ React.createElement("p", { style: { fontSize: "0.82rem", color: th.muted, margin: 0, maxWidth: "22em" } }, "Click the form to see it full size. ", /* @__PURE__ */ React.createElement("a", { href: pdf, target: "_blank", rel: "noreferrer", style: { color: O } }, "Download the PDF"))), (item.docs || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.6rem", flexWrap: "wrap", marginTop: "0.8rem" } }, item.docs.map((d, i) => /* @__PURE__ */ React.createElement("a", { key: i, href: d.url, target: "_blank", rel: "noopener noreferrer", style: { ...S.ghost, textDecoration: "none", color: O, fontWeight: 700, fontSize: "0.85rem" } }, "Open ", d.name))), clash === void 0 && /* @__PURE__ */ React.createElement("p", { style: { color: th.muted, fontSize: "0.82rem", margin: "0.8rem 0 0" } }, "Checking the posted schedule\u2026"), Array.isArray(clash) && clash.length > 0 && /* @__PURE__ */ React.createElement(FinBanner, { th, tone: "warn", style: { marginTop: "0.8rem" } }, /* @__PURE__ */ React.createElement("b", null, item.name, " is on the posted schedule during this time off:"), " ", clash.map((c) => c.text).join("; "), ". If you approve, take them off those shifts in Paycor."), Array.isArray(clash) && clash.length === 0 && /* @__PURE__ */ React.createElement("p", { style: { color: th.muted, fontSize: "0.82rem", margin: "0.8rem 0 0" } }, "Not on the posted schedule during this time off."), clash === null && /* @__PURE__ */ React.createElement("p", { style: { color: th.muted, fontSize: "0.82rem", margin: "0.8rem 0 0" } }, "Couldn't check the posted schedule right now."), err && /* @__PURE__ */ React.createElement(FinBanner, { th, tone: "error", style: { marginTop: "0.8rem" } }, err), backing && /* @__PURE__ */ React.createElement(
       "textarea",
       {
         value: note,
@@ -3770,6 +3778,39 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         style: { width: "100%", boxSizing: "border-box", marginTop: "0.8rem", borderRadius: 8, border: `1px solid ${th.cardBorder}`, background: th.card, color: th.text, padding: "0.5rem", fontFamily: FONTS.body }
       }
     ), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "flex-end", gap: "0.6rem", flexWrap: "wrap", marginTop: "0.9rem" } }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "fin-btn", style: S.ghost, onClick: () => onClose(null), disabled: busy }, "Back"), !canAct && /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.85rem", alignSelf: "center" } }, step === "office" ? "Only the office can approve this step." : "Only their manager can approve this."), canAct && (backing ? /* @__PURE__ */ React.createElement("button", { type: "button", className: "fin-btn", disabled: note.trim().length < 3 || busy, onClick: () => decide("reject"), style: { ...S.primary, background: "#b91c1c", opacity: note.trim().length >= 3 && !busy ? 1 : 0.5 } }, busy ? "Sending\u2026" : "Send back") : /* @__PURE__ */ React.createElement("button", { type: "button", className: "fin-btn", style: S.ghost, onClick: () => setBacking(true), disabled: busy }, "Send back\u2026")), canAct && !backing && /* @__PURE__ */ React.createElement("button", { type: "button", className: "fin-btn", style: S.primary, disabled: busy, onClick: () => decide("approve") }, busy ? "Approving\u2026" : step === "office" ? "Approve & file it" : "Approve")));
+  }
+  function ClashAlerts({ th, clash, onChange, setMsg, setErr }) {
+    const S = finStyles(th);
+    const [busy, setBusy] = useState6("");
+    const [result, setResult] = useState6(null);
+    const act = async (what, body, done) => {
+      setBusy(what);
+      setErr(null);
+      try {
+        const b = await call4("", body);
+        done && done(b);
+        onChange();
+      } catch (e) {
+        setErr(e.message);
+      }
+      setBusy("");
+    };
+    const MODES = [["live", "Live"], ["off", "Off"]];
+    const lr = clash.lastRun;
+    return /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { ...S.panel, padding: "1rem", display: "grid", gap: "0.7rem" } }, /* @__PURE__ */ React.createElement("b", null, "Scheduled on approved time off"), /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.88rem" } }, "Every 2 hours (7 AM\u20139 PM), the portal looks at Paycor's posted schedule for every crew time off the manager has approved. If the crew member is on a shift during it, their store manager gets an email, a text and a push. If it's still on the schedule a day later, or the shift is within a day, the manager and the DM are told once more."), /* @__PURE__ */ React.createElement("div", { role: "radiogroup", style: { display: "flex", gap: "0.35rem", flexWrap: "wrap" } }, MODES.map(([k, l]) => /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        key: k,
+        type: "button",
+        role: "radio",
+        "aria-checked": clash.mode === k,
+        className: "fin-btn",
+        disabled: !!busy,
+        onClick: () => clash.mode !== k && act("mode", { action: "clashMode", mode: k }, () => setMsg(k === "live" ? "Live: managers and DMs get the alerts." : "Off: nothing is sent.")),
+        style: { ...S.ghost, minHeight: 36, padding: "0.35rem 0.9rem", background: clash.mode === k ? O : th.card3, color: clash.mode === k ? "#fff" : th.text, borderColor: clash.mode === k ? O : th.cardBorder }
+      },
+      l
+    ))), clash.changedBy && /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.78rem" } }, "Set by ", clash.changedBy, ", ", when2(clash.changedAt), "."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.6rem", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "fin-btn", style: S.primary, disabled: !!busy, onClick: () => act("check", { action: "clashCheck" }, (b) => setResult(b.result)) }, busy === "check" ? "Checking Paycor\u2026" : "Check now")), lr && /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.8rem" } }, "Last check ", when2(lr.at), lr.manual ? " (Check now)" : "", ": ", lr.requests, " approved time off, ", lr.clashes, " on the schedule, ", lr.alerts, " alerted", lr.errors ? `, ${lr.errors} store(s) Paycor didn't answer` : "", ".")), result && /* @__PURE__ */ React.createElement("div", { style: { ...S.panel, padding: "1rem", display: "grid", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("b", null, result.clashes.length ? `${result.clashes.length} on the schedule during approved time off` : "Nobody is on the schedule during approved time off"), /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.82rem" } }, "Looked at ", result.requests, " approved time off across ", result.stores, " store(s).", result.mode === "off" ? " Off: nothing was sent." : ""), result.clashes.map((c) => /* @__PURE__ */ React.createElement("div", { key: c.id, style: { borderTop: `1px solid ${th.cardBorder}`, paddingTop: "0.5rem" } }, /* @__PURE__ */ React.createElement("b", null, c.name), " ", /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, c.store), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.85rem" } }, c.shifts.join("; ")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, c.sentTo ? `Alerted: ${c.sentTo.join(", ") || "nobody (no manager or DM account)"}` : result.mode === "off" ? "Not sent (Off)." : "Already alerted; nothing new to send."))), result.errors.length > 0 && /* @__PURE__ */ React.createElement(FinBanner, { th, tone: "error" }, result.errors.join("; "))));
   }
   function CrewTimeOff({ th, isMobile, onBack }) {
     const S = finStyles(th);
@@ -3824,7 +3865,8 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       ["office", `Office${L3.office?.length ? ` (${L3.office.length})` : ""}`],
       ["invited", `Links sent${L3.invited?.length ? ` (${L3.invited.length})` : ""}`],
       ["done", "Done"],
-      ["posters", "QR posters"]
+      ["posters", "QR posters"],
+      ...data.clash ? [["alerts", "Schedule alerts"]] : []
     ];
     const employees = (data.employees || []).filter((e) => (!pc || e.pc === pc) && (!q.trim() || e.name.toLowerCase().includes(q.trim().toLowerCase()))).slice(0, 30);
     const send = async () => {
@@ -3944,7 +3986,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         }
       },
       "Unlock"
-    )), viewing && /* @__PURE__ */ React.createElement(FormModal, { th, id: `${FN3}?pdf=${viewing.id}`, title: `Time off for ${viewing.name}`, onClose: () => setViewing(null) }));
+    )), tab === "alerts" && data.clash && /* @__PURE__ */ React.createElement(ClashAlerts, { th, clash: data.clash, onChange: load, setMsg, setErr }), viewing && /* @__PURE__ */ React.createElement(FormModal, { th, id: `${FN3}?pdf=${viewing.id}`, title: `Time off for ${viewing.name}`, onClose: () => setViewing(null) }));
   }
 
   // src/time-off-request.mjs
@@ -35324,7 +35366,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.41";
+  var APP_VERSION = "v23.42";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {

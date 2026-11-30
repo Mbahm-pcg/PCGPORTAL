@@ -53,6 +53,9 @@ function Review({ th, isMobile, item, step, canAct, onClose }) {
   const [err, setErr] = useState(null);
   const [backing, setBacking] = useState(false);
   const [note, setNote] = useState('');
+  // v23.42: already on the posted schedule during this time off? (Paycor, read only)
+  const [clash, setClash] = useState(undefined); // undefined = checking, null = couldn't check, [] = none
+  useEffect(() => { let on = true; call(`?clashes=${item.id}`).then(b => on && setClash(b.shifts)).catch(() => on && setClash(null)); return () => { on = false; }; }, [item.id]);
   const decide = async (decision) => {
     setBusy(true); setErr(null);
     try {
@@ -78,6 +81,13 @@ function Review({ th, isMobile, item, step, canAct, onClose }) {
           {item.docs.map((d, i) => <a key={i} href={d.url} target="_blank" rel="noopener noreferrer" style={{ ...S.ghost, textDecoration: 'none', color: O, fontWeight: 700, fontSize: '0.85rem' }}>Open {d.name}</a>)}
         </div>
       )}
+      {clash === undefined && <p style={{ color: th.muted, fontSize: '0.82rem', margin: '0.8rem 0 0' }}>Checking the posted schedule…</p>}
+      {Array.isArray(clash) && clash.length > 0 && (
+        <FinBanner th={th} tone="warn" style={{ marginTop: '0.8rem' }}>
+          <b>{item.name} is on the posted schedule during this time off:</b> {clash.map(c => c.text).join('; ')}. If you approve, take them off those shifts in Paycor.
+        </FinBanner>)}
+      {Array.isArray(clash) && clash.length === 0 && <p style={{ color: th.muted, fontSize: '0.82rem', margin: '0.8rem 0 0' }}>Not on the posted schedule during this time off.</p>}
+      {clash === null && <p style={{ color: th.muted, fontSize: '0.82rem', margin: '0.8rem 0 0' }}>Couldn't check the posted schedule right now.</p>}
       {err && <FinBanner th={th} tone="error" style={{ marginTop: '0.8rem' }}>{err}</FinBanner>}
       {backing && <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={400} rows={3} autoFocus placeholder="Why is it being sent back?"
         style={{ width: '100%', boxSizing: 'border-box', marginTop: '0.8rem', borderRadius: 8, border: `1px solid ${th.cardBorder}`, background: th.card, color: th.text, padding: '0.5rem', fontFamily: FONTS.body }} />}
@@ -91,6 +101,45 @@ function Review({ th, isMobile, item, step, canAct, onClose }) {
       </div>
     </div>
   );
+}
+
+// v23.42: Schedule alerts — a crew member on the posted schedule during time off their manager approved.
+function ClashAlerts({ th, clash, onChange, setMsg, setErr }) {
+  const S = finStyles(th);
+  const [busy, setBusy] = useState('');
+  const [result, setResult] = useState(null);
+  const act = async (what, body, done) => { setBusy(what); setErr(null); try { const b = await call('', body); done && done(b); onChange(); } catch (e) { setErr(e.message); } setBusy(''); };
+  const MODES = [['live', 'Live'], ['off', 'Off']];
+  const lr = clash.lastRun;
+  return (
+    <div style={{ display: 'grid', gap: '1rem' }}>
+      <div style={{ ...S.panel, padding: '1rem', display: 'grid', gap: '0.7rem' }}>
+        <b>Scheduled on approved time off</b>
+        <span style={{ color: th.muted, fontSize: '0.88rem' }}>Every 2 hours (7 AM–9 PM), the portal looks at Paycor's posted schedule for every crew time off the manager has approved. If the crew member is on a shift during it, their store manager gets an email, a text and a push. If it's still on the schedule a day later, or the shift is within a day, the manager and the DM are told once more.</span>
+        <div role="radiogroup" style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+          {MODES.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={clash.mode === k} className="fin-btn" disabled={!!busy}
+            onClick={() => clash.mode !== k && act('mode', { action: 'clashMode', mode: k }, () => setMsg(k === 'live' ? 'Live: managers and DMs get the alerts.' : 'Off: nothing is sent.'))}
+            style={{ ...S.ghost, minHeight: 36, padding: '0.35rem 0.9rem', background: clash.mode === k ? O : th.card3, color: clash.mode === k ? '#fff' : th.text, borderColor: clash.mode === k ? O : th.cardBorder }}>{l}</button>)}
+        </div>
+        {clash.changedBy && <span style={{ color: th.muted, fontSize: '0.78rem' }}>Set by {clash.changedBy}, {when(clash.changedAt)}.</span>}
+        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button type="button" className="fin-btn" style={S.primary} disabled={!!busy} onClick={() => act('check', { action: 'clashCheck' }, b => setResult(b.result))}>{busy === 'check' ? 'Checking Paycor…' : 'Check now'}</button>
+        </div>
+        {lr && <span style={{ color: th.muted, fontSize: '0.8rem' }}>Last check {when(lr.at)}{lr.manual ? ' (Check now)' : ''}: {lr.requests} approved time off, {lr.clashes} on the schedule, {lr.alerts} alerted{lr.errors ? `, ${lr.errors} store(s) Paycor didn't answer` : ''}.</span>}
+      </div>
+      {result && (
+        <div style={{ ...S.panel, padding: '1rem', display: 'grid', gap: '0.5rem' }}>
+          <b>{result.clashes.length ? `${result.clashes.length} on the schedule during approved time off` : 'Nobody is on the schedule during approved time off'}</b>
+          <span style={{ color: th.muted, fontSize: '0.82rem' }}>Looked at {result.requests} approved time off across {result.stores} store(s).{result.mode === 'off' ? ' Off: nothing was sent.' : ''}</span>
+          {result.clashes.map(c => (
+            <div key={c.id} style={{ borderTop: `1px solid ${th.cardBorder}`, paddingTop: '0.5rem' }}>
+              <b>{c.name}</b> <span style={{ color: th.muted }}>{c.store}</span>
+              <div style={{ fontSize: '0.85rem' }}>{c.shifts.join('; ')}</div>
+              <div style={{ fontSize: '0.8rem', color: th.muted }}>{c.sentTo ? `Alerted: ${c.sentTo.join(', ') || 'nobody (no manager or DM account)'}` : result.mode === 'off' ? 'Not sent (Off).' : 'Already alerted; nothing new to send.'}</div>
+            </div>))}
+          {result.errors.length > 0 && <FinBanner th={th} tone="error">{result.errors.join('; ')}</FinBanner>}
+        </div>)}
+    </div>);
 }
 
 export function CrewTimeOff({ th, isMobile, onBack }) {
@@ -127,7 +176,7 @@ export function CrewTimeOff({ th, isMobile, onBack }) {
   if (!data) return <div style={{ maxWidth: 920, margin: '0 auto' }}>{err ? <FinBanner th={th} tone="error">{err}</FinBanner> : <p style={{ color: th.muted }}>Loading…</p>}</div>;
   const L = data.lists || {};
   const tabs = [['send', 'Send a form'], ['manager', `For approval${L.manager?.length ? ` (${L.manager.length})` : ''}`], ['office', `Office${L.office?.length ? ` (${L.office.length})` : ''}`],
-    ['invited', `Links sent${L.invited?.length ? ` (${L.invited.length})` : ''}`], ['done', 'Done'], ['posters', 'QR posters']];
+    ['invited', `Links sent${L.invited?.length ? ` (${L.invited.length})` : ''}`], ['done', 'Done'], ['posters', 'QR posters'], ...(data.clash ? [['alerts', 'Schedule alerts']] : [])];
   const employees = (data.employees || []).filter(e => (!pc || e.pc === pc) && (!q.trim() || e.name.toLowerCase().includes(q.trim().toLowerCase()))).slice(0, 30);
 
   const send = async () => {
@@ -221,6 +270,7 @@ export function CrewTimeOff({ th, isMobile, onBack }) {
             onClick={async () => { try { const b = await call('', { action: 'unlockBadge', pc: bd.emp.pc, employeeId: bd.emp.id }); setMsg(b.unlocked ? `Unlocked ${bd.emp.name}: they can try their badge ID again.` : `${bd.emp.name} wasn't locked.`); setBd({ q: '', emp: null }); } catch (e) { setErr(e.message); } }}>Unlock</button>
         </div>
       )}
+      {tab === 'alerts' && data.clash && <ClashAlerts th={th} clash={data.clash} onChange={load} setMsg={setMsg} setErr={setErr} />}
       {viewing && <FormModal th={th} id={`${FN}?pdf=${viewing.id}`} title={`Time off for ${viewing.name}`} onClose={() => setViewing(null)} />}
     </div>
   );
