@@ -17,7 +17,7 @@ import { TimeOffRequest } from './src/time-off-request-ui.jsx';
 import { ResignationLetter } from './src/resignation-letter-ui.jsx';
 import { MissingHours } from './src/missing-hours-ui.jsx';
 import { TermsGate, fetchTermsStatus, TERMS_VERSION } from './src/terms-gate-ui.jsx';
-import { startUpdateWatch, reloadForUpdate } from './src/update-check.mjs';
+import { startUpdateWatch, reloadForUpdate, startIdleReload } from './src/update-check.mjs';
 import { pathForTab, tabForPath } from './src/routes.mjs';
 import { RemoteSignPage } from './src/remote-sign-ui.jsx';
 import { JoyLeaderboard, JoyMobileTile } from './src/joy-leaderboard-ui.jsx';
@@ -24244,7 +24244,10 @@ function AdminDataPanel({ th, user, users, stores, districts, version }) {
 
   const cards = [
     { label: 'Users', value: (users || []).length, sub: `${activeUsers.length} active` },
-    { label: 'Stores', value: (stores || []).length, sub: `${(districts || []).length} districts` },
+    // v23.43: Admin gets every store (closed ones too, for Locations / Users) — count the open ones, and
+    // districts from those stores (`districts` is an object keyed by number, so .length was "undefined").
+    ...(() => { const today = new Date().toISOString().slice(0, 10); const open = (stores || []).filter(s => !isClosedOn(s, today)); const closed = (stores || []).length - open.length;
+      return [{ label: 'Stores', value: open.length, sub: `${new Set(open.map(s => String(s.district)).filter(d => d && d !== 'undefined')).size} districts${closed ? ` · ${closed} closed not counted` : ''}` }]; })(),
     { label: 'Roles in use', value: Object.keys(roleCounts).length, sub: 'distinct types' },
     { label: 'Portal version', value: version || '—', sub: 'live build' },
   ];
@@ -31735,7 +31738,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.42";
+const APP_VERSION = "v23.43";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -51587,6 +51590,8 @@ function PCGPortal() {
     },
   }), []);
   useEffect(() => { if (updateReady && !user) reloadForUpdate(); }, [updateReady, user]);
+  // v23.43: …and on its own once the Portal has sat idle 3 min with nothing typed on screen.
+  useEffect(() => (updateReady ? startIdleReload() : undefined), [updateReady]);
   useEffect(() => {
     if (!updateReady) return;
     const onVis = () => { if (!document.hidden) reloadForUpdate(); };

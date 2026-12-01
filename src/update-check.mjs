@@ -41,6 +41,33 @@ export function startUpdateWatch({ onUpdate }) {
   return () => { done = true; clearInterval(timer); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis); };
 }
 
+// v23.43 (user, 2026-12-01): once a new version is ready, reload by itself when the Portal has sat idle
+// on screen for IDLE_MS — no click, key, scroll or touch — and nothing looks half-filled: the cursor
+// isn't in a box, and no visible text box has anything typed in it (a form with a name or a note in it
+// waits for the Refresh bar instead). Returns stop().
+const IDLE_MS = 3 * 60 * 1000;
+const TEXTY = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=color]):not([type=file]), textarea, [contenteditable=""], [contenteditable=true]';
+export function looksSafeToReload(doc = document) {
+  const a = doc.activeElement;
+  if (a && a !== doc.body && (a.matches?.(TEXTY) || a.tagName === 'SELECT' || a.tagName === 'CANVAS')) return false;
+  for (const el of doc.querySelectorAll(TEXTY)) {
+    const typed = el.isContentEditable ? (el.textContent || '').trim() : String(el.value || '').trim();
+    if (typed && el.getClientRects().length) return false; // something typed in a box on screen
+  }
+  return true;
+}
+export function startIdleReload({ idleMs = IDLE_MS } = {}) {
+  let last = Date.now();
+  const bump = () => { last = Date.now(); };
+  const EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll', 'input'];
+  EVENTS.forEach(e => window.addEventListener(e, bump, { passive: true, capture: true }));
+  const timer = setInterval(() => {
+    if (document.hidden || Date.now() - last < idleMs) return;
+    if (looksSafeToReload()) reloadForUpdate();
+  }, 15000);
+  return () => { clearInterval(timer); EVENTS.forEach(e => window.removeEventListener(e, bump, { capture: true })); };
+}
+
 // Reload onto the new build, at most once a minute (guards against a reload loop if the
 // CDN briefly serves mixed versions right after a deploy).
 export function reloadForUpdate() {

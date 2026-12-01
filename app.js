@@ -6764,6 +6764,33 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       window.removeEventListener("focus", onVis);
     };
   }
+  var IDLE_MS = 3 * 60 * 1e3;
+  var TEXTY = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=color]):not([type=file]), textarea, [contenteditable=""], [contenteditable=true]';
+  function looksSafeToReload(doc = document) {
+    const a = doc.activeElement;
+    if (a && a !== doc.body && (a.matches?.(TEXTY) || a.tagName === "SELECT" || a.tagName === "CANVAS")) return false;
+    for (const el of doc.querySelectorAll(TEXTY)) {
+      const typed = el.isContentEditable ? (el.textContent || "").trim() : String(el.value || "").trim();
+      if (typed && el.getClientRects().length) return false;
+    }
+    return true;
+  }
+  function startIdleReload({ idleMs = IDLE_MS } = {}) {
+    let last = Date.now();
+    const bump = () => {
+      last = Date.now();
+    };
+    const EVENTS = ["pointerdown", "keydown", "wheel", "touchstart", "scroll", "input"];
+    EVENTS.forEach((e) => window.addEventListener(e, bump, { passive: true, capture: true }));
+    const timer = setInterval(() => {
+      if (document.hidden || Date.now() - last < idleMs) return;
+      if (looksSafeToReload()) reloadForUpdate();
+    }, 15e3);
+    return () => {
+      clearInterval(timer);
+      EVENTS.forEach((e) => window.removeEventListener(e, bump, { capture: true }));
+    };
+  }
   function reloadForUpdate() {
     try {
       const last = Number(sessionStorage.getItem("pcg_update_reload_at") || 0);
@@ -29987,7 +30014,14 @@ ${t2.slice(0, 300)}`);
     });
     const cards = [
       { label: "Users", value: (users || []).length, sub: `${activeUsers.length} active` },
-      { label: "Stores", value: (stores || []).length, sub: `${(districts || []).length} districts` },
+      // v23.43: Admin gets every store (closed ones too, for Locations / Users) — count the open ones, and
+      // districts from those stores (`districts` is an object keyed by number, so .length was "undefined").
+      ...(() => {
+        const today = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+        const open = (stores || []).filter((s) => !isClosedOn(s, today));
+        const closed = (stores || []).length - open.length;
+        return [{ label: "Stores", value: open.length, sub: `${new Set(open.map((s) => String(s.district)).filter((d) => d && d !== "undefined")).size} districts${closed ? ` \xB7 ${closed} closed not counted` : ""}` }];
+      })(),
       { label: "Roles in use", value: Object.keys(roleCounts).length, sub: "distinct types" },
       { label: "Portal version", value: version || "\u2014", sub: "live build" }
     ];
@@ -35366,7 +35400,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.42";
+  var APP_VERSION = "v23.43";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
@@ -48060,6 +48094,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     useEffect18(() => {
       if (updateReady && !user) reloadForUpdate();
     }, [updateReady, user]);
+    useEffect18(() => updateReady ? startIdleReload() : void 0, [updateReady]);
     useEffect18(() => {
       if (!updateReady) return;
       const onVis = () => {

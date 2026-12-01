@@ -69,7 +69,10 @@
   @keyframes loginExitZoom{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.08)}}
   .login-exit{animation:loginExitZoom .65s cubic-bezier(.4,0,.2,1) both;}
   @keyframes dashEnter{0%{opacity:0;transform:scale(.97)}100%{opacity:1;transform:scale(1)}}
-  .dash-enter{animation:dashEnter .5s cubic-bezier(.25,.46,.45,.94) both;}
+  /* v23.43 'backwards', not 'both': a transform kept after the animation turns this wrapper into the
+     containing block for every position:fixed child — the "new version ready" bar and the inactivity
+     warning were pinned to the bottom/top of the whole PAGE, off screen, instead of the screen. */
+  .dash-enter{animation:dashEnter .5s cubic-bezier(.25,.46,.45,.94) backwards;}
   @media (prefers-reduced-motion: reduce){*{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important;}}
   .theme-toggle-btn:hover{transform:scale(1.05);}
   .theme-toggle-btn{transition:all .2s ease;}
