@@ -17532,6 +17532,24 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     } catch {
     }
   }
+  var storageRefused = false;
+  function storageWasRefused() {
+    return storageRefused;
+  }
+  function clearStorageRefused() {
+    storageRefused = false;
+  }
+  async function storageFetch(init = {}) {
+    const m = /"action"\s*:\s*"(\w+)"/.exec(String(init.body || "").slice(0, 80));
+    const action = m ? m[1] : "";
+    if (storageRefused && action !== "load") {
+      console.warn("[storage] not saved: this page loaded before sign-in; it reloads once you sign in");
+      return new Response(JSON.stringify({ error: "Reload the page and try again." }), { status: 409, headers: { "Content-Type": "application/json" } });
+    }
+    const res = await fetch("/.netlify/functions/storage", { ...init, credentials: "include", headers: { ...init.headers || {}, ...authHeader() } });
+    if (res.status === 401) storageRefused = true;
+    return res;
+  }
   async function cloudSave(key, data) {
     if (key === TICKETS_KEY) {
       emitSync("saving", key);
@@ -17552,7 +17570,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     }
     emitSync("saving", key);
     try {
-      const res = await fetch("/.netlify/functions/storage", {
+      const res = await storageFetch({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "save", key, data })
@@ -17578,7 +17596,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       }
       return true;
     }
-    const res = await fetch("/.netlify/functions/storage", {
+    const res = await storageFetch({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "save", key, data })
@@ -17603,7 +17621,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       }
     }
     try {
-      const res = await fetch("/.netlify/functions/storage", {
+      const res = await storageFetch({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "load", key })
@@ -17617,7 +17635,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
   async function cloudLoadOrThrow(key) {
     if (key === TICKETS_KEY) return await ticketsDbList();
-    const res = await fetch("/.netlify/functions/storage", {
+    const res = await storageFetch({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "load", key })
@@ -17636,7 +17654,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
   async function cloudDelete(key, { tombstone = false } = {}) {
     try {
-      const res = await fetch("/.netlify/functions/storage", {
+      const res = await storageFetch({
         method: "POST",
         // the sign-in is only sent (and only needed) when recording a report as deleted
         ...tombstone ? { credentials: "include" } : {},
@@ -17812,7 +17830,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
   async function cloudLoadReport(id) {
     if (id == null) return null;
-    const photosReq = fetch("/.netlify/functions/storage", {
+    const photosReq = storageFetch({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "load", key: drPhotosKey(id) })
@@ -18724,7 +18742,7 @@ ${pendingEmail.emails.join("\n")}`,
       setHistory(null);
       (async () => {
         try {
-          const res = await fetch("/.netlify/functions/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: `pcg_item_history_${pc}` }) });
+          const res = await storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: `pcg_item_history_${pc}` }) });
           const j = res.ok ? await res.json() : null;
           if (alive) setHistory(Array.isArray(j?.data) ? j.data : Array.isArray(j) ? j : []);
         } catch {
@@ -19141,7 +19159,7 @@ ${pendingEmail.emails.join("\n")}`,
     React.useEffect(() => {
       (async () => {
         try {
-          const res = await fetch("/.netlify/functions/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: `pcg_reviews_${pc}` }) });
+          const res = await storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: `pcg_reviews_${pc}` }) });
           if (res.ok) {
             const j = await res.json();
             setStoreReviews(j.data || j);
@@ -19153,7 +19171,7 @@ ${pendingEmail.emails.join("\n")}`,
     React.useEffect(() => {
       (async () => {
         try {
-          const res = await fetch("/.netlify/functions/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: `pcg_hourly_history_${pc}` }) });
+          const res = await storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: `pcg_hourly_history_${pc}` }) });
           if (res.ok) {
             const j = await res.json();
             setUpsellHistory(Array.isArray(j.data) ? j.data : []);
@@ -19512,7 +19530,7 @@ ${pendingEmail.emails.join("\n")}`,
           // already returns each check's detailLines (confirmed live: 826 checks,
           // each with a detailLines array of {menuItem, dspQty, dspTtl, ...}), so
           // no extra Pulse call is needed for the item data itself, just the names.
-          txnMenuMap ? Promise.resolve(null) : fetch("/.netlify/functions/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_menu_v1" }) })
+          txnMenuMap ? Promise.resolve(null) : storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_menu_v1" }) })
         ]);
         const checksData = await checksRes.json();
         if (otRes) {
@@ -19549,7 +19567,7 @@ ${pendingEmail.emails.join("\n")}`,
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ api: pulseApi, endpoint: "getPOSJournalLogDetails", locRef: String(pc), busDt: txnDate, searchCriteria: `where equals(revenueCenters.logDetails.guestCheckId,${chk.guestCheckId})`, include: "locRef,busDt,revenueCenters.logDetails.type,revenueCenters.logDetails.journalTxt,revenueCenters.logDetails.guestCheckId" })
           }),
-          txnMenuMap ? Promise.resolve(null) : fetch("/.netlify/functions/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_menu_v1" }) }),
+          txnMenuMap ? Promise.resolve(null) : storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_menu_v1" }) }),
           txnSvcMap?.pc === String(pc) ? Promise.resolve(null) : fetch("/.netlify/functions/pulse", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -20507,8 +20525,8 @@ ${pendingEmail.emails.join("\n")}`,
       (async () => {
         try {
           const [fRes, cRes] = await Promise.all([
-            fetch("/.netlify/functions/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_weather_forecast" }) }),
-            fetch("/.netlify/functions/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_weather_correlations" }) })
+            storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_weather_forecast" }) }),
+            storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_weather_correlations" }) })
           ]);
           if (fRes.ok) {
             const j = await fRes.json();
@@ -20518,7 +20536,7 @@ ${pendingEmail.emails.join("\n")}`,
             const j = await cRes.json();
             setWeatherCorrelations(j.data || j);
           }
-          const rRes = await fetch("/.netlify/functions/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_reviews_network" }) });
+          const rRes = await storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_reviews_network" }) });
           if (rRes.ok) {
             const j = await rRes.json();
             setNetworkReviews(j.data || j);
@@ -21791,12 +21809,12 @@ ${t2.slice(0, 300)}`);
     useEffect18(() => {
       (async () => {
         try {
-          const fRes = await fetch("/.netlify/functions/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_weather_forecast" }) });
+          const fRes = await storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_weather_forecast" }) });
           if (fRes.ok) {
             const j = await fRes.json();
             setWeatherForecast(j.data || j);
           }
-          const rRes = await fetch("/.netlify/functions/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_reviews_network" }) });
+          const rRes = await storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_reviews_network" }) });
           if (rRes.ok) {
             const j = await rRes.json();
             setNetworkReviews(j.data || j);
@@ -23014,7 +23032,7 @@ ${t2.slice(0, 300)}`);
       const date = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "");
       cloudLoad(`pcg_daily_reports_backup_${date}`).then((data) => {
         if (data?.[0] || Array.isArray(data)) {
-          fetch("/.netlify/functions/storage", {
+          storageFetch({
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ action: "load", key: `pcg_daily_reports_backup_${date}` })
@@ -25845,7 +25863,7 @@ ${t2.slice(0, 300)}`);
       pulseInitRef.current = true;
       (async () => {
         try {
-          const res = await fetch("/.netlify/functions/storage", {
+          const res = await storageFetch({
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ action: "load", key: "pcg_pulse_notify_config" })
@@ -25864,7 +25882,7 @@ ${t2.slice(0, 300)}`);
           console.warn("Could not load pulse config:", e);
         }
         try {
-          const r2 = await fetch("/.netlify/functions/storage", {
+          const r2 = await storageFetch({
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ action: "load", key: "pcg_pulse_notify_last_run" })
@@ -25881,7 +25899,7 @@ ${t2.slice(0, 300)}`);
       setPulseSaving(true);
       try {
         const cfg = { enabled: pulseEnabled, emailRecipients: pulseEmails.split(",").map((e) => e.trim()).filter(Boolean), smsRecipients: pulseSms.split(",").map((s) => s.trim()).filter(Boolean), time: pulseTime, updatedAt: (/* @__PURE__ */ new Date()).toISOString(), updatedBy: user?.name };
-        await fetch("/.netlify/functions/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "save", key: "pcg_pulse_notify_config", data: cfg }) });
+        await storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "save", key: "pcg_pulse_notify_config", data: cfg }) });
         showAlert2("success", "Pulse notification settings saved");
       } catch (e) {
         showAlert2("error", "Failed to save: " + e.message);
@@ -35400,7 +35418,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.43";
+  var APP_VERSION = "v23.44";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
@@ -44930,7 +44948,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const loadEmails = async () => {
       setLoading(true);
       try {
-        const res = await fetch("/.netlify/functions/storage", {
+        const res = await storageFetch({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "load", key: "pcg_emails_inbox" })
@@ -48094,6 +48112,25 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     useEffect18(() => {
       if (updateReady && !user) reloadForUpdate();
     }, [updateReady, user]);
+    useEffect18(() => {
+      if (!user || !storageWasRefused()) return;
+      if (!getSessionToken()) {
+        clearStorageRefused();
+        return;
+      }
+      try {
+        const last = Number(sessionStorage.getItem("pcg_storage_reload_at") || 0);
+        if (Date.now() - last < 6e4) {
+          clearStorageRefused();
+          return;
+        }
+        sessionStorage.setItem("pcg_storage_reload_at", String(Date.now()));
+      } catch {
+        clearStorageRefused();
+        return;
+      }
+      window.location.reload();
+    }, [user]);
     useEffect18(() => updateReady ? startIdleReload() : void 0, [updateReady]);
     useEffect18(() => {
       if (!updateReady) return;

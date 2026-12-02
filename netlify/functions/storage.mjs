@@ -11,13 +11,21 @@ import { REPORT_INDEX_KEY, REPORT_LEGACY_KEY, REPORT_DELETED_KEY, mergeReportLis
 // A Daily Report blob (pcg_dr_<id>) — not its legacy photo map (pcg_dr_<id>_photos).
 const isDailyReportKey = (k) => k.startsWith('pcg_dr_') && !k.endsWith('_photos');
 
-async function canTombstone(request) {
+// v23.44 (user, 2026-12-02): signed-in only. Until now anyone on the internet could read, write and
+// delete any key here (and bots were seen scanning it). Every call now needs an active portal session —
+// the Bearer token or the pcg_session cookie — same check as every other function. The app reloads
+// once after sign-in if anything was refused before it (app.jsx storageFetch), so a screen that
+// loaded nothing can never save over the real data.
+async function signedIn(request) {
   try {
     const shim = { headers: { authorization: request.headers.get('authorization') || '', cookie: request.headers.get('cookie') || '' } };
-    const claims = await requireActiveUser(shim, sql());
-    return !!claims && canUploadReportPhotos(claims.userType);
-  } catch (e) { console.warn('[storage] tombstone auth check failed:', e.message); return false; }
+    return await requireActiveUser(shim, sql());
+  } catch (e) { console.warn('[storage] auth check failed:', e.message); return null; }
 }
+// Server-kept lists that hold passwords, device keys or push endpoints: exec / IT may read them (Admin
+// screens), nobody writes them through here (their own functions read/write the blob directly).
+const PROTECTED = new Set(['pcg_users_v1', 'pcg_trusted_devices_v1', 'pcg_push_subscriptions_v1']);
+const ADMIN = new Set(['executive', 'it']);
 
 export default async (request) => {
   const headers = {
@@ -46,6 +54,11 @@ export default async (request) => {
   // The deleted-reports record decides what can never be saved again — it is only ever
   // changed by the signed-in delete path below, never written or removed directly.
   if (safeKey === REPORT_DELETED_KEY && action !== 'load') return new Response(JSON.stringify({ error: 'Not allowed' }), { status: 403, headers });
+
+  const claims = await signedIn(request);
+  if (!claims) return new Response(JSON.stringify({ error: 'Sign in again.' }), { status: 401, headers });
+  const role = claims.realUserType || claims.userType;
+  if (PROTECTED.has(safeKey) && (action !== 'load' || !ADMIN.has(role))) return new Response(JSON.stringify({ error: 'Not allowed' }), { status: 403, headers });
 
   try {
     const store = getStore({
@@ -115,7 +128,7 @@ export default async (request) => {
       const reportKnown = async () => (await store.getMetadata(safeKey).then(m => m !== null, () => false))
         || (await Promise.all([store.get(REPORT_INDEX_KEY, { type: 'json' }), store.get(REPORT_LEGACY_KEY, { type: 'json' })])
           .then(lists => lists.some(l => Array.isArray(l?.data) && l.data.some(r => r && String(r.id) === drId)), () => false));
-      if (payload.tombstone === true && isDailyReportKey(safeKey) && await canTombstone(request) && await reportKnown()) {
+      if (payload.tombstone === true && isDailyReportKey(safeKey) && canUploadReportPhotos(claims.userType) && await reportKnown()) {
         const rec = await store.get(REPORT_DELETED_KEY, { type: 'json' }).catch(() => null);
         await store.setJSON(REPORT_DELETED_KEY, { savedAt: new Date().toISOString(), data: addDeleted(rec?.data, safeKey.slice('pcg_dr_'.length), new Date().toISOString()) });
       }

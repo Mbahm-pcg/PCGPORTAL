@@ -7231,6 +7231,25 @@ async function ticketsDbDeleteExpense(ticketId, expenseId) {
   } catch {}
 }
 
+// v23.44 (user, 2026-12-02): storage.mjs needs a signed-in session now. Every call goes through here
+// and carries the sign-in. If a load is refused (the page opened before anyone signed in, or a session
+// ran out), this page may have screens holding nothing — so from then on it never SAVES or DELETES
+// (that could overwrite the real data with an empty list, which is what happened in July), and right
+// after sign-in the Portal reloads once so every screen loads its real data first (PCGPortal effect).
+let storageRefused = false;
+export function storageWasRefused() { return storageRefused; }
+export function clearStorageRefused() { storageRefused = false; }
+async function storageFetch(init = {}) {
+  const m = /"action"\s*:\s*"(\w+)"/.exec(String(init.body || '').slice(0, 80));
+  const action = m ? m[1] : '';
+  if (storageRefused && action !== 'load') {
+    console.warn('[storage] not saved: this page loaded before sign-in; it reloads once you sign in');
+    return new Response(JSON.stringify({ error: 'Reload the page and try again.' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
+  }
+  const res = await fetch('/.netlify/functions/storage', { ...init, credentials: 'include', headers: { ...(init.headers || {}), ...authHeader() } });
+  if (res.status === 401) storageRefused = true;
+  return res;
+}
 export async function cloudSave(key, data) {
   if (key === TICKETS_KEY) {
     emitSync('saving', key);
@@ -7243,7 +7262,7 @@ export async function cloudSave(key, data) {
   }
   emitSync('saving', key);
   try {
-    const res = await fetch('/.netlify/functions/storage', {
+    const res = await storageFetch({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'save', key, data }),
@@ -7262,7 +7281,7 @@ async function cloudSaveOrThrow(key, data) {
     }
     return true;
   }
-  const res = await fetch('/.netlify/functions/storage', {
+  const res = await storageFetch({
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: 'save', key, data }),
@@ -7277,7 +7296,7 @@ async function cloudSaveOrThrow(key, data) {
 export async function cloudLoad(key) {
   if (key === TICKETS_KEY) { try { return await ticketsDbList(); } catch { return null; } }
   try {
-    const res = await fetch('/.netlify/functions/storage', {
+    const res = await storageFetch({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'load', key }),
@@ -7292,7 +7311,7 @@ export async function cloudLoad(key) {
 // "genuinely empty" (j.data may be null/[] — cloud is authoritative and empty).
 async function cloudLoadOrThrow(key) {
   if (key === TICKETS_KEY) return await ticketsDbList();
-  const res = await fetch('/.netlify/functions/storage', {
+  const res = await storageFetch({
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: 'load', key }),
@@ -7308,7 +7327,7 @@ async function cloudLoadOrThrow(key) {
 // v23.26: says whether it worked (and, for a report, whether the delete was recorded for every device).
 async function cloudDelete(key, { tombstone = false } = {}) {
   try {
-    const res = await fetch('/.netlify/functions/storage', {
+    const res = await storageFetch({
       method: 'POST',
       // the sign-in is only sent (and only needed) when recording a report as deleted
       ...(tombstone ? { credentials: 'include' } : {}),
@@ -7503,7 +7522,7 @@ async function cloudLoadReport(id) {
   if (id == null) return null;
   // Photos are loaded with an explicit request so a FAILED load (e.g. a photo blob over
   // the ~6 MB limit) is told apart from "this report has no photos".
-  const photosReq = fetch('/.netlify/functions/storage', {
+  const photosReq = storageFetch({
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: 'load', key: drPhotosKey(id) }),
   }).then(async r => (r.ok ? { ok: true, data: (await r.json()).data || null } : { ok: false })).catch(() => ({ ok: false }));
@@ -8567,7 +8586,7 @@ function DaypartMatrix({ pc, th }) {
     setHistory(null);
     (async () => {
       try {
-        const res = await fetch('/.netlify/functions/storage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: `pcg_item_history_${pc}` }) });
+        const res = await storageFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: `pcg_item_history_${pc}` }) });
         const j = res.ok ? await res.json() : null;
         if (alive) setHistory(Array.isArray(j?.data) ? j.data : (Array.isArray(j) ? j : []));
       } catch { if (alive) setHistory([]); }
@@ -9148,7 +9167,7 @@ function StoreDetail({ pc, stores, storeData, busDt, th, G, setPulseView, user, 
   React.useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/.netlify/functions/storage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: `pcg_reviews_${pc}` }) });
+        const res = await storageFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: `pcg_reviews_${pc}` }) });
         if (res.ok) { const j = await res.json(); setStoreReviews(j.data || j); }
       } catch {}
     })();
@@ -9157,7 +9176,7 @@ function StoreDetail({ pc, stores, storeData, busDt, th, G, setPulseView, user, 
   React.useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/.netlify/functions/storage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: `pcg_hourly_history_${pc}` }) });
+        const res = await storageFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: `pcg_hourly_history_${pc}` }) });
         if (res.ok) { const j = await res.json(); setUpsellHistory(Array.isArray(j.data) ? j.data : []); }
       } catch {}
     })();
@@ -9571,7 +9590,7 @@ function StoreDetail({ pc, stores, storeData, busDt, th, G, setPulseView, user, 
         // already returns each check's detailLines (confirmed live: 826 checks,
         // each with a detailLines array of {menuItem, dspQty, dspTtl, ...}), so
         // no extra Pulse call is needed for the item data itself, just the names.
-        txnMenuMap ? Promise.resolve(null) : fetch('/.netlify/functions/storage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_menu_v1' }) })
+        txnMenuMap ? Promise.resolve(null) : storageFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_menu_v1' }) })
       ]);
       const checksData = await checksRes.json();
       if (otRes) {
@@ -9600,7 +9619,7 @@ function StoreDetail({ pc, stores, storeData, busDt, th, G, setPulseView, user, 
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ api: pulseApi, endpoint: 'getPOSJournalLogDetails', locRef: String(pc), busDt: txnDate, searchCriteria: `where equals(revenueCenters.logDetails.guestCheckId,${chk.guestCheckId})`, include: 'locRef,busDt,revenueCenters.logDetails.type,revenueCenters.logDetails.journalTxt,revenueCenters.logDetails.guestCheckId' })
         }),
-        txnMenuMap ? Promise.resolve(null) : fetch('/.netlify/functions/storage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_menu_v1' }) }),
+        txnMenuMap ? Promise.resolve(null) : storageFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_menu_v1' }) }),
         txnSvcMap?.pc === String(pc) ? Promise.resolve(null) : fetch('/.netlify/functions/pulse', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ api: pulseApi, endpoint: 'getServiceChargeDimensions', locRef: String(pc) })
@@ -11210,12 +11229,12 @@ function DistrictDetail({ distNum, stores, storeData, busDt, districts, th, G, s
     (async () => {
       try {
         const [fRes, cRes] = await Promise.all([
-          fetch('/.netlify/functions/storage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_weather_forecast' }) }),
-          fetch('/.netlify/functions/storage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_weather_correlations' }) }),
+          storageFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_weather_forecast' }) }),
+          storageFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_weather_correlations' }) }),
         ]);
         if (fRes.ok) { const j = await fRes.json(); setWeatherForecast(j.data || j); }
         if (cRes.ok) { const j = await cRes.json(); setWeatherCorrelations(j.data || j); }
-        const rRes = await fetch('/.netlify/functions/storage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_reviews_network' }) });
+        const rRes = await storageFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_reviews_network' }) });
         if (rRes.ok) { const j = await rRes.json(); setNetworkReviews(j.data || j); }
       } catch {}
     })();
@@ -12942,9 +12961,9 @@ function AdminPulse({ stores, districts, th, user, users, drillInStore, onClearD
   useEffect(() => {
     (async () => {
       try {
-        const fRes = await fetch('/.netlify/functions/storage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_weather_forecast' }) });
+        const fRes = await storageFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_weather_forecast' }) });
         if (fRes.ok) { const j = await fRes.json(); setWeatherForecast(j.data || j); }
-        const rRes = await fetch('/.netlify/functions/storage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_reviews_network' }) });
+        const rRes = await storageFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'load', key: 'pcg_reviews_network' }) });
         if (rRes.ok) { const j = await rRes.json(); setNetworkReviews(j.data || j); }
       } catch {}
     })();
@@ -14240,7 +14259,7 @@ function DailyReportSection({ project, dailyReports: _dr2, setDailyReports, user
     cloudLoad(`pcg_daily_reports_backup_${date}`).then(data => {
       if (data?.[0] || Array.isArray(data)) {
         // blob exists — pull savedAt from the raw wrapper via a direct fetch
-        fetch('/.netlify/functions/storage', {
+        storageFetch({
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'load', key: `pcg_daily_reports_backup_${date}` }),
         }).then(r => r.ok ? r.json() : null).then(j => {
@@ -18174,7 +18193,7 @@ function PulseDailyPanel({ th, user, showAlert }) {
     pulseInitRef.current = true;
     (async () => {
       try {
-        const res = await fetch('/.netlify/functions/storage', {
+        const res = await storageFetch({
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'load', key: 'pcg_pulse_notify_config' }),
         });
@@ -18190,7 +18209,7 @@ function PulseDailyPanel({ th, user, showAlert }) {
         }
       } catch(e) { console.warn('Could not load pulse config:', e); }
       try {
-        const r2 = await fetch('/.netlify/functions/storage', {
+        const r2 = await storageFetch({
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'load', key: 'pcg_pulse_notify_last_run' }),
         });
@@ -18203,7 +18222,7 @@ function PulseDailyPanel({ th, user, showAlert }) {
     setPulseSaving(true);
     try {
       const cfg = { enabled: pulseEnabled, emailRecipients: pulseEmails.split(',').map(e => e.trim()).filter(Boolean), smsRecipients: pulseSms.split(',').map(s => s.trim()).filter(Boolean), time: pulseTime, updatedAt: new Date().toISOString(), updatedBy: user?.name };
-      await fetch('/.netlify/functions/storage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save', key: 'pcg_pulse_notify_config', data: cfg }) });
+      await storageFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save', key: 'pcg_pulse_notify_config', data: cfg }) });
       showAlert("success", "Pulse notification settings saved");
     } catch(e) { showAlert("error", "Failed to save: " + e.message); }
     setPulseSaving(false);
@@ -20535,7 +20554,7 @@ function AdminSettings({ globalNotifyEmails, setGlobalNotifyEmails, ticketNotify
           pulseInitRef.current = true;
           (async () => {
             try {
-              const res = await fetch('/.netlify/functions/storage', {
+              const res = await storageFetch({
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'load', key: 'pcg_pulse_notify_config' }),
               });
@@ -20550,7 +20569,7 @@ function AdminSettings({ globalNotifyEmails, setGlobalNotifyEmails, ticketNotify
               }
             } catch(e) { console.warn('Could not load pulse config:', e); }
             try {
-              const r2 = await fetch('/.netlify/functions/storage', {
+              const r2 = await storageFetch({
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'load', key: 'pcg_pulse_notify_last_run' }),
               });
@@ -20572,7 +20591,7 @@ function AdminSettings({ globalNotifyEmails, setGlobalNotifyEmails, ticketNotify
               updatedAt: new Date().toISOString(),
               updatedBy: user.name,
             };
-            await fetch('/.netlify/functions/storage', {
+            await storageFetch({
               method: 'POST', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ action: 'save', key: 'pcg_pulse_notify_config', data: cfg }),
             });
@@ -31738,7 +31757,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.43";
+const APP_VERSION = "v23.44";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -46802,7 +46821,7 @@ function EmailTab({ th, user }) {
   const loadEmails = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/.netlify/functions/storage', {
+      const res = await storageFetch({
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'load', key: 'pcg_emails_inbox' }),
       });
@@ -51590,6 +51609,18 @@ function PCGPortal() {
     },
   }), []);
   useEffect(() => { if (updateReady && !user) reloadForUpdate(); }, [updateReady, user]);
+  // v23.44: the page opened before sign-in and storage refused it (see storageFetch) → reload once now
+  // that there's a session, so every screen loads real data before anything can be saved.
+  useEffect(() => {
+    if (!user || !storageWasRefused()) return;
+    if (!getSessionToken()) { clearStorageRefused(); return; } // can't come back signed in after a reload
+    try {
+      const last = Number(sessionStorage.getItem('pcg_storage_reload_at') || 0);
+      if (Date.now() - last < 60000) { clearStorageRefused(); return; } // never loop
+      sessionStorage.setItem('pcg_storage_reload_at', String(Date.now()));
+    } catch { clearStorageRefused(); return; }
+    window.location.reload();
+  }, [user]);
   // v23.43: …and on its own once the Portal has sat idle 3 min with nothing typed on screen.
   useEffect(() => (updateReady ? startIdleReload() : undefined), [updateReady]);
   useEffect(() => {
