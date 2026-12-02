@@ -18,6 +18,7 @@ import { ResignationLetter } from './src/resignation-letter-ui.jsx';
 import { MissingHours } from './src/missing-hours-ui.jsx';
 import { TermsGate, fetchTermsStatus, TERMS_VERSION } from './src/terms-gate-ui.jsx';
 import { startUpdateWatch, reloadForUpdate, startIdleReload } from './src/update-check.mjs';
+import { merge3 } from './src/cloud-merge.mjs';
 import { pathForTab, tabForPath } from './src/routes.mjs';
 import { RemoteSignPage } from './src/remote-sign-ui.jsx';
 import { JoyLeaderboard, JoyMobileTile } from './src/joy-leaderboard-ui.jsx';
@@ -7260,16 +7261,68 @@ export async function cloudSave(key, data) {
       return res.ok;
     } catch { emitSync('error', key); return false; }
   }
+  const r0 = cloudBase.get(key);
+  if (r0 && r0.json === JSON.stringify(data ?? null)) return true; // v23.46: unchanged since loaded / saved → nothing to send
   emitSync('saving', key);
   try {
-    const res = await storageFetch({
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'save', key, data }),
-    });
-    emitSync(res.ok ? 'synced' : 'error', key);
-    return res.ok;
+    const r = await cloudSaveSafe(key, data);
+    emitSync(r.ok ? 'synced' : 'error', key);
+    return r.ok;
   } catch { emitSync('error', key); return false; }
+}
+
+// v23.46 (user, 2026-12-02): shared lists were saved whole — every page load wrote ~19 of them straight
+// back, a list that failed to load was later saved from a days-old browser copy, and two people editing
+// the same list replaced each other's changes. Now, per list (key):
+//   • cloudBase remembers the version (savedAt + data) this page last loaded or saved;
+//   • a save that changes nothing is not sent (cloudSave above);
+//   • a list whose load FAILED on this page (and was never loaded) is never saved from it;
+//   • a save says which version it started from (ifSavedAt). If someone else saved since, storage.mjs
+//     answers 409 with their copy; my changes are combined with theirs (src/cloud-merge.mjs: by id /
+//     by key / as a set), saved, and the screen is updated ('pcg-cloud-merged' → PCGPortal).
+//     A list that can't be combined keeps the old behaviour (mine is saved).
+//   • saves of one list go one at a time (saveChains), so two quick edits can't race each other.
+// Daily Reports keep their own server-side merge (no ifSavedAt).
+const cloudBase = new Map();      // key -> { savedAt, data, json }
+const cloudLoadFailed = new Set();
+const saveChains = new Map();
+const noCas = (k) => k.startsWith('pcg_dr_') || k === 'pcg_daily_reports_index_v1' || k === 'pcg_daily_reports_v1';
+function noteCloud(key, savedAt, data) { cloudLoadFailed.delete(key); cloudBase.set(key, { savedAt: savedAt ?? null, data: data ?? null, json: JSON.stringify(data ?? null) }); }
+function cloudSaveSafe(key, data) {
+  const run = () => cloudSaveSafeNow(key, data);
+  const p = (saveChains.get(key) || Promise.resolve()).then(run, run);
+  saveChains.set(key, p.catch(() => {}));
+  return p;
+}
+async function cloudSaveSafeNow(key, data) {
+  if (cloudLoadFailed.has(key) && !cloudBase.has(key)) {
+    console.warn(`[cloud] not saving ${key}: it didn't load on this page, so this copy may be out of date`);
+    return { ok: false, status: 409, error: 'This list did not load. Refresh the page and try again.' };
+  }
+  let mine = data ?? null;
+  let merged = false;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const base = cloudBase.get(key);
+    if (base && base.json === JSON.stringify(mine)) return { ok: true }; // already what's saved
+    const body = { action: 'save', key, data: mine };
+    if (base && !noCas(key)) body.ifSavedAt = base.savedAt;
+    const res = await storageFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const b = await res.json().catch(() => ({}));
+    if (res.ok) {
+      noteCloud(key, b.savedAt, mine);
+      if (merged) window.dispatchEvent(new CustomEvent('pcg-cloud-merged', { detail: { key, data: mine } }));
+      return { ok: true };
+    }
+    if (res.status === 409 && b.conflict) {
+      const combined = merge3(base?.data, mine, b.data);
+      noteCloud(key, b.savedAt, b.data);   // their copy is now the version I build on
+      if (combined == null) { console.warn(`[cloud] ${key}: someone else saved it too and the two can't be combined — keeping mine`); }
+      else { mine = combined; merged = true; }
+      continue;
+    }
+    return { ok: false, status: res.status, error: b.error || `HTTP ${res.status}` };
+  }
+  return { ok: false, status: 409, error: 'Too many people saving this at once. Try again.' };
 }
 async function cloudSaveOrThrow(key, data) {
   if (key === TICKETS_KEY) {
@@ -7281,16 +7334,8 @@ async function cloudSaveOrThrow(key, data) {
     }
     return true;
   }
-  const res = await storageFetch({
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'save', key, data }),
-  });
-  if (!res.ok) {
-    let msg = `HTTP ${res.status}`;
-    try { const j = await res.json(); msg = j.error || msg; } catch {}
-    throw new Error(`${key}: ${msg}`);
-  }
+  const r = await cloudSaveSafe(key, data); // v23.46: same version check + combining as cloudSave
+  if (!r.ok) throw new Error(`${key}: ${r.error}`);
   return true;
 }
 export async function cloudLoad(key) {
@@ -7301,27 +7346,33 @@ export async function cloudLoad(key) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'load', key }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) { if (!cloudBase.has(key)) cloudLoadFailed.add(key); return null; }
     const j = await res.json();
+    noteCloud(key, j.savedAt, j.data);
     return j.data || null;
-  } catch { return null; }
+  } catch { if (!cloudBase.has(key)) cloudLoadFailed.add(key); return null; }
 }
 // Like cloudLoad but THROWS on HTTP error / network failure, so init code can
 // distinguish "load failed" (fall back to cache, don't clobber cloud) from
 // "genuinely empty" (j.data may be null/[] — cloud is authoritative and empty).
 async function cloudLoadOrThrow(key) {
   if (key === TICKETS_KEY) return await ticketsDbList();
-  const res = await storageFetch({
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'load', key }),
-  });
+  let res;
+  try {
+    res = await storageFetch({
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'load', key }),
+    });
+  } catch (e) { if (!cloudBase.has(key)) cloudLoadFailed.add(key); throw e; }
   if (!res.ok) {
+    if (!cloudBase.has(key)) cloudLoadFailed.add(key);
     let msg = `HTTP ${res.status}`;
     try { const j = await res.json(); msg = j.error || msg; } catch {}
     throw new Error(`${key}: ${msg}`);
   }
   const j = await res.json();
+  noteCloud(key, j.savedAt, j.data);
   return j.data;
 }
 // v23.26: says whether it worked (and, for a report, whether the delete was recorded for every device).
@@ -31757,7 +31808,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.45";
+const APP_VERSION = "v23.46";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -52673,6 +52724,23 @@ function PCGPortal() {
     }).catch(() => { cloudAccessLoaded.current = true; });
   }, []);
   useEffect(() => { if (chatPollActive.current || !cloudAccessLoaded.current) return; cloudSave('pcg_access_overrides_v1', accessOverrides); }, [accessOverrides]);
+  // v23.46: when a save found someone else's newer copy and combined the two (cloudSaveSafe), show the
+  // combined list here too — otherwise this screen would keep its old copy and the next save would
+  // look like it removed the other person's items.
+  useEffect(() => {
+    const SET = {
+      pcg_todos_v1: setTodos, pcg_links_v1: setLinks, pcg_notes_v1: setNotes, pcg_contacts_v1: setContacts, pcg_vendors_v1: setVendors,
+      pcg_districts_v1: setDistricts, pcg_professionals_v1: setProfessionals, pcg_notifications_v1: setNotifications,
+      pcg_global_notify_v1: setGlobalNotifyEmails, pcg_ticket_notify_v1: setTicketNotifyEmails,
+      pcg_chat_messages_v1: setChatMessages, pcg_chat_channels_v1: setChatChannels, pcg_chat_read_v1: setChatReadState,
+      pcg_announcements_v1: setAnnouncements, pcg_announcements_dismissed_v1: setAnnouncementsDismissed, pcg_access_overrides_v1: setAccessOverrides,
+      pcg_cash_deposits_v1: setCashDeposits, pcg_cash_uploads_v1: setCashUploads, pcg_cash_notes_v1: setCashNotes,
+      pcg_sales_v1: setSalesWeeks, pcg_projects_v1: setProjects,
+    };
+    const on = (e) => { const f = SET[e.detail?.key]; if (f && e.detail.data != null) f(e.detail.data); };
+    window.addEventListener('pcg-cloud-merged', on);
+    return () => window.removeEventListener('pcg-cloud-merged', on);
+  }, []);
 
   // Register service worker for PWA push notifications
   useEffect(() => { registerServiceWorker(); }, []);

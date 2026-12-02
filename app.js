@@ -6802,6 +6802,55 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     return true;
   }
 
+  // src/cloud-merge.mjs
+  var same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var isPrim = (v) => v === null || ["string", "number", "boolean"].includes(typeof v);
+  var hasIds = (arr) => Array.isArray(arr) && arr.every((x) => isObj(x) && x.id != null);
+  function merge3(base, mine, theirs) {
+    if (theirs == null) return mine;
+    if (base == null) base = Array.isArray(mine) ? [] : isObj(mine) ? {} : base;
+    if (Array.isArray(mine) && Array.isArray(theirs) && Array.isArray(base)) {
+      if (hasIds(mine) && hasIds(theirs) && hasIds(base)) {
+        const b = new Map(base.map((x) => [String(x.id), x]));
+        const m = new Map(mine.map((x) => [String(x.id), x]));
+        const removed = new Set([...b.keys()].filter((id) => !m.has(id)));
+        const changed = mine.filter((x) => !b.has(String(x.id)) || !same(b.get(String(x.id)), x));
+        const out = theirs.filter((x) => !removed.has(String(x.id)));
+        const at = new Map(out.map((x, i) => [String(x.id), i]));
+        for (const x of changed) {
+          const i = at.get(String(x.id));
+          if (i != null) out[i] = x;
+          else {
+            at.set(String(x.id), out.length);
+            out.push(x);
+          }
+        }
+        return out;
+      }
+      if (mine.every(isPrim) && theirs.every(isPrim) && base.every(isPrim)) {
+        const key = (v) => JSON.stringify(v);
+        const bs = new Set(base.map(key)), ms = new Set(mine.map(key));
+        const removed = new Set([...bs].filter((k) => !ms.has(k)));
+        const out = theirs.filter((v) => !removed.has(key(v)));
+        const have = new Set(out.map(key));
+        for (const v of mine) if (!bs.has(key(v)) && !have.has(key(v))) {
+          out.push(v);
+          have.add(key(v));
+        }
+        return out;
+      }
+      return null;
+    }
+    if (isObj(mine) && isObj(theirs) && isObj(base)) {
+      const out = { ...theirs };
+      for (const k of Object.keys(base)) if (!(k in mine)) delete out[k];
+      for (const k of Object.keys(mine)) if (!(k in base) || !same(base[k], mine[k])) out[k] = mine[k];
+      return out;
+    }
+    return null;
+  }
+
   // src/routes.mjs
   var SLUG = {
     "pay-increase": "pay-rate-change",
@@ -7234,11 +7283,11 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       titleFont: "'Raleway', sans-serif"
     };
   }
-  var isObj = (v) => v && typeof v === "object" && !Array.isArray(v) && typeof v !== "function";
+  var isObj2 = (v) => v && typeof v === "object" && !Array.isArray(v) && typeof v !== "function";
   function mergeDeep(base, over) {
-    if (!isObj(over)) return over === void 0 ? base : over;
-    const out = { ...isObj(base) ? base : {} };
-    for (const [k, v] of Object.entries(over)) out[k] = isObj(v) && isObj(out[k]) ? mergeDeep(out[k], v) : v === void 0 ? out[k] : v;
+    if (!isObj2(over)) return over === void 0 ? base : over;
+    const out = { ...isObj2(base) ? base : {} };
+    for (const [k, v] of Object.entries(over)) out[k] = isObj2(v) && isObj2(out[k]) ? mergeDeep(out[k], v) : v === void 0 ? out[k] : v;
     return out;
   }
   function cleanChartOptions(th, overrides = {}) {
@@ -17568,27 +17617,74 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         return false;
       }
     }
+    const r0 = cloudBase.get(key);
+    if (r0 && r0.json === JSON.stringify(data ?? null)) return true;
     emitSync("saving", key);
     try {
-      const res = await storageFetch({
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "save", key, data })
-      });
-      emitSync(res.ok ? "synced" : "error", key);
-      return res.ok;
+      const r = await cloudSaveSafe(key, data);
+      emitSync(r.ok ? "synced" : "error", key);
+      return r.ok;
     } catch {
       emitSync("error", key);
       return false;
     }
   }
+  var cloudBase = /* @__PURE__ */ new Map();
+  var cloudLoadFailed = /* @__PURE__ */ new Set();
+  var saveChains = /* @__PURE__ */ new Map();
+  var noCas = (k) => k.startsWith("pcg_dr_") || k === "pcg_daily_reports_index_v1" || k === "pcg_daily_reports_v1";
+  function noteCloud(key, savedAt, data) {
+    cloudLoadFailed.delete(key);
+    cloudBase.set(key, { savedAt: savedAt ?? null, data: data ?? null, json: JSON.stringify(data ?? null) });
+  }
+  function cloudSaveSafe(key, data) {
+    const run = () => cloudSaveSafeNow(key, data);
+    const p = (saveChains.get(key) || Promise.resolve()).then(run, run);
+    saveChains.set(key, p.catch(() => {
+    }));
+    return p;
+  }
+  async function cloudSaveSafeNow(key, data) {
+    if (cloudLoadFailed.has(key) && !cloudBase.has(key)) {
+      console.warn(`[cloud] not saving ${key}: it didn't load on this page, so this copy may be out of date`);
+      return { ok: false, status: 409, error: "This list did not load. Refresh the page and try again." };
+    }
+    let mine = data ?? null;
+    let merged = false;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const base = cloudBase.get(key);
+      if (base && base.json === JSON.stringify(mine)) return { ok: true };
+      const body = { action: "save", key, data: mine };
+      if (base && !noCas(key)) body.ifSavedAt = base.savedAt;
+      const res = await storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const b = await res.json().catch(() => ({}));
+      if (res.ok) {
+        noteCloud(key, b.savedAt, mine);
+        if (merged) window.dispatchEvent(new CustomEvent("pcg-cloud-merged", { detail: { key, data: mine } }));
+        return { ok: true };
+      }
+      if (res.status === 409 && b.conflict) {
+        const combined = merge3(base?.data, mine, b.data);
+        noteCloud(key, b.savedAt, b.data);
+        if (combined == null) {
+          console.warn(`[cloud] ${key}: someone else saved it too and the two can't be combined \u2014 keeping mine`);
+        } else {
+          mine = combined;
+          merged = true;
+        }
+        continue;
+      }
+      return { ok: false, status: res.status, error: b.error || `HTTP ${res.status}` };
+    }
+    return { ok: false, status: 409, error: "Too many people saving this at once. Try again." };
+  }
   async function cloudSaveOrThrow(key, data) {
     if (key === TICKETS_KEY) {
-      const res2 = await ticketsDbSync(data);
-      if (!res2.ok) {
-        let msg = `HTTP ${res2.status}`;
+      const res = await ticketsDbSync(data);
+      if (!res.ok) {
+        let msg = `HTTP ${res.status}`;
         try {
-          const j = await res2.json();
+          const j = await res.json();
           msg = j.error || msg;
         } catch {
         }
@@ -17596,20 +17692,8 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       }
       return true;
     }
-    const res = await storageFetch({
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "save", key, data })
-    });
-    if (!res.ok) {
-      let msg = `HTTP ${res.status}`;
-      try {
-        const j = await res.json();
-        msg = j.error || msg;
-      } catch {
-      }
-      throw new Error(`${key}: ${msg}`);
-    }
+    const r = await cloudSaveSafe(key, data);
+    if (!r.ok) throw new Error(`${key}: ${r.error}`);
     return true;
   }
   async function cloudLoad(key) {
@@ -17626,21 +17710,33 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "load", key })
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        if (!cloudBase.has(key)) cloudLoadFailed.add(key);
+        return null;
+      }
       const j = await res.json();
+      noteCloud(key, j.savedAt, j.data);
       return j.data || null;
     } catch {
+      if (!cloudBase.has(key)) cloudLoadFailed.add(key);
       return null;
     }
   }
   async function cloudLoadOrThrow(key) {
     if (key === TICKETS_KEY) return await ticketsDbList();
-    const res = await storageFetch({
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "load", key })
-    });
+    let res;
+    try {
+      res = await storageFetch({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "load", key })
+      });
+    } catch (e) {
+      if (!cloudBase.has(key)) cloudLoadFailed.add(key);
+      throw e;
+    }
     if (!res.ok) {
+      if (!cloudBase.has(key)) cloudLoadFailed.add(key);
       let msg = `HTTP ${res.status}`;
       try {
         const j2 = await res.json();
@@ -17650,6 +17746,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       throw new Error(`${key}: ${msg}`);
     }
     const j = await res.json();
+    noteCloud(key, j.savedAt, j.data);
     return j.data;
   }
   async function cloudDelete(key, { tombstone = false } = {}) {
@@ -35418,7 +35515,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.45";
+  var APP_VERSION = "v23.46";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
@@ -37429,13 +37526,13 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   }
   var DOW_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   function computeBaseline(daily, dayOfWeek, metric) {
-    const same = daily.filter((e) => {
+    const same2 = daily.filter((e) => {
       if (!e.date) return false;
       const d = /* @__PURE__ */ new Date(e.date + "T12:00:00");
       return d.getDay() === dayOfWeek && typeof e[metric] === "number" && e[metric] > 0;
     }).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
-    if (same.length < 3) return null;
-    const values = same.map((e) => e[metric]);
+    if (same2.length < 3) return null;
+    const values = same2.map((e) => e[metric]);
     const mean = values.reduce((a, b) => a + b, 0) / values.length;
     const variance = values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / values.length;
     const stdDev = Math.sqrt(variance);
@@ -39812,11 +39909,11 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
           }
         }
         if (ids.size === 0) return { noSchedule: true };
-        const same = (hist?.daily || []).filter((d) => d.date && d.sales > 0 && d.hoursWorked > 0 && (/* @__PURE__ */ new Date(d.date + "T12:00:00")).getDay() === dow).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
-        if (same.length < 2) return { scheduledCount: ids.size, scheduledHours: Math.round(hrs * 10) / 10, insufficient: true };
-        const avgSales = same.reduce((a, b) => a + b.sales, 0) / same.length;
-        const avgLabor = same.reduce((a, b) => a + b.laborDollars, 0) / same.length;
-        const avgHrs = same.reduce((a, b) => a + b.hoursWorked, 0) / same.length;
+        const same2 = (hist?.daily || []).filter((d) => d.date && d.sales > 0 && d.hoursWorked > 0 && (/* @__PURE__ */ new Date(d.date + "T12:00:00")).getDay() === dow).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+        if (same2.length < 2) return { scheduledCount: ids.size, scheduledHours: Math.round(hrs * 10) / 10, insufficient: true };
+        const avgSales = same2.reduce((a, b) => a + b.sales, 0) / same2.length;
+        const avgLabor = same2.reduce((a, b) => a + b.laborDollars, 0) / same2.length;
+        const avgHrs = same2.reduce((a, b) => a + b.hoursWorked, 0) / same2.length;
         const rate = avgHrs > 0 ? avgLabor / avgHrs : null;
         const projCost = rate ? hrs * rate : null;
         const projPct = projCost && avgSales > 0 ? projCost / avgSales * 100 : null;
@@ -48600,8 +48697,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
                 merged.push(cloud || local);
               }
             });
-            const same = merged.length === localProjects.length && merged.every((p) => localMap.get(p.id) === p);
-            return same ? localProjects : merged;
+            const same2 = merged.length === localProjects.length && merged.every((p) => localMap.get(p.id) === p);
+            return same2 ? localProjects : merged;
           });
         }
       }).catch(() => {
@@ -49131,6 +49228,37 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       if (chatPollActive.current || !cloudAccessLoaded.current) return;
       cloudSave("pcg_access_overrides_v1", accessOverrides);
     }, [accessOverrides]);
+    useEffect18(() => {
+      const SET = {
+        pcg_todos_v1: setTodos,
+        pcg_links_v1: setLinks,
+        pcg_notes_v1: setNotes,
+        pcg_contacts_v1: setContacts,
+        pcg_vendors_v1: setVendors,
+        pcg_districts_v1: setDistricts,
+        pcg_professionals_v1: setProfessionals,
+        pcg_notifications_v1: setNotifications,
+        pcg_global_notify_v1: setGlobalNotifyEmails,
+        pcg_ticket_notify_v1: setTicketNotifyEmails,
+        pcg_chat_messages_v1: setChatMessages,
+        pcg_chat_channels_v1: setChatChannels,
+        pcg_chat_read_v1: setChatReadState,
+        pcg_announcements_v1: setAnnouncements,
+        pcg_announcements_dismissed_v1: setAnnouncementsDismissed,
+        pcg_access_overrides_v1: setAccessOverrides,
+        pcg_cash_deposits_v1: setCashDeposits,
+        pcg_cash_uploads_v1: setCashUploads,
+        pcg_cash_notes_v1: setCashNotes,
+        pcg_sales_v1: setSalesWeeks,
+        pcg_projects_v1: setProjects
+      };
+      const on = (e) => {
+        const f = SET[e.detail?.key];
+        if (f && e.detail.data != null) f(e.detail.data);
+      };
+      window.addEventListener("pcg-cloud-merged", on);
+      return () => window.removeEventListener("pcg-cloud-merged", on);
+    }, []);
     useEffect18(() => {
       registerServiceWorker();
     }, []);

@@ -108,8 +108,24 @@ export default async (request) => {
           toStore = mergeReportList(existing?.data, data, { deleted, preferContent: safeKey === REPORT_LEGACY_KEY });
         } catch (e) { console.warn('[storage] report-list merge skipped:', e.message); }
       }
-      await store.setJSON(safeKey, { savedAt: new Date().toISOString(), data: toStore });
-      return new Response(JSON.stringify({ ok: true, key: safeKey }), { status: 200, headers });
+      const savedAt = new Date().toISOString();
+      // v23.46 (user, 2026-12-02): "only if nobody saved it since I loaded it". The app sends the
+      // savedAt of the copy it started from (ifSavedAt; null = "it didn't exist"). If someone else saved
+      // in between → 409 with their copy, and the app combines both people's changes (src/cloud-merge.mjs)
+      // and tries again — instead of one person's whole list silently replacing the other's. Atomic:
+      // the write only happens if the blob is still the version that was checked (onlyIfMatch / onlyIfNew).
+      // Reports keep their own server-side merge above; apps that don't send ifSavedAt work as before.
+      const reportKey = safeKey.startsWith('pcg_dr_') || safeKey === REPORT_INDEX_KEY || safeKey === REPORT_LEGACY_KEY;
+      if (!reportKey && Object.prototype.hasOwnProperty.call(payload, 'ifSavedAt')) {
+        const conflict = (cur) => new Response(JSON.stringify({ conflict: true, savedAt: cur?.data?.savedAt ?? null, data: cur?.data?.data ?? null }), { status: 409, headers });
+        const cur = await store.getWithMetadata(safeKey, { type: 'json' });
+        if ((cur?.data?.savedAt ?? null) !== (payload.ifSavedAt ?? null)) return conflict(cur);
+        const w = await store.setJSON(safeKey, { savedAt, data: toStore }, cur ? { onlyIfMatch: cur.etag } : { onlyIfNew: true });
+        if (w && w.modified === false) return conflict(await store.getWithMetadata(safeKey, { type: 'json' }));
+        return new Response(JSON.stringify({ ok: true, key: safeKey, savedAt }), { status: 200, headers });
+      }
+      await store.setJSON(safeKey, { savedAt, data: toStore });
+      return new Response(JSON.stringify({ ok: true, key: safeKey, savedAt }), { status: 200, headers });
     }
 
     if (action === 'load') {
