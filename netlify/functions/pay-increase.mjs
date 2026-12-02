@@ -26,7 +26,7 @@ import { cleanRates, currentRate, compareToForm, buildNewRate, canMoveEffective,
 import { callPaycor } from './paycor.mjs';
 import { auditForm } from './_shared/audit.mjs';
 // v23.26 (review): the shared helpers instead of copies (escaping, dates, the bell).
-import { esc, usDay, etNow, bell as sharedBell } from './_shared/form-approval.mjs';
+import { esc, usDay, etNow, bell as sharedBell, mayDecide, minusSubmitter } from './_shared/form-approval.mjs';
 import { createHash } from 'node:crypto';
 import { sql } from './_shared/db.mjs';
 import { requireActiveUser, claimDistricts } from './auth-lib/require-user.js';
@@ -144,7 +144,7 @@ async function tellMaker(db, row, kind, extra) {
 // Email + text + push + bell to the approvers about one pending form (a stored row). Used when a
 // form is sent and, every 3 hours while it is still pending, by pay-increase-reminder-cron.mjs.
 export async function notifyApprovers(db, row, { reminder = false } = {}) {
-  const appr = await approvers(db);
+  const appr = await minusSubmitter(db, await approvers(db), row.submitted_by); // v23.45: never the person who sent it
   const store = storeOf(row.pc);
   const v = rowValues(row);
   const link = `${PORTAL}/?payIncrease=${row.id}`;
@@ -453,8 +453,11 @@ export default async (request) => {
           effectiveDate: r.effective_date || null, paycheckDate: r.paycheck_date || null, officeBy: r.office_by_name || null, officeAt: r.office_at || null,
           paycorRateStatus: r.paycor_rate_status || null, paycorRateError: r.paycor_rate_error || null, paycorRateAt: r.paycor_rate_at || null, effectiveChanges: r.effective_changes || [],
           paycorQueuedBy: r.paycor_queued_by_name || null, paycorQueuedAt: r.paycor_queued_at || null });
-        out.pending = (await db`SELECT id, pc, employee_name, position, current_rate, new_rate, pay_basis, reason, form_date, submitted_by_name, created_at, decided_by_name, decided_at, drive_link, (pdf IS NOT NULL) AS has_pdf
-          FROM pay_increase_forms WHERE status = 'pending' ORDER BY created_at`).map(item);
+        out.pending = (await db`SELECT id, pc, employee_name, position, current_rate, new_rate, pay_basis, reason, form_date, submitted_by_name, submitted_by, created_at, decided_by_name, decided_at, drive_link, (pdf IS NOT NULL) AS has_pdf
+          FROM pay_increase_forms WHERE status = 'pending' ORDER BY created_at`).map(r => ({ ...item(r), submittedById: r.submitted_by }));
+        // v23.45: may THIS person decide each one (never their own; another exec covers a lone approver)
+        for (const x of out.pending) { x.mine = String(x.submittedById) === String(authed.sub); x.canDecide = await mayDecide(db, appr, x.submittedById, authed.sub); }
+        if (out.pending.some(x => x.canDecide)) out.canApprove = true;
         out.office = (await db`SELECT id, pc, employee_name, position, current_rate, new_rate, pay_basis, reason, form_date, submitted_by_name, created_at, decided_by_name, decided_at, drive_link, (pdf IS NOT NULL) AS has_pdf
           FROM pay_increase_forms WHERE status = 'office' ORDER BY decided_at`).map(item);
         // Complete = approved, plus forms sent before the approval step existed (status NULL).
@@ -475,9 +478,10 @@ export default async (request) => {
 
     // ── approver decisions ──
     if (body.action === 'approve' || body.action === 'reject') {
-      if (!canApprove) return json(403, { error: 'Only the pay rate change approver can do this.' });
       const r = (await db`SELECT * FROM pay_increase_forms WHERE id = ${Number(body.id)}`)[0];
       if (!r) return json(404, { error: 'Not found' });
+      // v23.45: nobody approves their own pay rate change; if the only approver sent it, another executive does
+      if (!(await mayDecide(db, appr, r.submitted_by, authed.sub))) return json(403, { error: String(r.submitted_by) === String(authed.sub) ? 'You sent this one, so someone else has to approve it.' : 'Only the pay rate change approver can do this.' });
       if (body.action === 'reject') {
         const note = String(body.note || '').trim().slice(0, 400);
         if (note.length < 3) return json(400, { error: 'Say why it is being sent back.' });

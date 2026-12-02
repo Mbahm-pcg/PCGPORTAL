@@ -78,7 +78,7 @@ function MhReview({ th, isMobile, form, canApprove, onClose }) {
       )}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.9rem' }}>
         <button type="button" className="fin-btn" style={S.ghost} onClick={() => onClose(null)} disabled={busy}>Back</button>
-        {!canApprove && <span style={{ color: th.muted, fontSize: '0.85rem', alignSelf: 'center' }}>Only the missing hours approver can approve this.</span>}
+        {!canApprove && <span style={{ color: th.muted, fontSize: '0.85rem', alignSelf: 'center' }}>{form.mine ? 'You sent this one, so someone else has to approve it.' : 'Only the missing hours approver can approve this.'}</span>}
         {canApprove && (backing
           ? <button type="button" className="fin-btn" style={{ ...S.primary, background: '#b91c1c', opacity: note.trim().length >= 3 && !busy ? 1 : 0.5 }} disabled={note.trim().length < 3 || busy} onClick={() => decide('reject')}>{busy ? 'Sending…' : 'Send back'}</button>
           : <button type="button" className="fin-btn" style={S.ghost} onClick={() => setBacking(true)} disabled={busy}>Send back…</button>)}
@@ -216,7 +216,7 @@ export function MissingHours({ th, isMobile, onBack, userType, username }) {
         <p style={S.lede}>Hours an employee worked but didn't get on their timecard. Fill in the days, sign and send; once it's approved the hours are added to their Paycor payroll grid and you're told.</p>
         {error && <FinBanner th={th} tone="error">{error}</FinBanner>}
         {msg && <FinBanner th={th} tone={msg.tone}>{msg.text}</FinBanner>}
-        {reviewing ? <MhReview th={th} isMobile={isMobile} form={reviewing} canApprove={canApprove} onClose={(m) => { setReviewing(null); loadMain(); if (m) setMsg({ tone: 'success', text: m }); }} /> : (<>
+        {reviewing ? <MhReview th={th} isMobile={isMobile} form={reviewing} canApprove={reviewing.canDecide ?? canApprove} onClose={(m) => { setReviewing(null); loadMain(); if (m) setMsg({ tone: 'success', text: m }); }} /> : (<>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
             <div role="tablist" aria-label="Missing hours" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
               {tabs.map(([k, label]) => (
@@ -227,9 +227,9 @@ export function MissingHours({ th, isMobile, onBack, userType, username }) {
             <button type="button" className="fin-btn" style={S.primary} onClick={() => { reset(); setMsg(null); setView('form'); }}>Fill in missing hours</button>
           </div>
           {listTab === 'pending' && (lists.pending.length ? <div style={{ display: 'grid', gap: '0.5rem' }}>{lists.pending.map(f => (
-            <button key={f.id} type="button" className="fin-btn" onClick={() => setReviewing(f)} style={{ ...rowStyle, border: `1px solid ${canApprove ? O : th.cardBorder}`, cursor: 'pointer' }}>
+            <button key={f.id} type="button" className="fin-btn" onClick={() => setReviewing(f)} style={{ ...rowStyle, border: `1px solid ${(f.canDecide ?? canApprove) ? O : th.cardBorder}`, cursor: 'pointer' }}>
               <span style={{ minWidth: 0 }}>{who(f)}{sub(f, '')}</span>
-              <span style={{ color: canApprove ? O : th.muted, fontWeight: 700, fontSize: '0.85rem', alignSelf: 'center' }}>{canApprove ? 'Review' : 'View'}</span>
+              <span style={{ color: (f.canDecide ?? canApprove) ? O : th.muted, fontWeight: 700, fontSize: '0.85rem', alignSelf: 'center' }}>{(f.canDecide ?? canApprove) ? 'Review' : 'View'}</span>
             </button>))}</div> : <p style={{ color: th.muted, fontSize: '0.9rem' }}>Nothing waiting for approval.</p>)}
           {listTab === 'sentback' && (lists.sentBack.length ? <div style={{ display: 'grid', gap: '0.5rem' }}>{lists.sentBack.map(f => (
             <div key={f.id} style={{ ...rowStyle, borderLeft: '4px solid #d97706' }}>

@@ -117,7 +117,7 @@ function VnReview({ th, isMobile, form, onClose, canApprove, onEdit }) {
       )}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.9rem' }}>
         <button type="button" className="fin-btn" style={S.ghost} onClick={() => onClose(null)} disabled={busy}>Back</button>
-        {!canApprove && <span style={{ color: th.muted, fontSize: '0.85rem', alignSelf: 'center' }}>Only the violation notice approver can approve this.</span>}
+        {!canApprove && <span style={{ color: th.muted, fontSize: '0.85rem', alignSelf: 'center' }}>{form.mine ? 'You sent this one, so someone else has to approve it.' : 'Only the violation notice approver can approve this.'}</span>}
         {canApprove && (backing
           ? <button type="button" className="fin-btn" style={{ ...S.primary, background: '#b91c1c', opacity: note.trim().length >= 3 && !busy ? 1 : 0.5 }} disabled={note.trim().length < 3 || busy} onClick={() => decide('reject')}>{busy ? 'Sending…' : 'Send back'}</button>
           : <button type="button" className="fin-btn" style={S.ghost} onClick={() => setBacking(true)} disabled={busy}>Send back…</button>)}
@@ -513,7 +513,7 @@ export function ViolationNotice({ th, isMobile, onBack }) {
         <p style={S.lede}>Violation notices from supervisors, signed by them. Approve them as they are, edit them before approving, or send them back. Once approved, the employee signs (in person or by emailed link) and it's filed in Google Drive.</p>
         {decided && <FinBanner th={th} tone="success">{decided}</FinBanner>}
         {error && <FinBanner th={th} tone="error">{error}</FinBanner>}
-        {reviewing ? <VnReview th={th} isMobile={isMobile} form={reviewing} canApprove={canApprove} onEdit={editNotice} onClose={(msg) => { setReviewing(null); loadMain(); if (msg) setDecided(msg); }} /> : (<>
+        {reviewing ? <VnReview th={th} isMobile={isMobile} form={reviewing} canApprove={reviewing.canDecide ?? canApprove} onEdit={editNotice} onClose={(msg) => { setReviewing(null); loadMain(); if (msg) setDecided(msg); }} /> : (<>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
             <div role="tablist" aria-label="Violation notices" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
               {tabs.map(([k, label]) => (
@@ -530,9 +530,9 @@ export function ViolationNotice({ th, isMobile, onBack }) {
           {listTab === 'pending' && (lists.pending.length ? (
             <div style={{ display: 'grid', gap: '0.5rem' }}>
               {lists.pending.map(f => (
-                <button key={f.id} type="button" className="fin-btn" onClick={() => setReviewing(f)} style={{ ...rowStyle, border: `1px solid ${canApprove ? O : th.cardBorder}`, cursor: 'pointer' }}>
+                <button key={f.id} type="button" className="fin-btn" onClick={() => setReviewing(f)} style={{ ...rowStyle, border: `1px solid ${(f.canDecide ?? canApprove) ? O : th.cardBorder}`, cursor: 'pointer' }}>
                   <span style={{ minWidth: 0 }}>{who(f)}<span style={{ display: 'block', color: th.muted, fontSize: '0.8rem', marginTop: 2 }}>From {f.submittedBy}, {day(f.createdAt)}{f.flow === 'v2' ? '' : ' (signed under the old process)'}</span></span>
-                  <span style={{ color: canApprove ? O : th.muted, fontWeight: 700, fontSize: '0.85rem', alignSelf: 'center' }}>{canApprove ? 'Review' : 'View'}</span>
+                  <span style={{ color: (f.canDecide ?? canApprove) ? O : th.muted, fontWeight: 700, fontSize: '0.85rem', alignSelf: 'center' }}>{(f.canDecide ?? canApprove) ? 'Review' : 'View'}</span>
                 </button>
               ))}
             </div>

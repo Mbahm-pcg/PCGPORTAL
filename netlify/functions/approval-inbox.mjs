@@ -5,8 +5,8 @@
 //   payoffice   Pay Rate Change office step — "Pay Rate Change office step" list (else the Pay Rate Change (office) list)
 //   transfer    Transfer Notice approval    — its list, never your own (mayDecide)
 //   timeoff     Time Off Request approval   — its list, never your own (mayDecide)
-//   violation   Violation Notice approval   — Violation Notice approval list (Sam) (else every executive)
-//   missing     Missing Hours approval      — Missing Hours approval list (Ella) (else every executive)
+//   violation   Violation Notice approval   — Violation Notice approval list (Sam) (else every executive), never your own (v23.45)
+//   missing     Missing Hours approval      — Missing Hours approval list (Ella) (else every executive), never your own (v23.45)
 //   crewmgr     Crew Time Off, manager step — Store Managers (their store), DMs / Directors (their districts)
 //   crewoffice  Crew Time Off, office step  — "Crew time off (office)" list (else the Pay Rate Change office step people)
 import { getStore } from '@netlify/blobs';
@@ -48,9 +48,10 @@ export async function collectApprovalItems(db, authed) {
   const items = [];
 
   await source('pay', async () => {
-    if (!(await listOrExecs(db, 'pcg_pay_increase_approvers_v1')).includes(me)) return;
-    for (const r of await db`SELECT id, employee_name, pc, current_rate, new_rate, pay_basis, submitted_by_name, created_at FROM pay_increase_forms WHERE status = 'pending' ORDER BY created_at`.catch(() => []))
-      items.push({ kind: 'pay', id: r.id, title: r.employee_name, sub: `Pay Rate Change · ${storeName(r.pc)} · ${money(r.current_rate, r.pay_basis)} to ${money(r.new_rate, r.pay_basis)} · from ${r.submitted_by_name || 'a manager'}`, at: r.created_at });
+    // v23.45: never your own; if the only approver sent it, the other executives see it
+    const appr = { ids: await listOrExecs(db, 'pcg_pay_increase_approvers_v1') };
+    for (const r of await db`SELECT id, employee_name, pc, current_rate, new_rate, pay_basis, submitted_by, submitted_by_name, created_at FROM pay_increase_forms WHERE status = 'pending' ORDER BY created_at`.catch(() => []))
+      if (await mayDecide(db, appr, r.submitted_by, me)) items.push({ kind: 'pay', id: r.id, title: r.employee_name, sub: `Pay Rate Change · ${storeName(r.pc)} · ${money(r.current_rate, r.pay_basis)} to ${money(r.new_rate, r.pay_basis)} · from ${r.submitted_by_name || 'a manager'}`, at: r.created_at });
   });
   await source('payoffice', async () => {
     if (!(await listOrFallbackList('pcg_pay_increase_office_step_v1', 'pcg_pay_increase_notify_v1')).includes(me)) return;
@@ -72,14 +73,14 @@ export async function collectApprovalItems(db, authed) {
       items.push({ kind: 'timeoff', id: r.id, title: r.employee_name, sub: `Time off · ${usDay(r.start_date)} to ${usDay(r.return_date)} · ${Number(r.total_hours)} h · ${r.leave_type || ''}`, at: r.created_at });
   });
   await source('violation', async () => {
-    if (!(await listOrExecs(db, 'pcg_violation_approvers_v1')).includes(me)) return;
-    for (const r of await db`SELECT id, employee_name, pc, action, submitted_by_name, COALESCE(pending_at, created_at) AS at FROM violation_notices WHERE status = 'pending' ORDER BY COALESCE(pending_at, created_at)`.catch(() => []))
-      items.push({ kind: 'violation', id: r.id, title: r.employee_name, sub: `Violation Notice · ${storeName(r.pc)}${r.action ? ` · ${String(r.action).replace(/_/g, ' ')}` : ''} · from ${r.submitted_by_name || 'a supervisor'}`, at: r.at });
+    const appr = { ids: await listOrExecs(db, 'pcg_violation_approvers_v1') };
+    for (const r of await db`SELECT id, employee_name, pc, action, submitted_by, submitted_by_name, COALESCE(pending_at, created_at) AS at FROM violation_notices WHERE status = 'pending' ORDER BY COALESCE(pending_at, created_at)`.catch(() => []))
+      if (await mayDecide(db, appr, r.submitted_by, me)) items.push({ kind: 'violation', id: r.id, title: r.employee_name, sub: `Violation Notice · ${storeName(r.pc)}${r.action ? ` · ${String(r.action).replace(/_/g, ' ')}` : ''} · from ${r.submitted_by_name || 'a supervisor'}`, at: r.at });
   });
   await source('missing', async () => {
-    if (!(await listOrExecs(db, 'pcg_missing_hours_approvers_v1')).includes(me)) return;
-    for (const r of await db`SELECT id, employee_name, pc, total_hours, period_start, submitted_by_name, created_at FROM missing_hours_forms WHERE status = 'pending' ORDER BY created_at`.catch(() => []))
-      items.push({ kind: 'missing', id: r.id, title: r.employee_name, sub: `Missing Hours · ${storeName(r.pc)} · ${Number(r.total_hours)} h${r.period_start ? ` · pay period from ${usDay(r.period_start)}` : ''} · from ${r.submitted_by_name || 'a manager'}`, at: r.created_at });
+    const appr = { ids: await listOrExecs(db, 'pcg_missing_hours_approvers_v1') };
+    for (const r of await db`SELECT id, employee_name, pc, total_hours, period_start, submitted_by, submitted_by_name, created_at FROM missing_hours_forms WHERE status = 'pending' AND deleted_at IS NULL ORDER BY created_at`.catch(() => []))
+      if (await mayDecide(db, appr, r.submitted_by, me)) items.push({ kind: 'missing', id: r.id, title: r.employee_name, sub: `Missing Hours · ${storeName(r.pc)} · ${Number(r.total_hours)} h${r.period_start ? ` · pay period from ${usDay(r.period_start)}` : ''} · from ${r.submitted_by_name || 'a manager'}`, at: r.created_at });
   });
   await source('crewmgr', async () => {
     if (!['manager', 'dm', 'director'].includes(real)) return; // exec / IT / office see the whole list in the tool, not a popup for every store

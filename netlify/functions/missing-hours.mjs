@@ -15,6 +15,7 @@
 //   POST { action:'approve' | 'reject', id, note? } approver
 //   POST { action:'retry', id }                      approver / exec / IT: resend a failed Paycor stage
 //   POST { action:'delete', id }                     maker / exec / IT: drop a sent-back form
+import { mayDecide, minusSubmitter } from './_shared/form-approval.mjs';
 import { getStore } from '@netlify/blobs';
 import { createHash } from 'node:crypto';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
@@ -92,7 +93,7 @@ async function tellMaker(db, row, title, line) {
 }
 
 export async function notifyMissingHoursApprovers(db, row, { reminder = false } = {}) {
-  const appr = await approvers(db);
+  const appr = await minusSubmitter(db, await approvers(db), row.submitted_by); // v23.45: never the person who sent it
   const store = storeOf(row.pc);
   const v = row.form_values || {};
   const link = `${PORTAL}/?missingHours=${row.id}`;
@@ -225,10 +226,13 @@ export default async (request) => {
       const items = rows.map(r => {
         const own = Number(r.submitted_by) === mine;
         const canFix = own || realType === 'executive' || realType === 'it';
-        return { ...rowItem(r), mine: own, canFix, employeeId: canFix ? r.employee_id : undefined, formValues: canFix && r.status === 'rejected' ? (r.form_values || null) : undefined };
+        return { ...rowItem(r), mine: own, submittedById: r.submitted_by, canFix, employeeId: canFix ? r.employee_id : undefined, formValues: canFix && r.status === 'rejected' ? (r.form_values || null) : undefined };
       });
       const out = { myName, canApprove, seeAll, stores: STORES.filter(s => inScope(s.pc)).map(s => ({ pc: String(s.pc), name: s.name })), employees: [],
         pending: items.filter(i => i.status === 'pending').reverse(), sentBack: items.filter(i => i.status === 'rejected'), complete: items.filter(i => i.status === 'approved') };
+      // v23.45: may THIS person decide each one (never their own; another exec covers a lone approver)
+      for (const x of out.pending) x.canDecide = await mayDecide(db, appr, x.submittedById, authed.sub);
+      if (out.pending.some(x => x.canDecide)) out.canApprove = true;
       const roster = await hoursRoster().catch(e => { console.error('[missing-hours] roster', e.message); out.rosterError = 'Paycor is not responding, so employee search is unavailable. Try again in a minute.'; return { stores: {} }; });
       for (const s of out.stores) for (const e of roster.stores[s.pc] || []) out.employees.push({ ...e, pc: s.pc });
       out.employees.sort((a, b) => a.name.localeCompare(b.name));
@@ -256,7 +260,10 @@ export default async (request) => {
     }
 
     if (body.action === 'approve' || body.action === 'reject') {
-      if (!canApprove) return json(403, { error: 'Only the missing hours approver can do this.' });
+      const r0 = (await db`SELECT id, submitted_by FROM missing_hours_forms WHERE id = ${Number(body.id)} AND deleted_at IS NULL`)[0];
+      if (!r0) return json(404, { error: 'Not found' });
+      // v23.45: nobody approves their own hours; if the only approver sent it, another executive does
+      if (!(await mayDecide(db, appr, r0.submitted_by, authed.sub))) return json(403, { error: String(r0.submitted_by) === String(authed.sub) ? 'You sent this one, so someone else has to approve it.' : 'Only the missing hours approver can do this.' });
       if (body.action === 'reject') {
         const note = String(body.note || '').trim().slice(0, 400);
         if (note.length < 3) return json(400, { error: 'Say why it is being sent back.' });

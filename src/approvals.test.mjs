@@ -75,3 +75,21 @@ test('links made on a preview stay on that preview; nothing else is trusted', ()
   assert.equal(crew.baseFor({ url: 'https://x--pcg-ops.netlify.app.evil.com/x' }), fa.PORTAL);
   assert.equal(crew.baseFor({ url: 'not a url' }), fa.PORTAL);
 });
+
+// v23.45: Pay Rate Change / Violation Notice / Missing Hours use the same rule with their own lists.
+test('minusSubmitter: the sender is never their own approver; a lone approver who sent it → the other executives', async () => {
+  // a tiny fake db: answers the "who sent it" lookup and the "other executives" query
+  const db = (strings) => {
+    const q = strings.join('?');
+    if (/SELECT email, phone FROM users WHERE id/.test(q)) return Promise.resolve([{ email: 'sam@x.com', phone: '2155550002' }]);
+    if (/user_type = 'executive' AND id <>/.test(q)) return Promise.resolve([{ id: 1, email: 'mike@x.com', phone: '2155550001' }, { id: 4, email: 'krunal@x.com', phone: null }]);
+    return Promise.resolve([]);
+  };
+  const sam = { ids: ['2'], emails: ['sam@x.com'], phones: ['2155550002'] };
+  const other = await fa.minusSubmitter(db, sam, '2');
+  assert.deepEqual(other.ids, ['1', '4']);
+  assert.ok(!other.emails.includes('sam@x.com'));
+  const two = { ids: ['2', '5'], emails: ['sam@x.com', 'ella@x.com'], phones: [] };
+  assert.deepEqual((await fa.minusSubmitter(db, two, '2')).ids, ['5']);       // the other approver
+  assert.deepEqual((await fa.minusSubmitter(db, two, '9')).ids, ['2', '5']);  // a manager sent it → unchanged
+});

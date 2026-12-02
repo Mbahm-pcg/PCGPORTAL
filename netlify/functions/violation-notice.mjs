@@ -16,6 +16,7 @@
 // Everyone can open it (user, 2026-11-10); who they can pick is scoped here, server-side:
 //   DM / Director → their districts;  manager / store_tablet → their store;  exec / IT / office → all.
 // Texts never carry a link (Textbelt refuses links on this account) — the email does.
+import { mayDecide, minusSubmitter } from './_shared/form-approval.mjs';
 import { getStore } from '@netlify/blobs';
 import { createHash } from 'node:crypto';
 import { sql } from './_shared/db.mjs';
@@ -102,7 +103,7 @@ export async function tellMaker(db, row, title, line) {
 // Email + text + push + bell to the approvers about one notice now waiting (a stored row). Used when
 // it becomes pending and, every 3 hours while it still is, by pay-increase-reminder-cron.mjs.
 export async function notifyViolationApprovers(db, row, { reminder = false } = {}) {
-  const appr = await approvers(db);
+  const appr = await minusSubmitter(db, await approvers(db), row.submitted_by); // v23.45: never the person who sent it
   const store = storeOf(row.pc);
   const link = `${PORTAL}/?violation=${row.id}`;
   const waited = reminder ? Math.max(1, Math.round((Date.now() - Date.parse(row.pending_at || row.created_at)) / 3600e3)) : 0;
@@ -274,7 +275,10 @@ export default async (request) => {
       // v22.91: `kind` added to these reads — without it a warning letter never got its tag here.
       if (listView) {
         // v22.98: the approver gets the saved answers too, to edit a new-flow notice before approving.
-        out.pending = (await db`SELECT id, pc, employee_id, employee_name, job_title, notice, types, action, violation_date, form_date, submitted_by_name, submitted_by, created_at, status, decided_by_name, decided_at, decision_note, drive_link, kind, flow, employee_signed, employee_refused, witness_name, edited_by_name, (pdf IS NOT NULL) AS has_pdf, form_values FROM violation_notices WHERE status = 'pending' ORDER BY pending_at NULLS FIRST, created_at`).map(r => ({ ...rowItem(r), employeeId: r.employee_id, formValues: r.flow === 'v2' ? (r.form_values || null) : undefined }));
+        out.pending = (await db`SELECT id, pc, employee_id, employee_name, job_title, notice, types, action, violation_date, form_date, submitted_by_name, submitted_by, created_at, status, decided_by_name, decided_at, decision_note, drive_link, kind, flow, employee_signed, employee_refused, witness_name, edited_by_name, (pdf IS NOT NULL) AS has_pdf, form_values FROM violation_notices WHERE status = 'pending' ORDER BY pending_at NULLS FIRST, created_at`).map(r => ({ ...rowItem(r), employeeId: r.employee_id, formValues: r.flow === 'v2' ? (r.form_values || null) : undefined, submittedById: r.submitted_by }));
+        // v23.45: may THIS person decide each one (never their own; another exec covers a lone approver)
+        for (const x of out.pending) { x.mine = String(x.submittedById) === String(authed.sub); x.canDecide = await mayDecide(db, appr, x.submittedById, authed.sub); }
+        if (out.pending.some(x => x.canDecide)) out.canApprove = true;
         out.waiting = (await db`SELECT id, pc, employee_id, employee_name, job_title, notice, types, action, violation_date, form_date, submitted_by_name, submitted_by, created_at, status, decided_by_name, decided_at, decision_note, drive_link, kind, flow, employee_signed, employee_refused, witness_name, edited_by_name, (pdf IS NOT NULL) AS has_pdf FROM violation_notices WHERE status IN ('awaiting_signatures', 'awaiting_employee') ORDER BY COALESCE(decided_at, created_at) DESC LIMIT 100`).map(rowItem);
         out.complete = (await db`SELECT id, pc, employee_name, job_title, notice, types, action, violation_date, form_date, submitted_by_name, created_at, status, decided_by_name, decided_at, decision_note, drive_link, kind, (pdf IS NOT NULL) AS has_pdf FROM violation_notices WHERE status = 'approved' OR status IS NULL ORDER BY COALESCE(decided_at, created_at) DESC LIMIT 300`).map(rowItem);
       }
@@ -419,9 +423,10 @@ export default async (request) => {
 
     // ── approver decisions ──
     if (body.action === 'approve' || body.action === 'reject') {
-      if (!canApprove) return json(403, { error: 'Only the violation notice approver can do this.' });
       const r = (await db`SELECT * FROM violation_notices WHERE id = ${Number(body.id)}`)[0];
       if (!r) return json(404, { error: 'Not found' });
+      // v23.45: nobody approves their own notice; if the only approver sent it, another executive does
+      if (!(await mayDecide(db, appr, r.submitted_by, authed.sub))) return json(403, { error: String(r.submitted_by) === String(authed.sub) ? 'You sent this one, so someone else has to approve it.' : 'Only the violation notice approver can do this.' });
       if (body.action === 'reject') {
         const note = String(body.note || '').trim().slice(0, 400);
         if (note.length < 3) return json(400, { error: 'Say why it is being sent back.' });

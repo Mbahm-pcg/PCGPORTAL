@@ -45,7 +45,11 @@ export function withoutSubmitter(appr, me, self = {}) {
     phones: appr.phones.filter(ph => !self.phone || digits(ph) !== digits(self.phone)) };
 }
 export async function approversFor(db, key, submitterId) {
-  const appr = await formApprovers(db, key);
+  return minusSubmitter(db, await formApprovers(db, key), submitterId);
+}
+// v23.45: the same step for tools with their own approver list (Pay Rate Change, Violation Notice,
+// Missing Hours): `appr` minus whoever sent it; nobody left → the other executives.
+export async function minusSubmitter(db, appr, submitterId) {
   const me = String(submitterId ?? '');
   if (!me) return appr;
   const self = (await db`SELECT email, phone FROM users WHERE id = ${Number(me) || -1}`.catch(() => []))[0] || {};

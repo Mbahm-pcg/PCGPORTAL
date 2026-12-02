@@ -177,7 +177,7 @@ function Review({ th, isMobile, form, onClose, canApprove = true }) {
       )}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.9rem' }}>
         <button type="button" className="fin-btn" style={S.ghost} onClick={() => onClose(null)} disabled={busy}>Back</button>
-        {!canApprove && <span style={{ color: th.muted, fontSize: '0.85rem', alignSelf: 'center' }}>Only the pay rate change approver can approve this.</span>}
+        {!canApprove && <span style={{ color: th.muted, fontSize: '0.85rem', alignSelf: 'center' }}>{form.mine ? 'You sent this one, so someone else has to approve it.' : 'Only the pay rate change approver can approve this.'}</span>}
         {canApprove && (backing
           ? <button type="button" className="fin-btn" style={{ ...S.primary, background: '#b91c1c', opacity: note.trim().length >= 3 && !busy ? 1 : 0.5 }} disabled={note.trim().length < 3 || busy} onClick={() => decide('reject')}>{busy ? 'Sending…' : 'Send back'}</button>
           : <button type="button" className="fin-btn" style={S.ghost} onClick={() => setBacking(true)} disabled={busy}>Send back…</button>)}
@@ -584,7 +584,7 @@ export function PayIncrease({ th, isMobile, onBack }) {
         <p style={S.lede}>Pay rate changes from Store Managers, DMs and Directors. Pending ones wait for Mike's approval; approved ones go to the office (Office tab) for the effective date and payroll signature, then they're filed in Google Drive and show under Complete.</p>
         {saved && saved.state === 'decided' && <FinBanner th={th} tone="success">{saved.msg}</FinBanner>}
         {error && <FinBanner th={th} tone="error">{error}</FinBanner>}
-        {reviewing ? <Review th={th} isMobile={isMobile} form={reviewing} canApprove={canApprove} onClose={(msg) => { setReviewing(null); loadMain(); if (msg) setSaved({ state: 'decided', msg }); }} />
+        {reviewing ? <Review th={th} isMobile={isMobile} form={reviewing} canApprove={reviewing.canDecide ?? canApprove} onClose={(msg) => { setReviewing(null); loadMain(); if (msg) setSaved({ state: 'decided', msg }); }} />
           : completing ? <OfficeComplete th={th} isMobile={isMobile} form={completing} payrateWrite={payrateWrite} notifyCount={notifyCount} onClose={(msg) => { setCompleting(null); loadMain(); if (msg) setSaved({ state: 'decided', msg }); }} /> : (<>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
             <div role="tablist" aria-label="Pay rate changes" style={{ display: 'flex', gap: '0.4rem' }}>
@@ -606,10 +606,10 @@ export function PayIncrease({ th, isMobile, onBack }) {
             <div style={{ display: 'grid', gap: '0.5rem' }}>
               {pending.map(f => (
                 <button key={f.id} type="button" className="fin-btn" onClick={() => setReviewing(f)}
-                  style={{ display: 'flex', justifyContent: 'space-between', gap: '0.8rem', flexWrap: 'wrap', textAlign: 'left', padding: '0.75rem 0.95rem', borderRadius: 12, border: `1px solid ${canApprove ? O : th.cardBorder}`, background: th.card, color: th.text, cursor: 'pointer', fontFamily: FONTS.body }}>
+                  style={{ display: 'flex', justifyContent: 'space-between', gap: '0.8rem', flexWrap: 'wrap', textAlign: 'left', padding: '0.75rem 0.95rem', borderRadius: 12, border: `1px solid ${(f.canDecide ?? canApprove) ? O : th.cardBorder}`, background: th.card, color: th.text, cursor: 'pointer', fontFamily: FONTS.body }}>
                   <span style={{ minWidth: 0 }}><strong>{f.employeeName}</strong> <span style={{ color: th.muted }}>{f.storeName}, {fmtPay(f.currentRate, f.payBasis)} to {fmtPay(f.newRate, f.payBasis)}</span>
                     <span style={{ display: 'block', color: th.muted, fontSize: '0.8rem', marginTop: 2 }}>Sent by {f.submittedBy}, {new Date(f.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></span>
-                  <span style={{ color: canApprove ? O : th.muted, fontWeight: 700, fontSize: '0.85rem', alignSelf: 'center' }}>{canApprove ? 'Review' : 'View'}</span>
+                  <span style={{ color: (f.canDecide ?? canApprove) ? O : th.muted, fontWeight: 700, fontSize: '0.85rem', alignSelf: 'center' }}>{(f.canDecide ?? canApprove) ? 'Review' : 'View'}</span>
                 </button>
               ))}
             </div>
