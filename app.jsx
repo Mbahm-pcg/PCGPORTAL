@@ -31808,7 +31808,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.46";
+const APP_VERSION = "v23.47";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -52837,16 +52837,16 @@ function PCGPortal() {
 
   // Notification: auto-cleanup stale overdue/deadline notifications for completed projects
   useEffect(() => {
+    // v23.47: only once the real list has loaded. Before, this ran on the browser's cached copy as the
+    // page opened and saved THAT over the cloud list — wiping any bell the server had added since (approval
+    // alerts, labor alerts, incident reports…). The [notifications] save effect saves the cleaned list,
+    // versioned (cloudSaveSafe), so there's no direct save here any more.
+    if (!cloudNotificationsLoaded.current) return;
     const completedIds = new Set(projects.filter(p => p.completed).map(p => p.id));
     if (completedIds.size === 0) return;
     setNotifications(prev => {
       const cleaned = prev.filter(n => !((n.type === "overdue" || n.type === "deadline_approaching") && completedIds.has(n.projectId)));
-      if (cleaned.length !== prev.length) {
-        // Also push cleaned list to cloud so it doesn't reload stale data
-        if (cleaned.length > 0) cloudSave('pcg_notifications_v1', cleaned);
-        return cleaned;
-      }
-      return prev;
+      return cleaned.length !== prev.length ? cleaned : prev;
     });
   }, [projects]);
 

@@ -35515,7 +35515,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.46";
+  var APP_VERSION = "v23.47";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
@@ -49337,15 +49337,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       return () => clearInterval(interval);
     }, [user, chatMessages, chatChannels, chatReadState, users, globalNotifyEmails]);
     useEffect18(() => {
+      if (!cloudNotificationsLoaded.current) return;
       const completedIds = new Set(projects.filter((p) => p.completed).map((p) => p.id));
       if (completedIds.size === 0) return;
       setNotifications((prev) => {
         const cleaned = prev.filter((n) => !((n.type === "overdue" || n.type === "deadline_approaching") && completedIds.has(n.projectId)));
-        if (cleaned.length !== prev.length) {
-          if (cleaned.length > 0) cloudSave("pcg_notifications_v1", cleaned);
-          return cleaned;
-        }
-        return prev;
+        return cleaned.length !== prev.length ? cleaned : prev;
       });
     }, [projects]);
     useEffect18(() => {
