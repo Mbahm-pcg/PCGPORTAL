@@ -216,21 +216,23 @@
   @media (prefers-reduced-motion: no-preference) {
     ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
     ::view-transition-group(pcg-page) { animation-duration: 0s; }
-    ::view-transition-old(pcg-page) { animation: pcgOutFwd .22s cubic-bezier(.4,0,1,1) both; }
-    ::view-transition-new(pcg-page) { animation: pcgInFwd .34s cubic-bezier(.2,.8,.2,1) both; }
+    /* v23.48 fade-through: the old page is fully gone (.11s) before the new one starts (.1s delay), so the
+       two never show at once. Before, they overlapped for ~0.2s and different layouts read as a double exposure. */
+    ::view-transition-old(pcg-page) { animation: pcgOutFwd .11s cubic-bezier(.4,0,1,1) both; }
+    ::view-transition-new(pcg-page) { animation: pcgInFwd .3s cubic-bezier(.2,.8,.2,1) .1s both; }
     html[data-nav-dir="back"]::view-transition-old(pcg-page) { animation-name: pcgOutBack; }
     html[data-nav-dir="back"]::view-transition-new(pcg-page) { animation-name: pcgInBack; }
-    @keyframes pcgInFwd  { from { opacity: 0; transform: translateX(32px) scale(.992); } to { opacity: 1; transform: none; } }
-    @keyframes pcgOutFwd { to   { opacity: 0; transform: translateX(-18px) scale(.992); } }
-    @keyframes pcgInBack { from { opacity: 0; transform: translateX(-32px) scale(.992); } to { opacity: 1; transform: none; } }
-    @keyframes pcgOutBack{ to   { opacity: 0; transform: translateX(18px) scale(.992); } }
+    @keyframes pcgInFwd  { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+    @keyframes pcgOutFwd { to   { opacity: 0; transform: translateX(-8px); } }
+    @keyframes pcgInBack { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+    @keyframes pcgOutBack{ to   { opacity: 0; transform: translateX(8px); } }
     @media (max-width: 768px) {
       @keyframes pcgInFwd  { from { opacity: 0; transform: translateX(56px); } to { opacity: 1; transform: none; } }
       @keyframes pcgInBack { from { opacity: 0; transform: translateX(-56px); } to { opacity: 1; transform: none; } }
     }
     /* v23.5 phones. Leaving / returning to a phone home slides the whole screen (iOS push / pop). */
-    html[data-nav-shell]::view-transition-old(root) { animation: pcgOutFwd .26s cubic-bezier(.4,0,1,1) both; }
-    html[data-nav-shell]::view-transition-new(root) { animation: pcgInFwd .38s cubic-bezier(.2,.8,.2,1) both; }
+    html[data-nav-shell]::view-transition-old(root) { animation: pcgOutFwd .13s cubic-bezier(.4,0,1,1) both; }
+    html[data-nav-shell]::view-transition-new(root) { animation: pcgInFwd .32s cubic-bezier(.2,.8,.2,1) .12s both; }
     html[data-nav-shell][data-nav-dir="back"]::view-transition-old(root) { animation-name: pcgOutBack; }
     html[data-nav-shell][data-nav-dir="back"]::view-transition-new(root) { animation-name: pcgInBack; }
     /* Bottom tabs in the phone homes: the old tab fades out fast; the new tab's cards then cascade in. */
