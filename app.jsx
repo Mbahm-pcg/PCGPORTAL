@@ -19,6 +19,7 @@ import { MissingHours } from './src/missing-hours-ui.jsx';
 import { TermsGate, fetchTermsStatus, TERMS_VERSION } from './src/terms-gate-ui.jsx';
 import { startUpdateWatch, reloadForUpdate, startIdleReload } from './src/update-check.mjs';
 import { merge3 } from './src/cloud-merge.mjs';
+import { sundayOf } from './src/labor-week.mjs';
 import { pathForTab, tabForPath } from './src/routes.mjs';
 import { RemoteSignPage } from './src/remote-sign-ui.jsx';
 import { JoyLeaderboard, JoyMobileTile } from './src/joy-leaderboard-ui.jsx';
@@ -31808,7 +31809,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.48";
+const APP_VERSION = "v23.49";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -39970,6 +39971,8 @@ function AdminLabor({ stores, districts, th, user, drillInStore, onClearDrillIn,
   // labor from labor-day.mjs (snapshot, or rebuilt from per-store history).
   const [storeQuery, setStoreQuery] = useState('');
   const [viewDate, setViewDate] = useState('');
+  // v23.49: 'day' = one past day; 'week' = the Sun–Sat week holding viewDate (viewDate is then its Sunday)
+  const [pastMode, setPastMode] = useState('day');
   const [dayData, setDayData] = useState(null);
   const [dayLoading, setDayLoading] = useState(false);
   const [dayError, setDayError] = useState(null);
@@ -39980,16 +39983,16 @@ function AdminLabor({ stores, districts, th, user, drillInStore, onClearDrillIn,
     fetch('/.netlify/functions/labor-day', {
       method: 'POST', credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...authHeader() },
-      body: JSON.stringify({ date: viewDate }),
+      body: JSON.stringify(pastMode === 'week' ? { weekStart: viewDate } : { date: viewDate }),
     }).then(async r => {
       const j = await r.json().catch(() => ({}));
       if (cancelled) return;
-      if (!r.ok) setDayError(j.error || `Could not load ${viewDate}`);
+      if (!r.ok) setDayError(j.error || `Could not load ${pastMode === 'week' ? 'the week of ' : ''}${viewDate}`);
       else setDayData(j);
     }).catch(() => { if (!cancelled) setDayError('Network error — could not load that day.'); })
       .finally(() => { if (!cancelled) setDayLoading(false); });
     return () => { cancelled = true; };
-  }, [viewDate]);
+  }, [viewDate, pastMode]);
   const [forecastData, setForecastData] = useState({}); // pc → { loaded, days }
 
   const isDM = user?.userType === 'dm';
@@ -40182,7 +40185,7 @@ function AdminLabor({ stores, districts, th, user, drillInStore, onClearDrillIn,
     { key: 'pct', label: 'Avg. Labor %', value: fmtPct(summary.laborPct), tint: '#16a34a', sub: 'threshold 23%' },
     { key: 'sales', label: 'Total Sales', value: fmtDollars(summary.sales), tint: '#FF671F', sub: `${filtered.length} stores` },
     viewDate
-      ? { key: 'schedule', label: 'Employees Worked', value: String(summary.employees || 0), tint: '#7c5cd9', sub: dayData?.source === 'history' ? 'from daily history' : 'end of day' }
+      ? { key: 'schedule', label: 'Employees Worked', value: String(summary.employees || 0), tint: '#7c5cd9', sub: pastMode === 'week' ? `that week${summary.overtimeCount ? ` · ${summary.overtimeCount} over 40 h` : ''}` : dayData?.source === 'history' ? 'from daily history' : 'end of day' }
       : { key: 'schedule', label: 'Scheduled Now', value: String(summary.scheduledNow || summary.employeesOnClock || 0), tint: '#7c5cd9', sub: `${summary.overtimeCount || 0} on overtime` },
   ];
   const sq = storeQuery.trim().toLowerCase();
@@ -40206,7 +40209,9 @@ function AdminLabor({ stores, districts, th, user, drillInStore, onClearDrillIn,
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           {viewDate ? (
             <span style={{ fontSize: '0.75rem', color: th.muted }}>
-              {new Date(`${viewDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}{dayData ? (dayData.source === 'history' ? ' · rebuilt from daily history' : ' · end of day') : ''}
+              {pastMode === 'week'
+                ? <>Week of {new Date(`${viewDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} – {new Date(new Date(`${viewDate}T12:00:00`).getTime() + 6 * 864e5).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}{dayData?.daysWithData ? ` · ${dayData.daysWithData.length} of 7 days${dayData.daysWithData.length < 7 ? ' saved' : ''}` : ''}</>
+                : <>{new Date(`${viewDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}{dayData ? (dayData.source === 'history' ? ' · rebuilt from daily history' : ' · end of day') : ''}</>}
               {' · '}<span role="button" onClick={() => setViewDate('')} style={{ color: '#FF671F', fontWeight: 700, cursor: 'pointer' }}>Back to live</span>
             </span>
           ) : (
@@ -40237,13 +40242,21 @@ function AdminLabor({ stores, districts, th, user, drillInStore, onClearDrillIn,
             {t === 'today' ? 'Today' : 'This Week'}
           </button>
         ))}
-        <button onClick={() => { if (!viewDate) setViewDate(yesterdayIso); }} title="Look at one past day's end-of-day labor" style={pillBtn(!!viewDate)}>
-          Day {chev(viewDate ? '#fff' : th.muted)}
-        </button>
-        <label style={{ ...pillBtn(false), cursor: 'text', padding: '0.35rem 0.9rem' }}>
+        {/* v23.49: Day or Week — a past day, or the whole Sun–Sat week holding the date picked */}
+        <label title="Look at one past day, or a whole past week (Sunday–Saturday)" style={{ ...pillBtn(!!viewDate), position: 'relative', padding: 0 }}>
+          <select value={pastMode} aria-label="Day or week"
+            onChange={e => { const m = e.target.value; setPastMode(m); setViewDate(m === 'week' ? sundayOf(viewDate || yesterdayIso) : (viewDate || yesterdayIso)); }}
+            onClick={() => { if (!viewDate) setViewDate(pastMode === 'week' ? sundayOf(yesterdayIso) : yesterdayIso); }}
+            style={{ appearance: 'none', WebkitAppearance: 'none', border: 'none', background: 'transparent', color: viewDate ? '#fff' : th.text, fontFamily: "'Source Sans 3'", fontSize: '0.84rem', fontWeight: 600, padding: '0.55rem 2.2rem 0.55rem 1.1rem', cursor: 'pointer', outline: 'none' }}>
+            <option value="day" style={{ color: '#222' }}>Day</option>
+            <option value="week" style={{ color: '#222' }}>Week</option>
+          </select>
+          <span style={{ position: 'absolute', right: '0.85rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', display: 'flex' }}>{chev(viewDate ? '#fff' : th.muted)}</span>
+        </label>
+        <label title={pastMode === 'week' ? 'Pick any day — the whole Sunday–Saturday week is shown' : 'Pick a day'} style={{ ...pillBtn(false), cursor: 'text', padding: '0.35rem 0.9rem' }}>
           {ICONS.calendar(th.muted)}
-          <input type="date" aria-label="Pick a day" value={viewDate} max={yesterdayIso}
-            onChange={e => setViewDate(e.target.value)}
+          <input type="date" aria-label={pastMode === 'week' ? 'Pick any day in the week' : 'Pick a day'} value={viewDate} max={yesterdayIso}
+            onChange={e => setViewDate(pastMode === 'week' && e.target.value ? sundayOf(e.target.value) : e.target.value)}
             style={{ border: 'none', background: 'transparent', color: viewDate ? th.text : th.muted, fontFamily: "'Source Sans 3'", fontSize: '0.84rem', padding: '0.2rem 0', outline: 'none' }} />
         </label>
         {!isDM && !isManager && (

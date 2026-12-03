@@ -6851,6 +6851,13 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     return null;
   }
 
+  // src/labor-week.mjs
+  function sundayOf(iso) {
+    const d = /* @__PURE__ */ new Date(String(iso).slice(0, 10) + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+    return d.toISOString().slice(0, 10);
+  }
+
   // src/routes.mjs
   var SLUG = {
     "pay-increase": "pay-rate-change",
@@ -35515,7 +35522,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.48";
+  var APP_VERSION = "v23.49";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
@@ -39805,6 +39812,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [districtFilter, setDistrictFilter] = useState21("all");
     const [storeQuery, setStoreQuery] = useState21("");
     const [viewDate, setViewDate] = useState21("");
+    const [pastMode, setPastMode] = useState21("day");
     const [dayData, setDayData] = useState21(null);
     const [dayLoading, setDayLoading] = useState21(false);
     const [dayError, setDayError] = useState21(null);
@@ -39822,11 +39830,11 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json", ...authHeader() },
-        body: JSON.stringify({ date: viewDate })
+        body: JSON.stringify(pastMode === "week" ? { weekStart: viewDate } : { date: viewDate })
       }).then(async (r) => {
         const j = await r.json().catch(() => ({}));
         if (cancelled) return;
-        if (!r.ok) setDayError(j.error || `Could not load ${viewDate}`);
+        if (!r.ok) setDayError(j.error || `Could not load ${pastMode === "week" ? "the week of " : ""}${viewDate}`);
         else setDayData(j);
       }).catch(() => {
         if (!cancelled) setDayError("Network error \u2014 could not load that day.");
@@ -39836,7 +39844,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       return () => {
         cancelled = true;
       };
-    }, [viewDate]);
+    }, [viewDate, pastMode]);
     const [forecastData, setForecastData] = useState21({});
     const isDM = user?.userType === "dm";
     const isManager = user?.userType === "manager";
@@ -40002,7 +40010,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       { key: "labor", label: "Total Labor", value: fmtDollars(summary.laborDollars), tint: "#FF671F", sub: `${fmtPct(summary.laborPct)} of sales`, subColor: laborColor2(summary.laborPct) },
       { key: "pct", label: "Avg. Labor %", value: fmtPct(summary.laborPct), tint: "#16a34a", sub: "threshold 23%" },
       { key: "sales", label: "Total Sales", value: fmtDollars(summary.sales), tint: "#FF671F", sub: `${filtered.length} stores` },
-      viewDate ? { key: "schedule", label: "Employees Worked", value: String(summary.employees || 0), tint: "#7c5cd9", sub: dayData?.source === "history" ? "from daily history" : "end of day" } : { key: "schedule", label: "Scheduled Now", value: String(summary.scheduledNow || summary.employeesOnClock || 0), tint: "#7c5cd9", sub: `${summary.overtimeCount || 0} on overtime` }
+      viewDate ? { key: "schedule", label: "Employees Worked", value: String(summary.employees || 0), tint: "#7c5cd9", sub: pastMode === "week" ? `that week${summary.overtimeCount ? ` \xB7 ${summary.overtimeCount} over 40 h` : ""}` : dayData?.source === "history" ? "from daily history" : "end of day" } : { key: "schedule", label: "Scheduled Now", value: String(summary.scheduledNow || summary.employeesOnClock || 0), tint: "#7c5cd9", sub: `${summary.overtimeCount || 0} on overtime` }
     ];
     const sq = storeQuery.trim().toLowerCase();
     const visibleStores = sq ? filtered.filter(([, s]) => String(s?.name || "").toLowerCase().includes(sq)) : filtered;
@@ -40027,19 +40035,34 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       whiteSpace: "nowrap"
     });
     const chev = (c = th.muted) => /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true", style: { display: "flex", opacity: 0.7 } }, ICONS.chevronDown(c));
-    return /* @__PURE__ */ React.createElement("div", null, error && /* @__PURE__ */ React.createElement("div", { style: { background: "#ff980020", border: "1px solid #ff9800", borderRadius: "0.5rem", padding: "0.75rem 1rem", marginBottom: "1rem", color: "#ff9800", fontSize: "0.875rem" } }, error), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("h2", { style: { ...pageTitle(th), margin: 0 } }, "Labor"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.75rem" } }, viewDate ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.75rem", color: th.muted } }, (/* @__PURE__ */ new Date(`${viewDate}T12:00:00`)).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" }), dayData ? dayData.source === "history" ? " \xB7 rebuilt from daily history" : " \xB7 end of day" : "", " \xB7 ", /* @__PURE__ */ React.createElement("span", { role: "button", onClick: () => setViewDate(""), style: { color: "#FF671F", fontWeight: 700, cursor: "pointer" } }, "Back to live")) : /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.75rem", color: th.muted } }, "Updated ", timeAgo(laborData?.lastUpdated)))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.9rem", marginBottom: "1rem" } }, kpiCards.map((k) => /* @__PURE__ */ React.createElement("div", { key: k.key, style: { ...card(th), borderRadius: "0.9rem", padding: "1.1rem 1.1rem 1.1rem 1.2rem", display: "flex", alignItems: "center", gap: "1rem", minWidth: 0 } }, /* @__PURE__ */ React.createElement("span", { style: { width: 50, height: 50, borderRadius: "0.8rem", background: `${k.tint}1c`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 } }, /* @__PURE__ */ React.createElement(HubIcon, { color: k.tint, size: 24, d: KPI_ICONS[k.key] })), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.86rem", fontWeight: 600, color: th.text } }, k.label), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "1.6rem", fontWeight: 800, color: th.text, lineHeight: 1.2, marginTop: "0.15rem", fontFamily: "'Source Sans 3'", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, k.value), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", fontWeight: k.subColor ? 700 : 500, color: k.subColor || th.muted, marginTop: "0.15rem" } }, k.sub)), /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true", style: { display: "flex", opacity: 0.45, transform: "rotate(-90deg)", flexShrink: 0 } }, ICONS.chevronDown(th.muted))))), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), borderRadius: "0.9rem", padding: "0.75rem", display: "flex", gap: "0.6rem", marginBottom: "1.25rem", flexWrap: "wrap", alignItems: "center" } }, ["today", "wtd"].map((t) => /* @__PURE__ */ React.createElement("button", { key: t, onClick: () => {
+    return /* @__PURE__ */ React.createElement("div", null, error && /* @__PURE__ */ React.createElement("div", { style: { background: "#ff980020", border: "1px solid #ff9800", borderRadius: "0.5rem", padding: "0.75rem 1rem", marginBottom: "1rem", color: "#ff9800", fontSize: "0.875rem" } }, error), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("h2", { style: { ...pageTitle(th), margin: 0 } }, "Labor"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.75rem" } }, viewDate ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.75rem", color: th.muted } }, pastMode === "week" ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Week of ", (/* @__PURE__ */ new Date(`${viewDate}T12:00:00`)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), " \u2013 ", new Date((/* @__PURE__ */ new Date(`${viewDate}T12:00:00`)).getTime() + 6 * 864e5).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }), dayData?.daysWithData ? ` \xB7 ${dayData.daysWithData.length} of 7 days${dayData.daysWithData.length < 7 ? " saved" : ""}` : "") : /* @__PURE__ */ React.createElement(React.Fragment, null, (/* @__PURE__ */ new Date(`${viewDate}T12:00:00`)).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" }), dayData ? dayData.source === "history" ? " \xB7 rebuilt from daily history" : " \xB7 end of day" : ""), " \xB7 ", /* @__PURE__ */ React.createElement("span", { role: "button", onClick: () => setViewDate(""), style: { color: "#FF671F", fontWeight: 700, cursor: "pointer" } }, "Back to live")) : /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.75rem", color: th.muted } }, "Updated ", timeAgo(laborData?.lastUpdated)))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.9rem", marginBottom: "1rem" } }, kpiCards.map((k) => /* @__PURE__ */ React.createElement("div", { key: k.key, style: { ...card(th), borderRadius: "0.9rem", padding: "1.1rem 1.1rem 1.1rem 1.2rem", display: "flex", alignItems: "center", gap: "1rem", minWidth: 0 } }, /* @__PURE__ */ React.createElement("span", { style: { width: 50, height: 50, borderRadius: "0.8rem", background: `${k.tint}1c`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 } }, /* @__PURE__ */ React.createElement(HubIcon, { color: k.tint, size: 24, d: KPI_ICONS[k.key] })), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.86rem", fontWeight: 600, color: th.text } }, k.label), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "1.6rem", fontWeight: 800, color: th.text, lineHeight: 1.2, marginTop: "0.15rem", fontFamily: "'Source Sans 3'", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, k.value), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", fontWeight: k.subColor ? 700 : 500, color: k.subColor || th.muted, marginTop: "0.15rem" } }, k.sub)), /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true", style: { display: "flex", opacity: 0.45, transform: "rotate(-90deg)", flexShrink: 0 } }, ICONS.chevronDown(th.muted))))), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), borderRadius: "0.9rem", padding: "0.75rem", display: "flex", gap: "0.6rem", marginBottom: "1.25rem", flexWrap: "wrap", alignItems: "center" } }, ["today", "wtd"].map((t) => /* @__PURE__ */ React.createElement("button", { key: t, onClick: () => {
       setTimeFilter(t);
       setViewDate("");
-    }, style: pillBtn(!viewDate && timeFilter === t) }, t === "today" ? "Today" : "This Week")), /* @__PURE__ */ React.createElement("button", { onClick: () => {
-      if (!viewDate) setViewDate(yesterdayIso);
-    }, title: "Look at one past day's end-of-day labor", style: pillBtn(!!viewDate) }, "Day ", chev(viewDate ? "#fff" : th.muted)), /* @__PURE__ */ React.createElement("label", { style: { ...pillBtn(false), cursor: "text", padding: "0.35rem 0.9rem" } }, ICONS.calendar(th.muted), /* @__PURE__ */ React.createElement(
+    }, style: pillBtn(!viewDate && timeFilter === t) }, t === "today" ? "Today" : "This Week")), /* @__PURE__ */ React.createElement("label", { title: "Look at one past day, or a whole past week (Sunday\u2013Saturday)", style: { ...pillBtn(!!viewDate), position: "relative", padding: 0 } }, /* @__PURE__ */ React.createElement(
+      "select",
+      {
+        value: pastMode,
+        "aria-label": "Day or week",
+        onChange: (e) => {
+          const m = e.target.value;
+          setPastMode(m);
+          setViewDate(m === "week" ? sundayOf(viewDate || yesterdayIso) : viewDate || yesterdayIso);
+        },
+        onClick: () => {
+          if (!viewDate) setViewDate(pastMode === "week" ? sundayOf(yesterdayIso) : yesterdayIso);
+        },
+        style: { appearance: "none", WebkitAppearance: "none", border: "none", background: "transparent", color: viewDate ? "#fff" : th.text, fontFamily: "'Source Sans 3'", fontSize: "0.84rem", fontWeight: 600, padding: "0.55rem 2.2rem 0.55rem 1.1rem", cursor: "pointer", outline: "none" }
+      },
+      /* @__PURE__ */ React.createElement("option", { value: "day", style: { color: "#222" } }, "Day"),
+      /* @__PURE__ */ React.createElement("option", { value: "week", style: { color: "#222" } }, "Week")
+    ), /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", right: "0.85rem", top: "50%", transform: "translateY(-50%)", pointerEvents: "none", display: "flex" } }, chev(viewDate ? "#fff" : th.muted))), /* @__PURE__ */ React.createElement("label", { title: pastMode === "week" ? "Pick any day \u2014 the whole Sunday\u2013Saturday week is shown" : "Pick a day", style: { ...pillBtn(false), cursor: "text", padding: "0.35rem 0.9rem" } }, ICONS.calendar(th.muted), /* @__PURE__ */ React.createElement(
       "input",
       {
         type: "date",
-        "aria-label": "Pick a day",
+        "aria-label": pastMode === "week" ? "Pick any day in the week" : "Pick a day",
         value: viewDate,
         max: yesterdayIso,
-        onChange: (e) => setViewDate(e.target.value),
+        onChange: (e) => setViewDate(pastMode === "week" && e.target.value ? sundayOf(e.target.value) : e.target.value),
         style: { border: "none", background: "transparent", color: viewDate ? th.text : th.muted, fontFamily: "'Source Sans 3'", fontSize: "0.84rem", padding: "0.2rem 0", outline: "none" }
       }
     )), !isDM && !isManager && /* @__PURE__ */ React.createElement("label", { style: { ...pillBtn(false), position: "relative", padding: 0 } }, /* @__PURE__ */ React.createElement(

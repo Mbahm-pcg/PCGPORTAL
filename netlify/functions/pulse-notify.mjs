@@ -201,6 +201,14 @@ function aggResults(results) {
 // ── Formatting ────────────────────────────────────────────────────────────────
 function fmtMoney(n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
 function fmtMoney2(n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+// "2026-12-01" -> "Tue 12/1" (business date is a plain calendar date; noon UTC avoids any day shift).
+function pushDayLabel(busDt) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(busDt || '');
+  if (!m) return 'Today';
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
+  const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()];
+  return `${wd} ${+m[2]}/${+m[3]}`;
+}
 function fmtNum(n) { return Number(n).toLocaleString('en-US'); }
 
 // Best-effort SMS via Textbelt (same provider/contract as sms.mjs). Never throws.
@@ -269,7 +277,7 @@ function buildSummary(daily, wtd, busDt, storesOk, storesTotal, dailyResults, st
 
   return {
     title: `PCG Pulse`,
-    body: `Today's: ${fmtMoney(daily.netSales)}. WTD: ${fmtMoney(wtd.netSales)}`,
+    body: `${pushDayLabel(busDt)} sales: ${fmtMoney(daily.netSales)} · Week to date: ${fmtMoney(wtd.netSales)}`,
     html: `
       <h3 style="margin:0 0 4px; color:#FF671F;">Daily Pulse — ${busDt}</h3>
       <p style="margin:0 0 16px; color:#666; font-size:13px;">${storesOk} of ${storesTotal} stores reporting</p>

@@ -3,8 +3,10 @@
   publish   = "."
 
 # Scheduled Pulse notifications — daily at 9:00 PM Eastern (2:00 AM UTC next day)
+# Pulse nightly sales push/SMS/email — always 10 PM New York time. Both UTC hours are
+# listed (02:00 = EDT, 03:00 = EST); pulse-cron.mjs only sends on the one that is 22:00 in NY.
 [functions.pulse-cron]
-  schedule = "0 2 * * *"
+  schedule = "0 2,3 * * *"
 
 # Scheduled Labor aggregation — hourly 9am–3am ET (09:00–03:00 UTC) for live P&L
 [functions.labor-cron]
