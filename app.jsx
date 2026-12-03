@@ -7248,10 +7248,21 @@ async function storageFetch(init = {}) {
     console.warn('[storage] not saved: this page loaded before sign-in; it reloads once you sign in');
     return new Response(JSON.stringify({ error: 'Reload the page and try again.' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
   }
-  const res = await fetch('/.netlify/functions/storage', { ...init, credentials: 'include', headers: { ...(init.headers || {}), ...authHeader() } });
+  // v23.51: on the sign-in screen every screen's opening load was refused one by one (~84 red 401s in
+  // the console). Now the first request finds out whether there's a session; while it's in flight the
+  // others wait for it, and once storage has refused this page the rest aren't sent at all (they get
+  // the same 401 locally) — until sign-in reloads the page.
+  const refusedNow = () => new Response(JSON.stringify({ error: 'Sign in again.' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+  if (storageRefused) return refusedNow();
+  if (storageProbe) { await storageProbe.catch(() => {}); if (storageRefused) return refusedNow(); }
+  const p = fetch('/.netlify/functions/storage', { ...init, credentials: 'include', headers: { ...(init.headers || {}), ...authHeader() } });
+  if (!storageKnown) storageProbe = p.then(r => { storageKnown = true; if (r.status === 401) storageRefused = true; }, () => { storageProbe = null; });
+  const res = await p;
+  storageKnown = true;
   if (res.status === 401) storageRefused = true;
   return res;
 }
+let storageProbe = null, storageKnown = false;
 export async function cloudSave(key, data) {
   if (key === TICKETS_KEY) {
     emitSync('saving', key);
@@ -31809,7 +31820,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.50";
+const APP_VERSION = "v23.51";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";

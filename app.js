@@ -17605,10 +17605,27 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       console.warn("[storage] not saved: this page loaded before sign-in; it reloads once you sign in");
       return new Response(JSON.stringify({ error: "Reload the page and try again." }), { status: 409, headers: { "Content-Type": "application/json" } });
     }
-    const res = await fetch("/.netlify/functions/storage", { ...init, credentials: "include", headers: { ...init.headers || {}, ...authHeader() } });
+    const refusedNow = () => new Response(JSON.stringify({ error: "Sign in again." }), { status: 401, headers: { "Content-Type": "application/json" } });
+    if (storageRefused) return refusedNow();
+    if (storageProbe) {
+      await storageProbe.catch(() => {
+      });
+      if (storageRefused) return refusedNow();
+    }
+    const p = fetch("/.netlify/functions/storage", { ...init, credentials: "include", headers: { ...init.headers || {}, ...authHeader() } });
+    if (!storageKnown) storageProbe = p.then((r) => {
+      storageKnown = true;
+      if (r.status === 401) storageRefused = true;
+    }, () => {
+      storageProbe = null;
+    });
+    const res = await p;
+    storageKnown = true;
     if (res.status === 401) storageRefused = true;
     return res;
   }
+  var storageProbe = null;
+  var storageKnown = false;
   async function cloudSave(key, data) {
     if (key === TICKETS_KEY) {
       emitSync("saving", key);
@@ -35525,7 +35542,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.50";
+  var APP_VERSION = "v23.51";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
