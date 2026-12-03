@@ -25,7 +25,7 @@ import { callPaycor } from './paycor.mjs';
 import { pickCurrentPayRate, readEmploymentType, missingTransferFields, letterFingerprint, transferFileName, transferAlertText, transferEmailHtml } from '../../src/transfer-notice.mjs';
 import { buildFolderFindQuery, buildFolderCreateParams, buildTaggedUploadParams, buildTaggedFileQuery } from '../../src/incident-report-drive.mjs';
 import { sendSms, sendPush } from './_shared/channels.mjs';
-import { PORTAL, formApprovers, approversFor, mayDecide, approverNames, notifyFormApprovers, tellPerson, stampApproval, approverTitle, etNow, usDay } from './_shared/form-approval.mjs';
+import { PORTAL, formApprovers, approversFor, mayDecide, isOwnApprover, approverNames, notifyFormApprovers, tellPerson, stampApproval, approverTitle, etNow, usDay } from './_shared/form-approval.mjs';
 import { auditForm } from './_shared/audit.mjs';
 import { google } from 'googleapis';
 import { Readable } from 'node:stream';
@@ -232,6 +232,14 @@ async function submitNotice(body, db, authed, allowed) {
   if (!inserted.length && !resent) return json(200, { ok: true, id: row.id, status: row.status || 'approved', already: true, approvers: names, drive: { saved: !!row.drive_file_id, link: row.drive_link || '' } });
   const full = (await db`SELECT * FROM transfer_notices WHERE id = ${row.id}`)[0];
   await auditForm(db, 'transfer', resent ? 'resent' : 'sent', full, { id: authed.sub, role: authed.realUserType || authed.userType, name: submittedBy });
+  // v23.50: the approver's own form skips the approval step — approved as it's sent, same code as the Approve button
+  const appr = await formApprovers(db, APPROVERS_KEY);
+  if (isOwnApprover(appr, authed.sub)) {
+    const res = await decideNotice({ action: 'approve', id: row.id }, db, authed, { id: authed.sub, name: submittedBy }, appr);
+    const b = await res.json().catch(() => ({}));
+    if (res.ok) return json(200, { ...b, ok: true, id: row.id, status: 'approved', autoApproved: true, approvers: names });
+    console.warn('[transfer-notice] own-approver auto-approve failed', res.status, b?.error);
+  }
   const notified = await notifyTransferApprovers(db, full);
   return json(200, { ok: true, id: row.id, status: 'pending', notified, approvers: names });
 }
@@ -294,7 +302,8 @@ async function decideNotice(body, db, authed, me, appr) {
     }
   }
   const filedOk = drive.saved && !alert?.error;
-  if (!refile || filedOk) await tellPerson(db, upd.submitted_by, { title: `Transfer notice approved: ${upd.employee_name}`,
+  // v23.50: not when they approved their own (an approver's own form, approved as it was sent)
+  if ((!refile || filedOk) && String(upd.submitted_by) !== String(authed.sub)) await tellPerson(db, upd.submitted_by, { title: `Transfer notice approved: ${upd.employee_name}`,
     line: `${upd.decided_by_name || myName} approved the transfer notice for ${summary(upd)}. ${filedOk ? "It's filed in Google Drive and the office has it." : "Filing it didn't fully go through yet (Google Drive or the office alert); the approver was shown the error and can file it again."}`, pushTag: `transfer-${upd.id}`, type: 'transfer_notice', link: drive.link || '', linkLabel: 'Open it in Google Drive', path: `/?transfer=${upd.id}` });
   return json(200, { ok: drive.saved && !alert?.error, drive, alert });
 }

@@ -520,6 +520,8 @@ export function PayIncrease({ th, isMobile, onBack }) {
     if (saved.state === 'saving') return <span style={{ color: th.muted }}>Sending for approval…</span>;
     if (saved.state === 'failed') return <span style={{ color: '#dc2626' }}>Not sent: {saved.error}. Press the button again to retry.</span>;
     if (saved.already) return <span style={{ color: '#16a34a' }}>This form was already sent, so there's nothing more to do.</span>;
+    // v23.50: the approver's own form skips the approval step
+    if (saved.autoApproved) return <span style={{ color: '#16a34a' }}>Sent and approved (you're the approver), so it went straight to the office{saved.officeNotified ? '' : ' (no one is on the office step list yet, tell IT)'}.</span>;
     return <span style={{ color: '#16a34a' }}>Sent for approval. Once it's approved, it goes to the office{saved.notified ? '' : ' (no approver is set up yet, tell IT)'}. You'll get a notification either way.</span>;
   };
 

@@ -48,23 +48,35 @@ export async function approversFor(db, key, submitterId) {
   return minusSubmitter(db, await formApprovers(db, key), submitterId);
 }
 // v23.45: the same step for tools with their own approver list (Pay Rate Change, Violation Notice,
-// Missing Hours): `appr` minus whoever sent it; nobody left → the other executives.
+// Missing Hours): `appr` minus whoever sent it.
+// v23.50 (user, 2026-12-03, after Mike's own pay rate change was mailed to every Executive-role account):
+// NO "other executives" fallback any more. The approver's own form doesn't wait for anyone — it's
+// approved as it's sent (approveAsSender) — so there's nobody else to tell.
 export async function minusSubmitter(db, appr, submitterId) {
   const me = String(submitterId ?? '');
   if (!me) return appr;
   const self = (await db`SELECT email, phone FROM users WHERE id = ${Number(me) || -1}`.catch(() => []))[0] || {};
-  const rest = withoutSubmitter(appr, me, self);
-  if (rest.ids.length) return rest;
-  const execs = await db`SELECT id, email, phone FROM users WHERE active IS NOT FALSE AND user_type = 'executive' AND id <> ${Number(me) || -1}`;
-  return { ids: execs.map(e => String(e.id)), emails: execs.map(e => e.email).filter(Boolean), phones: execs.map(e => e.phone).filter(Boolean), source: 'other-exec' };
+  return { ...withoutSubmitter(appr, me, self), source: appr.source };
+}
+/** v23.50: is the person who sent it one of this form's approvers? (then it skips the approval step) */
+export const isOwnApprover = (appr, submitterId) => submitterId != null && appr.ids.includes(String(submitterId));
+/**
+ * v23.50 (user, 2026-12-03: "if mike create one, then skip approval and get sent to roxy right away"):
+ * run the tool's own approve request as the person who just sent the form, so the approver's own form
+ * goes straight to its next step through exactly the same code as the Approve button.
+ */
+export async function approveAsSender(handler, request, id) {
+  const headers = new Headers({ 'content-type': 'application/json' });
+  for (const h of ['authorization', 'cookie']) { const v = request.headers.get(h); if (v) headers.set(h, v); }
+  const res = await handler(new Request(request.url, { method: 'POST', headers, body: JSON.stringify({ action: 'approve', id }) }));
+  return { ok: res.ok, status: res.status, body: await res.json().catch(() => ({})) };
 }
 // May this person decide this request? (cheap: the list + who sent it, the executives only if needed)
+// v23.50: the people on the approver list — and only them. An approver may approve their own form
+// (Mike's own pay rate change is his to approve; normally it's approved as it's sent, see above).
 export async function mayDecide(db, appr, submitterId, userId) {
-  const me = String(userId ?? ''), sub = String(submitterId ?? '');
-  if (!me || me === sub) return false;
-  if (appr.ids.includes(me)) return true;
-  if (appr.ids.some(id => id !== sub)) return false;
-  return (await db`SELECT 1 FROM users WHERE id = ${Number(me) || -1} AND user_type = 'executive' AND active IS NOT FALSE`).length > 0;
+  const me = String(userId ?? '');
+  return !!me && appr.ids.includes(me);
 }
 
 export async function approverNames(db, appr) {

@@ -128,6 +128,7 @@ export function TimeOffRequest({ th, isMobile, onBack }) {
     // v23.22: it waits for approval (Mike); HR gets it once approved.
     const who = (saved.approvers || []).length ? saved.approvers.join(' / ') : 'the approver';
     if (saved.already) return <span style={{ color: '#16a34a' }}>Already sent{saved.status === 'pending' ? `, waiting for ${who}` : saved.status === 'approved' ? ' and approved' : ''}.</span>;
+    if (saved.autoApproved) return <span style={{ color: '#16a34a' }}>Sent and approved (you're the approver){saved.drive?.saved === false ? `, but NOT saved to Google Drive (${saved.drive?.error || 'error'}), tell IT` : ', and sent to HR and Google Drive'}.</span>;
     return <span style={{ color: '#16a34a' }}>Sent to {who} for approval{saved.notified ? '' : ' (no approver could be reached, tell IT)'}. You'll get an email when it's approved; then it goes to HR and Google Drive.</span>;
   };
 

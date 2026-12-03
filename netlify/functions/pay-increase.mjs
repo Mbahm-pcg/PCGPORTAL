@@ -26,7 +26,7 @@ import { cleanRates, currentRate, compareToForm, buildNewRate, canMoveEffective,
 import { callPaycor } from './paycor.mjs';
 import { auditForm } from './_shared/audit.mjs';
 // v23.26 (review): the shared helpers instead of copies (escaping, dates, the bell).
-import { esc, usDay, etNow, bell as sharedBell, mayDecide, minusSubmitter } from './_shared/form-approval.mjs';
+import { esc, usDay, etNow, bell as sharedBell, mayDecide, minusSubmitter, isOwnApprover, approveAsSender } from './_shared/form-approval.mjs';
 import { createHash } from 'node:crypto';
 import { sql } from './_shared/db.mjs';
 import { requireActiveUser, claimDistricts } from './auth-lib/require-user.js';
@@ -391,7 +391,7 @@ async function createPayForms(db) {
   await db`ALTER TABLE pay_increase_forms ADD COLUMN IF NOT EXISTS effective_changes jsonb`;
 }
 
-export default async (request) => {
+export default async function handler(request) {
   const db = sql();
   const authed = await requireActiveUser({ headers: Object.fromEntries(request.headers.entries()) }, db);
   if (!authed) return json(401, { error: 'unauthorized' });
@@ -507,7 +507,8 @@ export default async (request) => {
       } catch (e) { console.error('[pay-increase] office alert', e.message); alert = { error: e.message }; }
       let officeNotified = 0;
       try { officeNotified = await notifyOfficeStep(db, upd); } catch (e) { console.error('[pay-increase] office step notify', e.message); }
-      await tellMaker(db, upd, 'approved', { by: myName });
+      // v23.50: not when they approved their own (an approver's own form, approved as it was sent)
+      if (String(upd.submitted_by) !== String(authed.sub)) await tellMaker(db, upd, 'approved', { by: myName });
       return json(200, { ok: !alert?.error, status: 'office', alert, officeNotified });
     }
 
@@ -707,6 +708,12 @@ export default async (request) => {
       WHERE id = ${row.id} AND status = 'rejected' RETURNING id`).length > 0;
     if (!inserted.length && !resent) return json(200, { ok: true, id: row.id, status: row.status === 'rejected' ? 'pending' : (row.status || 'approved'), notified: 0, already: true });
     await auditForm(db, 'pay_rate', resent ? 'resent' : 'sent', { ...row, ...(await db`SELECT id, employee_name, pc FROM pay_increase_forms WHERE id = ${row.id}`)[0] }, { id: authed.sub, role: realType, name: myName });
+    // v23.50: the approver's own form skips the approval step — approved as it's sent, same code as the Approve button
+    if (isOwnApprover(appr, authed.sub)) {
+      const a = await approveAsSender(handler, request, row.id);
+      if (a.ok) return json(200, { ...a.body, ok: true, id: row.id, status: 'office', autoApproved: true });
+      console.warn('[pay-increase] own-approver auto-approve failed', a.status, a.body?.error); // falls back to waiting for them
+    }
     const full = (await db`SELECT * FROM pay_increase_forms WHERE id = ${row.id}`)[0];
     const notified = await notifyApprovers(db, full);
     return json(200, { ok: true, id: row.id, status: 'pending', notified });

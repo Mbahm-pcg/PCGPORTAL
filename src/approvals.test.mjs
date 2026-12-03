@@ -17,15 +17,16 @@ function fakeDb({ execs = [], users = {} } = {}) {
   };
 }
 
-test('mayDecide: nobody approves their own; an approver approves others', async () => {
+test('mayDecide (v23.50): only the approver list decides — including an approver own form', async () => {
   const db = fakeDb({ execs: ['2'] });
   const appr = { ids: ['1'] };
   assert.equal(await fa.mayDecide(db, appr, '5', '1'), true);   // Mike approves Ahmed's
-  assert.equal(await fa.mayDecide(db, appr, '1', '1'), false);  // Mike's own
+  assert.equal(await fa.mayDecide(db, appr, '1', '1'), true);   // Mike's own: his to approve (normally auto-approved on send)
   assert.equal(await fa.mayDecide(db, appr, '5', '2'), false);  // an exec who isn't on the list
-  assert.equal(await fa.mayDecide(db, appr, '1', '2'), true);   // Mike is the only approver → another exec covers
-  assert.equal(await fa.mayDecide(db, { ids: ['1', '3'] }, '1', '2'), false); // a 2nd approver exists → not the exec
+  assert.equal(await fa.mayDecide(db, appr, '1', '2'), false);  // no "other executives" covering any more
   assert.equal(await fa.mayDecide(db, appr, '5', ''), false);   // not signed in
+  assert.equal(fa.isOwnApprover(appr, '1'), true);
+  assert.equal(fa.isOwnApprover(appr, '5'), false);
 });
 
 test('the submitter is left out of their own approvers (id, email, number)', () => {
@@ -77,19 +78,16 @@ test('links made on a preview stay on that preview; nothing else is trusted', ()
 });
 
 // v23.45: Pay Rate Change / Violation Notice / Missing Hours use the same rule with their own lists.
-test('minusSubmitter: the sender is never their own approver; a lone approver who sent it → the other executives', async () => {
-  // a tiny fake db: answers the "who sent it" lookup and the "other executives" query
+test('minusSubmitter (v23.50): the sender is left out; nobody else is pulled in', async () => {
   const db = (strings) => {
     const q = strings.join('?');
     if (/SELECT email, phone FROM users WHERE id/.test(q)) return Promise.resolve([{ email: 'sam@x.com', phone: '2155550002' }]);
-    if (/user_type = 'executive' AND id <>/.test(q)) return Promise.resolve([{ id: 1, email: 'mike@x.com', phone: '2155550001' }, { id: 4, email: 'krunal@x.com', phone: null }]);
-    return Promise.resolve([]);
+    return Promise.resolve([{ id: 99, email: 'everyone@x.com', phone: null }]); // would be "all executives" — must not be used
   };
   const sam = { ids: ['2'], emails: ['sam@x.com'], phones: ['2155550002'] };
-  const other = await fa.minusSubmitter(db, sam, '2');
-  assert.deepEqual(other.ids, ['1', '4']);
-  assert.ok(!other.emails.includes('sam@x.com'));
+  const lone = await fa.minusSubmitter(db, sam, '2');
+  assert.deepEqual([lone.ids, lone.emails], [[], []]);                    // Sam's own: nobody else is told
   const two = { ids: ['2', '5'], emails: ['sam@x.com', 'ella@x.com'], phones: [] };
-  assert.deepEqual((await fa.minusSubmitter(db, two, '2')).ids, ['5']);       // the other approver
-  assert.deepEqual((await fa.minusSubmitter(db, two, '9')).ids, ['2', '5']);  // a manager sent it → unchanged
+  assert.deepEqual((await fa.minusSubmitter(db, two, '2')).ids, ['5']);   // the other approver
+  assert.deepEqual((await fa.minusSubmitter(db, two, '9')).ids, ['2', '5']); // a manager sent it → unchanged
 });

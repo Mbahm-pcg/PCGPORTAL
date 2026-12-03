@@ -15,7 +15,7 @@
 //   POST { action:'approve' | 'reject', id, note? } approver
 //   POST { action:'retry', id }                      approver / exec / IT: resend a failed Paycor stage
 //   POST { action:'delete', id }                     maker / exec / IT: drop a sent-back form
-import { mayDecide, minusSubmitter } from './_shared/form-approval.mjs';
+import { mayDecide, minusSubmitter, isOwnApprover, approveAsSender } from './_shared/form-approval.mjs';
 import { getStore } from '@netlify/blobs';
 import { createHash } from 'node:crypto';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
@@ -187,7 +187,7 @@ const rowItem = (r) => {
     driveLink: r.drive_link || null, hasPdf: !!r.has_pdf };
 };
 
-export default async (request) => {
+export default async function handler(request) {
   const db = sql();
   const authed = await requireActiveUser({ headers: Object.fromEntries(request.headers.entries()) }, db);
   if (!authed) return json(401, { error: 'unauthorized' });
@@ -280,7 +280,8 @@ export default async (request) => {
       await auditForm(db, 'missing_hours', 'approved', upd, { id: authed.sub, role: realType, name: myName });
       const paycor = await stageInPaycor(db, upd);
       const drive = await fileForm(db, upd, myName);
-      await tellMaker(db, upd, `Missing hours approved: ${upd.employee_name}`, paycor.ok
+      // v23.50: not when they approved their own (an approver's own form, approved as it was sent)
+      if (Number(upd.submitted_by) !== Number(authed.sub)) await tellMaker(db, upd, `Missing hours approved: ${upd.employee_name}`, paycor.ok
         ? `${myName} approved the missing hours for ${upd.employee_name} (${fmtHours(Number(upd.total_hours))} h, ${usDate(upd.period_start)} - ${usDate(upd.period_end)}). They're in Paycor now.`
         : `${myName} approved the missing hours for ${upd.employee_name}, but they could NOT be added to Paycor yet (${paycor.error}). IT has been flagged in the portal.`);
       return json(200, { ok: paycor.ok, paycor, drive });
@@ -320,6 +321,12 @@ export default async (request) => {
         AND (submitted_by = ${mine} OR ${realType === 'executive' || realType === 'it'})`;
     }
     if (inserted.length) await auditForm(db, 'missing_hours', body.replaces ? 'resent' : 'sent', row, { id: authed.sub, role: realType, name: myName });
+    // v23.50: the approver's own form skips the approval step — approved as it's sent, same code as the Approve button
+    if (inserted.length && isOwnApprover(appr, authed.sub)) {
+      const a = await approveAsSender(handler, request, row.id);
+      if (a.ok) return json(200, { ...a.body, ok: true, id: row.id, status: 'approved', autoApproved: true });
+      console.warn('[missing-hours] own-approver auto-approve failed', a.status, a.body?.error);
+    }
     const notified = inserted.length ? await notifyMissingHoursApprovers(db, row) : 0;
     return json(200, { ok: true, id: row.id, status: row.status, notified, already: !inserted.length });
   } catch (e) {

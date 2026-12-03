@@ -339,7 +339,7 @@ export function MissingHours({ th, isMobile, onBack, userType, username }) {
       {saved && <div style={{ textAlign: 'right', fontSize: '0.85rem', marginBottom: '2rem' }}>
         {saved.state === 'saving' ? <span style={{ color: th.muted }}>Sending…</span>
           : saved.state === 'failed' ? <span style={{ color: '#dc2626' }}>Not sent: {saved.error}. Press the button again to retry.</span>
-          : <span style={{ color: '#16a34a' }}>{saved.already ? 'This form was already sent.' : `Sent for approval${saved.notified ? '' : ' (no approver is set up yet — ask IT)'}. You'll be told when it's approved and the hours are in Paycor.`}</span>}
+          : <span style={{ color: '#16a34a' }}>{saved.already ? 'This form was already sent.' : saved.autoApproved ? `Sent and approved (you're the approver)${saved.paycor && saved.paycor.ok === false ? ` — Paycor didn't take the hours (${saved.paycor.error || 'error'}); retry from the list` : ', and the hours went to Paycor'}.` : `Sent for approval${saved.notified ? '' : ' (no approver is set up yet — ask IT)'}. You'll be told when it's approved and the hours are in Paycor.`}</span>}
         {saved.pdfUrl && <div style={{ marginTop: '0.6rem' }}><PdfOpenButton url={saved.pdfUrl} style={{ ...S.ghost }} /></div>}
       </div>}
 

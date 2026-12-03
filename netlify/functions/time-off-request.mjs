@@ -24,7 +24,7 @@ import { STORES, ALL_STORES } from './tips-report-cron-background.mjs';
 import { syncDistricts, refreshStoreList } from './_shared/store-status.mjs';
 import { saveToDrive } from './transfer-notice.mjs';
 import { sendSms, sendPush } from './_shared/channels.mjs';
-import { PORTAL, formApprovers, approversFor, mayDecide, approverNames, notifyFormApprovers, tellPerson, stampApproval, approverTitle, etNow, usDay } from './_shared/form-approval.mjs';
+import { PORTAL, isOwnApprover, approveAsSender, formApprovers, approversFor, mayDecide, approverNames, notifyFormApprovers, tellPerson, stampApproval, approverTitle, etNow, usDay } from './_shared/form-approval.mjs';
 import { auditForm } from './_shared/audit.mjs';
 import { CORPORATE, defaultPosition, missingTimeOffFields, timeOffProblem, timeOffFingerprint, timeOffFileName, timeOffAlertText, timeOffEmailHtml } from '../../src/time-off-request.mjs';
 import { buildTaggedUploadParams, buildTaggedFileQuery, buildFolderFindQuery, buildFolderCreateParams } from '../../src/incident-report-drive.mjs';
@@ -180,7 +180,7 @@ async function serveDoc(db, url) {
     'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox" } });
 }
 
-export default async (request) => {
+export default async function handler(request) {
   const db = sql();
   if (request.method === 'GET') {
     const u = new URL(request.url);
@@ -279,7 +279,8 @@ export default async (request) => {
       const res = await fileAndAlert(db, upd, upd.form_values || {}, pdf, docs);
       if (res.drive.saved) await db`UPDATE time_off_requests SET documents_data = NULL WHERE id = ${upd.id}`; // filed; no need to keep a second copy
       const filedOk = res.drive.saved && !res.alert?.error;
-      if (!refile || filedOk) await tellPerson(db, upd.user_id, { title: 'Time off approved', line: `${upd.decided_by_name || myName} approved your time off request (${usDay(upd.start_date)} to ${usDay(upd.return_date)}, ${Number(upd.total_hours)} h). ${filedOk ? "It's with HR now." : "Sending it to HR didn't fully go through yet; the approver was shown the error and can send it again."}`, pushTag: `timeoff-${upd.id}`, type: 'time_off_request', path: `/?timeOff=${upd.id}` });
+      // v23.50: not when they approved their own (an approver's own form, approved as it was sent)
+      if ((!refile || filedOk) && String(upd.user_id) !== String(authed.sub)) await tellPerson(db, upd.user_id, { title: 'Time off approved', line: `${upd.decided_by_name || myName} approved your time off request (${usDay(upd.start_date)} to ${usDay(upd.return_date)}, ${Number(upd.total_hours)} h). ${filedOk ? "It's with HR now." : "Sending it to HR didn't fully go through yet; the approver was shown the error and can send it again."}`, pushTag: `timeoff-${upd.id}`, type: 'time_off_request', path: `/?timeOff=${upd.id}` });
       return json(200, { ok: res.drive.saved && !res.alert?.error, ...res });
     }
     const v = body.values || {};
@@ -311,6 +312,12 @@ export default async (request) => {
     if (!inserted.length && !resent) return json(200, { ok: true, id: row.id, status: row.status || 'approved', already: true, approvers: names });
     const full = (await db`SELECT * FROM time_off_requests WHERE id = ${row.id}`)[0];
     await auditForm(db, 'time_off', resent ? 'resent' : 'sent', full, { id: authed.sub, role, name: me.name || '' });
+    // v23.50: the approver's own form skips the approval step — approved as it's sent, same code as the Approve button
+    if (isOwnApprover(await getAppr(), authed.sub)) {
+      const a = await approveAsSender(handler, request, row.id);
+      if (a.ok) return json(200, { ...a.body, ok: true, id: row.id, status: 'approved', autoApproved: true, approvers: names });
+      console.warn('[time-off-request] own-approver auto-approve failed', a.status, a.body?.error);
+    }
     const notified = await notifyTimeOffApprovers(db, full);
     return json(200, { ok: true, id: row.id, status: 'pending', notified, approvers: names });
   } catch (e) {
