@@ -27919,8 +27919,6 @@ ${t2.slice(0, 300)}`);
             { id: "timeOffRequest", label: "Time Off Request", count: notifCounts.timeOffRequest },
             { id: "transferNotice", label: "Transfer Notice", count: notifCounts.transferNotice },
             { id: "resignationLetter", label: "Resignation Letter", count: notifCounts.resignationLetter },
-            { id: "crewTimeOffOffice", label: "Crew time off (office)", count: notifCounts.crewTimeOffOffice },
-            { id: "w4Approvers", label: "W-4 approval", count: notifCounts.w4Approvers },
             { id: "w4Done", label: "W-4 completed", count: notifCounts.w4Done },
             { id: "w9Senders", label: "W-9 senders", count: notifCounts.w9Senders },
             { id: "w9Done", label: "W-9 completed", count: notifCounts.w9Done },
@@ -27929,18 +27927,21 @@ ${t2.slice(0, 300)}`);
             { id: "interviewReminders", label: "Interview Reminders" },
             { id: "newHires", label: "New Hires" }
           ] },
+          // v23.57 (user, 2026-12-04): EVERY approval list lives here, in one place — none in the other groups.
           { key: "pay", title: "Approvals & Compensation", icon: "grpMoney", items: [
             { id: "payIncreaseApprovers", label: "Pay Rate Change approval", count: notifCounts.payIncreaseApprovers },
             { id: "payIncreaseOffice", label: "Pay Rate Change office step", count: notifCounts.payIncreaseOffice },
-            { id: "payIncreasePaycor", label: "Pay Rate Change Paycor update", count: notifCounts.payIncreasePaycor },
-            { id: "payIncrease", label: "Pay Rate Change (office)", count: notifCounts.payIncrease },
             { id: "missingHoursApprovers", label: "Missing Hours approval", count: notifCounts.missingHoursApprovers },
             { id: "transferApprovers", label: "Transfer Notice approval", count: notifCounts.transferApprovers },
-            { id: "timeOffApprovers", label: "Time Off approval", count: notifCounts.timeOffApprovers }
+            { id: "timeOffApprovers", label: "Time Off approval", count: notifCounts.timeOffApprovers },
+            { id: "crewTimeOffOffice", label: "Crew Time Off approval (office)", count: notifCounts.crewTimeOffOffice },
+            { id: "w4Approvers", label: "W-4 approval", count: notifCounts.w4Approvers },
+            { id: "violationApprovers", label: "Violation Notice approval", count: notifCounts.violationApprovers },
+            { id: "payIncreasePaycor", label: "Pay Rate Change Paycor update", count: notifCounts.payIncreasePaycor },
+            { id: "payIncrease", label: "Pay Rate Change (office)", count: notifCounts.payIncrease }
           ] },
           { key: "compliance", title: "Compliance & Safety", icon: "grpShield", items: [
             { id: "minorTimecard", label: "Minor Timecard", count: notifCounts.minorTimecard },
-            { id: "violationApprovers", label: "Violation Notice approval", count: notifCounts.violationApprovers },
             { id: "violationNotice", label: "Violation Notice", count: notifCounts.violationNotice }
           ] }
         ] : []
@@ -36104,7 +36105,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.56";
+  var APP_VERSION = "v23.57";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
