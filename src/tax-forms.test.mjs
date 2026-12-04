@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isSsn, isEin, maskTin, money, cleanW4, w4Problems, w4Step3, w4PdfFields, cleanW9, w9Problems, w9PdfFields, W4_ATTEST, W9_ATTEST } from './tax-forms.mjs';
+const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+import { isSignaturePng, attestProblems, isSsn, isEin, maskTin, money, cleanW4, w4Problems, w4Step3, w4PdfFields, cleanW9, w9Problems, w9PdfFields, W4_ATTEST, W9_ATTEST } from './tax-forms.mjs';
 
 test('SSN / EIN checks and masking', () => {
   assert.ok(isSsn('123-45-6789'));
@@ -16,7 +17,7 @@ test('money: blank is 0, nonsense is NaN', () => {
 
 test('W-4: what is still needed, Step 3 math, boxes', () => {
   assert.deepEqual(w4Problems(cleanW4({})).slice(0, 3), ['First name', 'Last name', 'Social Security number (9 digits)']);
-  const v = cleanW4({ firstName: 'Jane A', lastName: 'Doe', ssn: '123-45-6789', address: '1 Main St', cityStateZip: 'Philadelphia, PA 19103', filing: 'hoh', children: 2, otherDependents: 1, extraWithholding: '$25', signedName: 'Jane A Doe', agreed: true });
+  const v = cleanW4({ firstName: 'Jane A', lastName: 'Doe', ssn: '123-45-6789', address: '1 Main St', cityStateZip: 'Philadelphia, PA 19103', filing: 'hoh', children: 2, otherDependents: 1, extraWithholding: '$25', signedName: 'Jane A Doe', agreed: true, signature: PNG });
   assert.deepEqual(w4Problems(v), []);
   assert.deepEqual(w4Step3(v), { a: 4400, b: 500, total: 4900 });
   const f = w4PdfFields(v);
@@ -28,7 +29,7 @@ test('W-4: what is still needed, Step 3 math, boxes', () => {
 });
 
 test('W-9: classification, SSN vs EIN boxes', () => {
-  const base = { name: 'Acme LLC', taxClass: 'llc', llcClass: 's', address: '2 Market St', cityStateZip: 'Philadelphia, PA 19106', tinType: 'ein', tin: '12-3456789', signedName: 'Bill Smith', title: 'Owner', agreed: true };
+  const base = { name: 'Acme LLC', taxClass: 'llc', llcClass: 's', address: '2 Market St', cityStateZip: 'Philadelphia, PA 19106', tinType: 'ein', tin: '12-3456789', signedName: 'Bill Smith', title: 'Owner', agreed: true, signature: PNG };
   const v = cleanW9(base);
   assert.deepEqual(w9Problems(v), []);
   const f = w9PdfFields(v);
@@ -56,4 +57,12 @@ test('Access: W-4 / W-9 starts switched off for managers, DMs and Directors unti
   assert.equal(accessToggleValue({}, 'manager', 'tools-hub:tax-forms'), true);              // switch on → saved true
   assert.equal(accessToggleValue({ manager: { 'tools-hub:tax-forms': true } }, 'manager', 'tools-hub:tax-forms'), undefined); // back to default off
   assert.equal(accessToggleValue({}, 'manager', 'tools-hub:crew-time-off'), false);         // normal switch off
+});
+
+test('v23.53 signature: a real PNG only; the attestation step needs name + signature + box', () => {
+  assert.ok(isSignaturePng(PNG));
+  for (const bad of ['', 'data:image/svg+xml;base64,PHN2Zz4=', 'javascript:alert(1)', 'data:image/png;base64,' + 'A'.repeat(400001)]) assert.ok(!isSignaturePng(bad));
+  assert.deepEqual(attestProblems(cleanW4({})), ['Your typed name', 'Your signature', 'Tick the box to agree']);
+  assert.deepEqual(attestProblems(cleanW4({ signedName: 'Jane', signature: PNG, agreed: true })), []);
+  assert.ok(w4Problems(cleanW4({ signedName: 'Jane', agreed: true })).includes('Your signature'));
 });

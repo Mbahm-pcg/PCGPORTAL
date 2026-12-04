@@ -6,7 +6,9 @@
 // The SSN / TIN is typed by the person themselves. It only ever lives in the encrypted form values and
 // the encrypted / Drive PDF — everywhere else (lists, emails, logs, audit) it's masked to ***-**-1234.
 
-/* The attestations — word for word as the user wrote them (2026-12-04). */
+/* The attestations — word for word as the user wrote them (2026-12-04). A "
+" starts its own line
+   (the W-9 certification's (1)–(4)), in the page and in the PDF. */
 export const W4_ATTEST = [
   ['Perjury Statement', 'Under penalties of perjury, I declare that this certificate, to the best of my knowledge and belief, is true, correct, and complete.'],
   ['Verification', 'I have personally reviewed all information entered on this Form W-4, including my name, address, Social Security number, filing status, and any adjustments, dependents, or additional withholding, and I confirm it is accurate.'],
@@ -16,7 +18,7 @@ export const W4_ATTEST = [
   ['Effect on Payroll', 'I authorize the Company to withhold federal income tax from my wages based on the information provided, and I understand this form remains in effect until I submit a new one.'],
 ];
 export const W9_ATTEST = [
-  ['Certification', 'Under penalties of perjury, I certify that: (1) The number shown on this form is my correct taxpayer identification number (or I am waiting for a number to be issued to me); and (2) I am not subject to backup withholding because: (a) I am exempt from backup withholding, or (b) I have not been notified by the Internal Revenue Service (IRS) that I am subject to backup withholding as a result of a failure to report all interest or dividends, or (c) the IRS has notified me that I am no longer subject to backup withholding; and (3) I am a U.S. citizen or other U.S. person; and (4) The FATCA code(s) entered on this form (if any) indicating that I am exempt from FATCA reporting is correct.'],
+  ['Certification', 'Under penalties of perjury, I certify that:\n(1) The number shown on this form is my correct taxpayer identification number (or I am waiting for a number to be issued to me); and\n(2) I am not subject to backup withholding because: (a) I am exempt from backup withholding, or (b) I have not been notified by the Internal Revenue Service (IRS) that I am subject to backup withholding as a result of a failure to report all interest or dividends, or (c) the IRS has notified me that I am no longer subject to backup withholding; and\n(3) I am a U.S. citizen or other U.S. person; and\n(4) The FATCA code(s) entered on this form (if any) indicating that I am exempt from FATCA reporting is correct.'],
   ['Backup Withholding Notice', 'If the IRS has notified me that I am currently subject to backup withholding, I have indicated that on this form and item (2) above does not apply to me.'],
   ['Verification', 'I have personally reviewed all information entered on this Form W-9, including the legal name, business name (if any), federal tax classification, address, and taxpayer identification number, and I confirm it is accurate and matches IRS records.'],
   ['Authority to Sign', 'I am the person or an authorized representative of the entity named on this form, and I have the authority to sign and submit it.'],
@@ -44,6 +46,9 @@ export const fmtEin = (s) => { const d = digitsOf(s); return d.length === 9 ? `$
 /** "$1,200" / "1200.5" → 1200.5; blank → 0; nonsense → NaN */
 export const money = (s) => { const t = String(s ?? '').replace(/[$,\s]/g, ''); return t === '' ? 0 : (/^\d+(\.\d{1,2})?$/.test(t) ? Number(t) : NaN); };
 const amt = (n) => (n ? n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : '');
+/** v23.53: the signature from the attestation page — a PNG (typed or drawn), checked and size-capped. */
+export const isSignaturePng = (s) => typeof s === 'string' && s.length < 400000 && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(s);
+const sig = (s) => (isSignaturePng(s) ? s : '');
 const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || '').trim());
 
 /* ── W-4 ─────────────────────────────────────────────────────────────────────────────────────── */
@@ -57,7 +62,7 @@ export function cleanW4(f = {}) {
     otherDependents: Math.max(0, Math.min(20, Math.floor(Number(f.otherDependents) || 0))),
     otherCredits: str(f.otherCredits, 20), otherIncome: str(f.otherIncome, 20), deductions: str(f.deductions, 20), extraWithholding: str(f.extraWithholding, 20),
     exempt: f.exempt === true,
-    signedName: str(f.signedName, 120), agreed: f.agreed === true,
+    signedName: str(f.signedName, 120), agreed: f.agreed === true, signature: sig(f.signature),
   };
 }
 // 2026 Form W-4 Step 3: $2,200 per qualifying child under 17, $500 per other dependent.
@@ -70,7 +75,8 @@ export function w4Problems(v) {
   if (!v.address) out.push('Address'); if (!v.cityStateZip) out.push('City, state and ZIP');
   if (!v.filing) out.push('Filing status (Step 1c)');
   for (const [k, label] of [['otherCredits', 'Other credits (Step 3)'], ['otherIncome', 'Other income 4(a)'], ['deductions', 'Deductions 4(b)'], ['extraWithholding', 'Extra withholding 4(c)']]) if (Number.isNaN(money(v[k]))) out.push(`${label}: a dollar amount`);
-  if (!v.signedName) out.push('Your typed name (signature)');
+  if (!v.signedName) out.push('Your typed name');
+  if (!v.signature) out.push('Your signature');
   if (!v.agreed) out.push('Tick the box to agree to the statements');
   return out;
 }
@@ -105,7 +111,7 @@ export function cleanW9(f = {}) {
     exemptPayee: str(f.exemptPayee, 4), fatca: str(f.fatca, 4),
     address: str(f.address, 120), cityStateZip: str(f.cityStateZip, 120), accounts: str(f.accounts, 80),
     tinType, tin: digitsOf(f.tin).slice(0, 9),
-    signedName: str(f.signedName, 120), title: str(f.title, 80), agreed: f.agreed === true,
+    signedName: str(f.signedName, 120), title: str(f.title, 80), agreed: f.agreed === true, signature: sig(f.signature),
   };
 }
 export function w9Problems(v) {
@@ -116,7 +122,8 @@ export function w9Problems(v) {
   if (v.taxClass === 'other' && !v.otherClass) out.push('Other classification (say which)');
   if (!v.address) out.push('Address'); if (!v.cityStateZip) out.push('City, state and ZIP');
   if (v.tinType === 'ein' ? !isEin(v.tin) : !isSsn(v.tin)) out.push(v.tinType === 'ein' ? 'Employer identification number (9 digits)' : 'Social Security number (9 digits)');
-  if (!v.signedName) out.push('Your typed name (signature)');
+  if (!v.signedName) out.push('Your typed name');
+  if (!v.signature) out.push('Your signature');
   if (!v.agreed) out.push('Tick the box to agree to the statements');
   return out;
 }
@@ -141,6 +148,9 @@ export function w9PdfFields(v) {
     sign: { x: 150, y: 199, dateX: 410, dateY: 199 }, // beside "Signature of U.S. person" / "Date"
   };
 }
+
+/** v23.53: the attestation page (step 1) is complete — typed name, signature, the box ticked (+ title for a W-9 entity, optional). */
+export const attestProblems = (v) => [...(!v.signedName ? ['Your typed name'] : []), ...(!v.signature ? ['Your signature'] : []), ...(!v.agreed ? ['Tick the box to agree'] : [])];
 
 /** The staff screens' request form: who it's for. */
 export function requestProblems(r) {

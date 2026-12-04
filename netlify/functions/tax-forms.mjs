@@ -66,10 +66,13 @@ export default async (request) => {
     if (request.method === 'GET') {
       const pdfId = url.searchParams.get('pdf');
       if (pdfId) {
-        const r = (await db`SELECT id, kind, recipient_name, pdf_enc FROM tax_forms WHERE id = ${Number(pdfId)}`)[0];
-        if (!r?.pdf_enc || !(await mayView(r))) return json(404, { error: 'Not found' });
-        await audit(db, 'pdf_viewed', r, by);
-        return new Response(unseal(r.pdf_enc), { status: 200, headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${NAME[r.kind]} - ${String(r.recipient_name).replace(/[^\w .-]/g, '')}.pdf"`, 'Cache-Control': 'no-store' } });
+        // ?doc=attest → the signed attestation (v23.53); otherwise the IRS form
+        const attest = url.searchParams.get('doc') === 'attest';
+        const r = (await db`SELECT id, kind, recipient_name, pdf_enc, attest_enc FROM tax_forms WHERE id = ${Number(pdfId)}`)[0];
+        const box = attest ? r?.attest_enc : r?.pdf_enc;
+        if (!box || !(await mayView(r))) return json(404, { error: 'Not found' });
+        await audit(db, attest ? 'attestation_viewed' : 'pdf_viewed', r, by);
+        return new Response(unseal(box), { status: 200, headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${NAME[r.kind]}${attest ? ' Attestation' : ''} - ${String(r.recipient_name).replace(/[^\w .-]/g, '')}.pdf"`, 'Cache-Control': 'no-store' } });
       }
       // The employee's cell + email from Paycor (the same reader Crew Time Off uses: phone / email only).
       const contactId = url.searchParams.get('contact');
@@ -101,7 +104,7 @@ export default async (request) => {
       const rows = await db`SELECT id, kind, status, recipient_name, recipient_email, recipient_phone, pc, note, requested_by, requested_by_name, created_at,
           approved_by_name, approved_at, self_approved, decision_note, rejected_by_name, rejected_at, cancelled_by_name, cancelled_at,
           sent_at, send_count, link_expires_at, email_id IS NOT NULL AS emailed, email_delivered_at, email_opened_at, email_bounced_at, email_bounce_reason,
-          link_opened_at, signed_at, signed_name, tin_last4, drive_link, drive_error, (pdf_enc IS NOT NULL) AS has_pdf
+          link_opened_at, signed_at, signed_name, tin_last4, drive_link, drive_error, (pdf_enc IS NOT NULL) AS has_pdf, (attest_enc IS NOT NULL) AS has_attest, attest_drive_link
         FROM tax_forms WHERE created_at > now() - interval '400 days' ORDER BY created_at DESC LIMIT 600`;
       const mask = (e) => String(e || '').replace(/^(.{1,2}).*(@.*)$/, '$1***$2');
       const item = (r) => ({ id: r.id, kind: r.kind, status: r.status, name: r.recipient_name, email: mask(r.recipient_email), phone: r.recipient_phone ? `***-***-${String(r.recipient_phone).replace(/\D/g, '').slice(-4)}` : '',
@@ -109,7 +112,7 @@ export default async (request) => {
         approvedBy: r.approved_by_name, approvedAt: r.approved_at, selfApproved: r.self_approved, rejectedBy: r.rejected_by_name, rejectedAt: r.rejected_at, decisionNote: r.decision_note,
         cancelledBy: r.cancelled_by_name, cancelledAt: r.cancelled_at,
         track: { sentAt: r.sent_at, sends: r.send_count, expiresAt: r.link_expires_at, emailed: r.emailed, deliveredAt: r.email_delivered_at, emailOpenedAt: r.email_opened_at, bouncedAt: r.email_bounced_at, bounceReason: r.email_bounce_reason, formOpenedAt: r.link_opened_at, signedAt: r.signed_at },
-        signedName: r.signed_name, tin: r.tin_last4 ? maskTin(r.tin_last4) : '', driveLink: r.drive_link, driveError: r.drive_error, hasPdf: r.has_pdf });
+        signedName: r.signed_name, tin: r.tin_last4 ? maskTin(r.tin_last4) : '', driveLink: r.drive_link, driveError: r.drive_error, hasPdf: r.has_pdf, hasAttest: r.has_attest, attestDriveLink: r.attest_drive_link });
       const w4 = rows.filter(r => r.kind === 'w4' && (admin || w4Approver || String(r.requested_by) === mine || (allowed ? inScope(r.pc) : canW4)));
       const w9 = rows.filter(r => r.kind === 'w9' && (admin || canW9));
       const viewW4 = admin || w4Approver || (await doneList('w4')).includes(mine), viewW9 = admin || canW9 || (await doneList('w9')).includes(mine);
@@ -200,8 +203,10 @@ export default async (request) => {
       const root = r.kind === 'w4' ? (process.env.W4_DRIVE_FOLDER_ID || process.env.TIMEOFF_DRIVE_FOLDER_ID || '') : (process.env.W9_DRIVE_FOLDER_ID || '');
       try {
         const folder = r.kind === 'w4' ? [storeOf(r.pc)?.name || `PC ${r.pc || '?'}`, r.recipient_name] : [r.recipient_name];
-        const f = await saveToDrive(unseal(r.pdf_enc), folder, `Form ${NAME[r.kind]} - ${r.recipient_name} - ${new Date(r.signed_at).toISOString().slice(0, 10)}.pdf`, `taxform:${r.id}`, root);
-        const upd = (await db`UPDATE tax_forms SET drive_file_id = ${f.id}, drive_link = ${f.webViewLink || null}, drive_error = NULL WHERE id = ${r.id} RETURNING *`)[0];
+        const day = new Date(r.signed_at).toISOString().slice(0, 10);
+        const f = await saveToDrive(unseal(r.pdf_enc), folder, `Form ${NAME[r.kind]} - ${r.recipient_name} - ${day}.pdf`, `taxform:${r.id}`, root);
+        const a = r.attest_enc ? await saveToDrive(unseal(r.attest_enc), folder, `${NAME[r.kind]} Attestation - ${r.recipient_name} - ${day}.pdf`, `taxattest:${r.id}`, root) : null;
+        const upd = (await db`UPDATE tax_forms SET drive_file_id = ${f.id}, drive_link = ${f.webViewLink || null}, attest_drive_file_id = ${a?.id || null}, attest_drive_link = ${a?.webViewLink || null}, drive_error = NULL WHERE id = ${r.id} RETURNING *`)[0];
         if (!r.alerted_at) await notifyDone(db, upd);
         return json(200, { ok: true, driveLink: upd.drive_link });
       } catch (e) {

@@ -37,6 +37,10 @@ export function ensureTable(db) {
       email_id text, email_delivered_at timestamptz, email_opened_at timestamptz, email_bounced_at timestamptz, email_bounce_reason text,
       link_opened_at timestamptz, signed_at timestamptz, signed_name text, tin_last4 text,
       values_enc bytea, pdf_enc bytea, drive_file_id text, drive_link text, drive_error text, alerted_at timestamptz, reminded_at timestamptz)`
+    // v23.53: the signed attestation is its own document (encrypted, its own Drive file)
+    .then(() => db`ALTER TABLE tax_forms ADD COLUMN IF NOT EXISTS attest_enc bytea`)
+    .then(() => db`ALTER TABLE tax_forms ADD COLUMN IF NOT EXISTS attest_drive_file_id text`)
+    .then(() => db`ALTER TABLE tax_forms ADD COLUMN IF NOT EXISTS attest_drive_link text`)
     .catch(e => { ready = null; throw e; }));
 }
 
@@ -107,7 +111,7 @@ export async function notifyDone(db, row) {
   const what = NAME[row.kind];
   const where = row.kind === 'w4' && row.pc ? ` (${storeOf(row.pc)?.name || 'PC ' + row.pc})` : '';
   const line = `${row.recipient_name}${where} signed their Form ${what} (number ending ${row.tin_last4 || '????'}).`;
-  const paras = [line, row.drive_link ? 'Open it in Google Drive with the button below.' : `It's in the portal (Tools, W-4 / W-9, Complete)${row.drive_error ? ' — it could not be filed in Google Drive yet; IT can file it again from there' : ''}.`];
+  const paras = [line, row.drive_link ? `Open it in Google Drive with the button below${row.attest_drive_link ? ' (the signed attestation is in the same folder)' : ''}.` : `It's in the portal (Tools, W-4 / W-9, Complete)${row.drive_error ? ' — it could not be filed in Google Drive yet; IT can file it again from there' : ''}.`];
   const b = blobs();
   await Promise.all([
     l.emails.length ? sendHtmlEmail(l.emails, `Form ${what} signed: ${row.recipient_name}`, mail(paras, row.drive_link || `${PORTAL}/tools/tax-forms`, row.drive_link ? 'Open in Google Drive' : 'Open the portal')) : null,

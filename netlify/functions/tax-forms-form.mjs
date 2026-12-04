@@ -8,7 +8,7 @@
 import { sql } from './_shared/db.mjs';
 import { saveToDrive } from './transfer-notice.mjs';
 import { auditForm } from './_shared/audit.mjs';
-import { buildTaxPdf } from './_shared/tax-pdf.mjs';
+import { buildTaxPdfs } from './_shared/tax-pdf.mjs';
 import { sealJson, seal, taxCryptoReady } from './_shared/tax-crypto.mjs';
 import { cleanW4, w4Problems, cleanW9, w9Problems, digitsOf } from '../../src/tax-forms.mjs';
 import { ensureTable, hashToken, notifyDone, tellRequester, storeOf, NAME } from './_shared/tax-forms-lib.mjs';
@@ -43,11 +43,12 @@ export default async (request) => {
     if (probs.length) return json(400, { error: `Still needed: ${probs.join(', ')}` });
 
     const signedAt = new Date();
-    const pdf = await buildTaxPdf(r.kind, v, { signedAt, formId: r.id, requestedBy: r.requested_by_name || '' });
+    // v23.53: two documents — the attestation they signed first, and the filled IRS form
+    const { form: pdf, attestation } = await buildTaxPdfs(r.kind, v, { signedAt, formId: r.id });
     const last4 = digitsOf(r.kind === 'w4' ? v.ssn : v.tin).slice(-4);
     // one submission only: claim it while it's still 'sent'
     const upd = (await db`UPDATE tax_forms SET status = 'signed', signed_at = ${signedAt}, signed_name = ${v.signedName}, tin_last4 = ${last4},
-        values_enc = ${sealJson(v)}, pdf_enc = ${seal(pdf)}, token_hash = NULL
+        values_enc = ${sealJson(v)}, pdf_enc = ${seal(pdf)}, attest_enc = ${seal(attestation)}, token_hash = NULL
       WHERE id = ${r.id} AND status = 'sent' RETURNING *`)[0];
     if (!upd) return json(409, { error: 'This form was already submitted.' });
     await auditForm(db, r.kind, 'signed', { id: r.id, employee_name: r.recipient_name, pc: r.pc }, null);
@@ -57,8 +58,10 @@ export default async (request) => {
     let row = upd, drive = { saved: false };
     try {
       const folder = r.kind === 'w4' ? [storeOf(r.pc)?.name || `PC ${r.pc || '?'}`, r.recipient_name] : [r.recipient_name];
-      const f = await saveToDrive(pdf, folder, `Form ${NAME[r.kind]} - ${r.recipient_name} - ${signedAt.toISOString().slice(0, 10)}.pdf`, `taxform:${r.id}`, root);
-      row = (await db`UPDATE tax_forms SET drive_file_id = ${f.id}, drive_link = ${f.webViewLink || null}, drive_error = NULL WHERE id = ${r.id} RETURNING *`)[0];
+      const day = signedAt.toISOString().slice(0, 10);
+      const f = await saveToDrive(pdf, folder, `Form ${NAME[r.kind]} - ${r.recipient_name} - ${day}.pdf`, `taxform:${r.id}`, root);
+      const a = await saveToDrive(attestation, folder, `${NAME[r.kind]} Attestation - ${r.recipient_name} - ${day}.pdf`, `taxattest:${r.id}`, root);
+      row = (await db`UPDATE tax_forms SET drive_file_id = ${f.id}, drive_link = ${f.webViewLink || null}, attest_drive_file_id = ${a.id}, attest_drive_link = ${a.webViewLink || null}, drive_error = NULL WHERE id = ${r.id} RETURNING *`)[0];
       drive = { saved: true };
     } catch (e) {
       console.error('[tax-forms-form] drive', e.message);

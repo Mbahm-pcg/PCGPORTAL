@@ -152,8 +152,10 @@ export function TaxForms({ th, isMobile, onBack }) {
           : <p style={{ color: th.muted }}>Nothing approved yet.</p>)}
 
         {curTab === 'complete' && ((L.complete || []).length ? L.complete.map(x => row(x, x.status === 'signed' ? <>
-            {canView && x.hasPdf && link('View form', () => setViewing(x))}
-            {x.driveLink && <a href={x.driveLink} target="_blank" rel="noreferrer" style={{ color: O }}>Open in Google Drive</a>}
+            {canView && x.hasPdf && link('View form', () => setViewing({ ...x, doc: 'form' }))}
+            {canView && x.hasAttest && link('View attestation', () => setViewing({ ...x, doc: 'attest' }))}
+            {x.driveLink && <a href={x.driveLink} target="_blank" rel="noreferrer" style={{ color: O }}>Form in Drive</a>}
+            {x.attestDriveLink && <a href={x.attestDriveLink} target="_blank" rel="noreferrer" style={{ color: O }}>Attestation in Drive</a>}
             {!x.driveLink && x.driveError && data.admin && link(busyId === x.id ? 'Filing…' : 'Not in Drive: file again', () => act(x, { action: 'refile' }, `Filed: ${x.name}.`), '#dc2626', busyId === x.id)}
           </> : <>
             {link(busyId === x.id ? 'Sending…' : 'Send again', () => act(x, { action: 'resend' }, `Sent again to ${x.name}.`), O, busyId === x.id)}
@@ -164,6 +166,6 @@ export function TaxForms({ th, isMobile, onBack }) {
 
         {curTab === 'closed' && ((L.closed || []).length ? L.closed.map(x => row(x, null)) : <p style={{ color: th.muted }}>Nothing here.</p>)}
       </div>
-      {viewing && <FormModal th={th} id={`${FN}?pdf=${viewing.id}`} title={`Form ${W4 ? 'W-4' : 'W-9'}: ${viewing.name}`} onClose={() => setViewing(null)} />}
+      {viewing && <FormModal th={th} id={`${FN}?pdf=${viewing.id}${viewing.doc === 'attest' ? '&doc=attest' : ''}`} title={`${W4 ? 'W-4' : 'W-9'} ${viewing.doc === 'attest' ? 'attestation' : 'form'}: ${viewing.name}`} onClose={() => setViewing(null)} />}
     </div>);
 }

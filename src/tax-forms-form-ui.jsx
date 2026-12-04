@@ -2,9 +2,12 @@
 // opened from the private emailed link (?taxform=<token>). The official IRS form is filled on the server
 // (tax-forms-form.mjs); this page collects the answers, shows the attestation word for word, and the
 // typed-name signature. The SSN / TIN box is masked while typing unless they tap Show.
+// v23.53 (user, 2026-12-04): TWO steps — 1) they sign the attestation first (typed name, signature drawn
+// or typed, date), 2) then fill the form; that signature goes on the form too, and both are saved.
 import { O, FONTS, getTheme } from './theme.js';
 import { FinBanner, finStyles, FIN_CSS } from './finance-ui.jsx';
-import { W4_ATTEST, W9_ATTEST, W4_FILING, W9_CLASSES, cleanW4, w4Problems, cleanW9, w9Problems, w4Step3, fmtSsn, fmtEin, digitsOf } from './tax-forms.mjs';
+import { W4_ATTEST, W9_ATTEST, W4_FILING, W9_CLASSES, cleanW4, w4Problems, cleanW9, w9Problems, w4Step3, fmtSsn, fmtEin, digitsOf, attestProblems } from './tax-forms.mjs';
+import { InlineSign } from './transfer-notice-ui.jsx';
 
 const { useState, useEffect } = React;
 const FN = '/.netlify/functions/tax-forms-form';
@@ -25,6 +28,7 @@ export function TaxFormPage({ token }) {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [step, setStep] = useState('attest'); // 'attest' → 'form'
   useEffect(() => { api(`?t=${encodeURIComponent(token)}`).then(b => { setInfo(b); if (b.kind === 'w4') setF({ firstName: b.firstName || '', lastName: b.lastName || '' }); if (b.kind === 'w9') setF({ name: b.name || '', tinType: 'ssn' }); }).catch(e => setErr(e.message)); }, [token]);
   const set = (k) => (e) => setF(x => ({ ...x, [k]: e?.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e }));
   const page = (inner) => (
@@ -65,8 +69,37 @@ export function TaxFormPage({ token }) {
     setBusy(false);
   };
   const s3 = W4 ? w4Step3(v) : null;
+  const lines = (t) => String(t).split('\n').map((part, j) => <span key={j} style={{ display: 'block', paddingLeft: j ? '1rem' : 0 }}>{part}</span>);
+  const today = new Date().toLocaleDateString('en-US');
+
+  if (step === 'attest') {
+    const aProbs = attestProblems(v);
+    return page(<>
+      <h2 style={{ ...S.title, marginTop: 0 }}>{W4 ? 'ELECTRONIC SIGNATURE AND ATTESTATION - FORM W-4' : 'ELECTRONIC SIGNATURE AND CERTIFICATION - FORM W-9'}</h2>
+      <p style={{ color: th.muted, fontSize: '0.88rem', marginTop: 0 }}>Step 1 of 2: read and sign this first. Then you'll fill in your Form {W4 ? 'W-4' : 'W-9'}.</p>
+      {sect('', <>
+        <span style={{ fontSize: '0.88rem' }}>By typing my name and clicking "Sign and Submit," I acknowledge and agree to the following:</span>
+        <ol style={{ margin: 0, paddingLeft: '1.2rem', display: 'grid', gap: '0.5rem', fontSize: '0.86rem', lineHeight: 1.45 }}>
+          {(W4 ? W4_ATTEST : W9_ATTEST).map(([h, t]) => <li key={h}><b>{h}.</b> {lines(t)}</li>)}
+        </ol>
+        {check('agreed', 'I have read and agree to the statements above')}
+        {label(W4 ? 'Employee Name (typed)' : 'Name (typed)', input('signedName', { autoComplete: 'name' }))}
+        {!W4 && label('Title (if signing for an entity)', input('title'))}
+        <span style={S.fieldLabel}>{W4 ? 'Employee Signature' : 'Signature'}</span>
+        {f.signature
+          ? <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}><img src={f.signature} alt="Your signature" style={{ height: 48, background: '#fff', border: `1px solid ${th.cardBorder}`, borderRadius: 8, padding: 4 }} />
+              <button type="button" className="fin-btn" style={S.link} onClick={() => setF(x => ({ ...x, signature: '' }))}>Sign again</button></div>
+          : <InlineSign th={th} can={!!String(f.signedName || '').trim()} blockedText="Type your name above first" label="Your" name={f.signedName || ''} onSign={(png) => setF(x => ({ ...x, signature: png }))} />}
+        <span style={{ fontSize: '0.85rem' }}><b>Date:</b> {today}</span>
+      </>)}
+      {aProbs.length > 0 && <p style={{ fontSize: '0.8rem', color: th.muted }}>Still needed: {aProbs.join(', ')}</p>}
+      <button type="button" className="fin-btn" disabled={aProbs.length > 0} onClick={() => { setStep('form'); window.scrollTo(0, 0); }}
+        style={{ ...S.primary, width: '100%', minHeight: 48, fontSize: '1rem', opacity: aProbs.length ? 0.5 : 1, marginBottom: '2rem' }}>Sign and continue to the form</button>
+    </>);
+  }
 
   return page(<>
+    <p style={{ color: th.muted, fontSize: '0.85rem', margin: '0 0 0.3rem' }}>Step 2 of 2</p>
     <h2 style={{ ...S.title, marginTop: 0 }}>Form {W4 ? 'W-4: Employee\'s Withholding Certificate (2026)' : 'W-9: Request for Taxpayer Identification Number and Certification'}</h2>
     <p style={{ color: th.muted, fontSize: '0.88rem', marginTop: 0 }}>{W4 ? 'This tells payroll how much federal income tax to withhold from your pay.' : 'People Capital Group needs this to pay you and to report those payments to the IRS.'} We fill in the official IRS form with your answers. Your {W4 ? 'Social Security number' : 'taxpayer number'} is encrypted and only payroll can see it. <a href={W4 ? 'https://www.irs.gov/forms-pubs/about-form-w-4' : 'https://www.irs.gov/forms-pubs/about-form-w-9'} target="_blank" rel="noreferrer" style={{ color: O }}>IRS instructions</a></p>
     {W4 ? <>
@@ -111,15 +144,13 @@ export function TaxFormPage({ token }) {
         {tinBox}
       </>)}
     </>}
-    {sect(W4 ? 'Step 5: Electronic signature and attestation' : 'Part II: Electronic signature and certification', <>
-      <span style={{ fontSize: '0.85rem' }}>By typing my name and clicking "Sign and Submit," I acknowledge and agree to the following:</span>
-      <ol style={{ margin: 0, paddingLeft: '1.2rem', display: 'grid', gap: '0.45rem', fontSize: '0.84rem', lineHeight: 1.45 }}>
-        {(W4 ? W4_ATTEST : W9_ATTEST).map(([h, t]) => <li key={h}><b>{h}.</b> {t}</li>)}
-      </ol>
-      {check('agreed', 'I have read and agree to the statements above')}
-      {label(W4 ? 'Employee name (typed) — your signature' : 'Name (typed) — your signature', input('signedName', { autoComplete: 'name' }))}
-      {!W4 && label('Title (if signing for an entity)', input('title'))}
-      <span style={{ fontSize: '0.8rem', color: th.muted }}>Date: {new Date().toLocaleDateString('en-US')}</span>
+    {sect(W4 ? 'Step 5: Sign here' : 'Part II: Certification', <>
+      <span style={{ fontSize: '0.85rem' }}>Your signature from step 1 goes on this form{W4 ? ' (Employee’s signature)' : ' (Signature of U.S. person)'}, dated {today}.</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}>
+        {f.signature && <img src={f.signature} alt="Your signature" style={{ height: 44, background: '#fff', border: `1px solid ${th.cardBorder}`, borderRadius: 8, padding: 4 }} />}
+        <span style={{ fontSize: '0.85rem' }}>{f.signedName}{!W4 && f.title ? `, ${f.title}` : ''}</span>
+        <button type="button" className="fin-btn" style={S.link} onClick={() => { setStep('attest'); window.scrollTo(0, 0); }}>Change</button>
+      </div>
     </>)}
     {err && <FinBanner th={th} tone="error">{err}</FinBanner>}
     {probs.length > 0 && <p style={{ fontSize: '0.8rem', color: th.muted }}>Still needed: {probs.join(', ')}</p>}
