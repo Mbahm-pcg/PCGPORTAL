@@ -23,7 +23,8 @@ import { requireActiveUser } from './auth-lib/require-user.js';
 import { STORES, ALL_STORES } from './tips-report-cron-background.mjs';
 import { syncDistricts, refreshStoreList } from './_shared/store-status.mjs';
 import { saveToDrive } from './transfer-notice.mjs';
-import { sendSms, sendPush } from './_shared/channels.mjs';
+import { sendSms, sendPush, sendHtmlEmail } from './_shared/channels.mjs';
+import { districtLeadersFor, timeOffNotice } from '../../src/district-leaders.mjs';
 import { PORTAL, isOwnApprover, approveAsSender, formApprovers, approversFor, mayDecide, approverNames, notifyFormApprovers, tellPerson, stampApproval, approverTitle, etNow, usDay } from './_shared/form-approval.mjs';
 import { auditForm } from './_shared/audit.mjs';
 import { CORPORATE, defaultPosition, missingTimeOffFields, timeOffProblem, timeOffFingerprint, timeOffFileName, timeOffAlertText, timeOffEmailHtml } from '../../src/time-off-request.mjs';
@@ -33,6 +34,32 @@ import { google } from 'googleapis';
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const blobs = () => getStore({ name: 'pcg-portal', siteID: process.env.PCG_SITE_ID, token: process.env.PCG_AUTH_TOKEN });
 const NOTIFY_KEY = 'pcg_time_off_notify_v1';
+
+// v23.55 (user, 2026-12-04): once a manager's time off is approved, their district's DM and Director (DO)
+// are told right away — email, text (no link), push, bell — "so if Danila calls out, Sharmin and Nusrat
+// know". A DM's own → their Director. Dates and hours only: the TYPE of leave can be medical, so it
+// stays with HR. src/district-leaders.mjs decides who; never throws (it must not stop the filing).
+async function tellDistrictLeaders(db, row, approvedBy) {
+  try {
+    const person = (await db`SELECT id, name, user_type, store_pc, district FROM users WHERE id = ${row.user_id}`)[0];
+    if (!person) return 0;
+    const users = await db`SELECT id, name, email, phone, user_type, district, director_districts, active FROM users WHERE active IS NOT FALSE AND user_type IN ('dm', 'director')`;
+    const { dms, directors } = districtLeadersFor(person, users, STORES);
+    const to = [...dms, ...directors];
+    if (!to.length) return 0;
+    const store = person.user_type === 'manager' ? STORES.find(s => String(s.pc) === String(person.store_pc))?.name : '';
+    const { title, line } = timeOffNotice(row, store, approvedBy); // tested: src/district-leaders.test.mjs
+    const ids = to.map(u => String(u.id));
+    await Promise.all([
+      to.some(u => u.email) ? sendHtmlEmail(to.map(u => u.email).filter(Boolean), title, `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222"><p>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p><p style="color:#666">Plan coverage for those days. HR has the request.</p></div>`) : null,
+      to.some(u => u.phone) ? sendSms(to.map(u => u.phone).filter(Boolean), `PCG: ${line}`) : null,
+      sendPush(blobs(), ids, title, line, `timeoff-dist-${row.id}`, '/'),
+    ].map(p => Promise.resolve(p).catch(e => console.warn('[time-off-request] district notice', e.message))));
+    const { bell } = await import('./_shared/form-approval.mjs');
+    await bell(ids, line, `timeoff-dist-${row.id}`, 'time_off_request');
+    return to.length;
+  } catch (e) { console.warn('[time-off-request] district leaders', e.message); return 0; }
+}
 const APPROVERS_KEY = 'pcg_time_off_approvers_v1'; // v23.22
 const ROLES = new Set(['manager', 'dm', 'director', 'executive', 'it']);
 const isSig = (s) => typeof s === 'string' && /^data:image\/png;base64,/.test(s) && s.length > 200 && s.length < 600000;
@@ -204,6 +231,18 @@ export default async function handler(request) {
   try {
     if (request.method === 'GET') {
       const url = new URL(request.url);
+      // v23.55: exec / IT — GET ?leaders=1 shows, for every store's manager and every DM, exactly who would
+      // get the "time off approved" notice. Read-only; names only (no emails / numbers).
+      if (url.searchParams.get('leaders')) {
+        if (!isStaff) return json(403, { error: 'Exec or IT only.' });
+        const people = await db`SELECT id, name, user_type, store_pc, district, director_districts, active FROM users WHERE active IS NOT FALSE AND user_type IN ('manager', 'dm', 'director')`;
+        const nm = (l) => l.map(u => u.name);
+        const managers = people.filter(u => u.user_type === 'manager').map(u => { const st = STORES.find(s => String(s.pc) === String(u.store_pc)); const r = districtLeadersFor(u, people, STORES);
+          return { manager: u.name, store: st?.name || (u.store_pc ? `PC ${u.store_pc} (not an open store)` : 'NO STORE SET'), district: r.district, dm: nm(r.dms), directors: nm(r.directors), warning: !r.district ? 'nobody told: no store / district' : !r.dms.length ? 'no DM for this district' : '' }; })
+          .sort((a, b) => (a.district || 99) - (b.district || 99) || a.store.localeCompare(b.store));
+        const dms = people.filter(u => u.user_type === 'dm').map(u => { const r = districtLeadersFor(u, people, STORES); return { dm: u.name, district: r.district, directors: nm(r.directors), warning: !r.district ? 'NO DISTRICT SET' : !r.directors.length ? 'no Director covers this district' : '' }; });
+        return json(200, { managers, dms });
+      }
       if (url.searchParams.get('queue')) {
         const appr = await getAppr();
         const canApprove = appr.ids.includes(String(authed.sub));
@@ -279,6 +318,7 @@ export default async function handler(request) {
       const res = await fileAndAlert(db, upd, upd.form_values || {}, pdf, docs);
       if (res.drive.saved) await db`UPDATE time_off_requests SET documents_data = NULL WHERE id = ${upd.id}`; // filed; no need to keep a second copy
       const filedOk = res.drive.saved && !res.alert?.error;
+      if (!refile) await tellDistrictLeaders(db, upd, upd.decided_by_name || myName); // v23.55: DM + DO, once
       // v23.50: not when they approved their own (an approver's own form, approved as it was sent)
       if ((!refile || filedOk) && String(upd.user_id) !== String(authed.sub)) await tellPerson(db, upd.user_id, { title: 'Time off approved', line: `${upd.decided_by_name || myName} approved your time off request (${usDay(upd.start_date)} to ${usDay(upd.return_date)}, ${Number(upd.total_hours)} h). ${filedOk ? "It's with HR now." : "Sending it to HR didn't fully go through yet; the approver was shown the error and can send it again."}`, pushTag: `timeoff-${upd.id}`, type: 'time_off_request', path: `/?timeOff=${upd.id}` });
       return json(200, { ok: res.drive.saved && !res.alert?.error, ...res });

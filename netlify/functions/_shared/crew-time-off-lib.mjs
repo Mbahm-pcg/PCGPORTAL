@@ -129,6 +129,21 @@ export function ensureTable(db) {
   })().catch(e => { ready = null; throw e; }));
 }
 
+// v23.54 (user, 2026-12-04: "if a manager happens to use the crew member one it will block them"):
+// Crew Time Off is for crew only. Anyone with their own Portal login as a leader (manager, DM,
+// Director, office staff, exec, IT) requests their own time off in Tools · Time Off Request — matched
+// by their Paycor employee id first, else their name. Used by the "Send a form" list, the invite, and
+// the poster (names hidden, picks + submissions refused).
+const LEADER_TYPES = ['manager', 'dm', 'director', 'office_staff', 'executive', 'it'];
+const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+export async function portalLeaders(db) {
+  const rows = await db`SELECT name, paycor_employee_id FROM users WHERE active IS NOT FALSE AND user_type = ANY(${LEADER_TYPES})`.catch(() => []);
+  const ids = new Set(rows.map(r => String(r.paycor_employee_id || '')).filter(Boolean));
+  const names = new Set(rows.map(r => normName(r.name)).filter(Boolean));
+  return (emp) => !!emp && (ids.has(String(emp.id || '')) || names.has(normName(emp.name)));
+}
+export const LEADER_MSG = (name) => `${name || 'This person'} has their own Portal login, so they request their own time off in Tools › Time Off Request (approved by Mike). Crew Time Off is for crew members only.`;
+
 export async function readList(key) {
   const raw = await blobs().get(key, { type: 'json' }).catch(() => null);
   const l = raw?.data ?? raw ?? {};

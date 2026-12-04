@@ -10,7 +10,7 @@ import { sql } from './_shared/db.mjs';
 import { STORES, ALL_STORES } from './tips-report-cron-background.mjs';
 import { refreshStoreList } from './_shared/store-status.mjs';
 import { loadRoster } from './transfer-notice.mjs';
-import { ensureTable, hashToken, posterOk, storeOf, docOk, notifyManagers, checkBadge, makePass, passOk } from './_shared/crew-time-off-lib.mjs';
+import { ensureTable, hashToken, posterOk, storeOf, docOk, notifyManagers, checkBadge, makePass, passOk, portalLeaders, LEADER_MSG } from './_shared/crew-time-off-lib.mjs';
 import { auditForm } from './_shared/audit.mjs';
 import { crewValues, missingCrewFields, crewProblem, positionFor } from '../../src/crew-time-off.mjs';
 
@@ -56,7 +56,8 @@ export default async (request) => {
         const st = storeOf(s);
         if (!st || !posterOk(s, k)) return json(200, { state: 'unknown' });
         const roster = await loadRoster().catch(() => ({ stores: {} }));
-        const employees = (roster.stores[String(st.pc)] || []).map(e => ({ id: e.id, name: e.name })).sort((a, b) => a.name.localeCompare(b.name));
+        const isLeader = await portalLeaders(db); // v23.54: managers etc. use Time Off Request — not listed here
+        const employees = (roster.stores[String(st.pc)] || []).filter(e => !isLeader(e)).map(e => ({ id: e.id, name: e.name })).sort((a, b) => a.name.localeCompare(b.name));
         return json(200, { mode: 'poster', store: st.name, location: st.name, employees, today: todayET() });
       }
       return json(400, { error: 'Missing link' });
@@ -71,6 +72,7 @@ export default async (request) => {
       const roster = await loadRoster().catch(() => ({ stores: {} }));
       const emp = (roster.stores[String(st.pc)] || []).find(e => e.id === String(body.employeeId || ''));
       if (!emp) return json(404, { error: 'Pick your name again.' });
+      if ((await portalLeaders(db))(emp)) return json(409, { error: LEADER_MSG(emp.name) }); // v23.54
       const c = await checkBadge(db, st, emp.id, body.badge);
       if (c.locked) return json(429, { error: 'Too many wrong badge IDs. Try again in 30 minutes, or ask your manager to send you the form.' });
       if (c.noBadge) return json(409, { error: "We can't check your badge ID yet. Ask your manager to send you the form." });
@@ -107,6 +109,7 @@ export default async (request) => {
       const roster = await loadRoster().catch(() => ({ stores: {} }));
       const emp = (roster.stores[String(st.pc)] || []).find(e => e.id === String(body.employeeId || ''));
       if (!emp) return json(404, { error: 'Pick your name from the list again.' });
+      if ((await portalLeaders(db))(emp)) return json(409, { error: LEADER_MSG(emp.name) }); // v23.54
       if (!passOk(body.pass, st.pc, emp.id)) return json(401, { error: 'Enter your badge ID again (it was more than 2 hours ago).' });
       if (v.employeeName !== emp.name) return json(400, { error: 'Pick your name from the list again.' });
       // the same person asking for the same dates twice while the first one still waits → once

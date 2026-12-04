@@ -17,7 +17,7 @@ import { loadRoster, saveToDrive } from './transfer-notice.mjs';
 import { emailWithFiles, saveDocToDrive } from './time-off-request.mjs';
 import { timeOffAlertText, timeOffEmailHtml } from '../../src/time-off-request.mjs';
 import { crewSummary, crewFileName, usDay, isEmail, isPhone } from '../../src/crew-time-off.mjs';
-import { baseFor, ensureTable, storeOf, newToken, hashToken, linkFor, linkExpiry, sendInvite, posterUrl, docUrl, officePeople, notifyOffice, tellCrew, stampApproval, approvalLine, readList } from './_shared/crew-time-off-lib.mjs';
+import { portalLeaders, LEADER_MSG, baseFor, ensureTable, storeOf, newToken, hashToken, linkFor, linkExpiry, sendInvite, posterUrl, docUrl, officePeople, notifyOffice, tellCrew, stampApproval, approvalLine, readList } from './_shared/crew-time-off-lib.mjs';
 import { sendSms, sendPush } from './_shared/channels.mjs';
 import { auditForm } from './_shared/audit.mjs';
 import { getMode as clashMode, setMode as setClashMode, runClashCheck, clashesForRequest } from './_shared/crew-schedule-clash.mjs';
@@ -106,7 +106,8 @@ export default async (request) => {
       const stores = STORES.filter(s => inScope(s.pc)).map(s => ({ pc: String(s.pc), name: s.name }));
       const roster = await loadRoster().catch(() => ({ stores: {} }));
       const employees = [];
-      for (const s of stores) for (const e of roster.stores[s.pc] || []) employees.push({ id: e.id, name: e.name, jobTitle: e.jobTitle, pc: s.pc });
+      const isLeader = await portalLeaders(db); // v23.54: shown greyed out — they use Time Off Request
+      for (const s of stores) for (const e of roster.stores[s.pc] || []) employees.push({ id: e.id, name: e.name, jobTitle: e.jobTitle, pc: s.pc, leader: isLeader(e) });
       employees.sort((a, b) => a.name.localeCompare(b.name));
       const rows = await db`SELECT id, via, pc, employee_name, job_title, status, created_at, submitted_at, form_values, documents, documents_data IS NOT NULL AS has_docs,
           (SELECT json_agg(json_build_object('name', d->>'name', 'type', d->>'type')) FROM jsonb_array_elements(CASE WHEN jsonb_typeof(documents_data) = 'array' THEN documents_data ELSE '[]'::jsonb END) d) AS doc_meta,
@@ -160,6 +161,7 @@ export default async (request) => {
       const roster = await loadRoster().catch(() => ({ stores: {} }));
       const emp = (roster.stores[String(body.pc)] || []).find(e => e.id === String(body.employeeId || ''));
       if (!emp) return json(404, { error: 'This employee is not on that store\'s active roster in Paycor.' });
+      if ((await portalLeaders(db))(emp)) return json(409, { error: LEADER_MSG(emp.name) }); // v23.54: crew only
       const token = newToken();
       const row = (await db`INSERT INTO crew_time_off (token_hash, link_expires_at, via, pc, employee_id, employee_name, job_title, invited_by, invited_by_name, invite_phone, invite_email)
         VALUES (${hashToken(token)}, ${linkExpiry().toISOString()}, 'link', ${String(body.pc)}, ${emp.id}, ${emp.name}, ${emp.jobTitle || null}, ${Number(authed.sub) || null}, ${myName}, ${phone || null}, ${email || null}) RETURNING *`)[0];

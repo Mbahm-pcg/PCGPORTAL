@@ -56,7 +56,16 @@ export async function prepareDoc(file) {
 const fmtSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const fmtHrs = (n) => (n == null || n === '' ? '—' : Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }));
 
-export function TimeOffRequest({ th, isMobile, onBack }) {
+// v23.54 (user, 2026-12-04): make it hard to miss who each time off tool is for.
+function WhoBox({ th, children, label, onClick }) {
+  return (
+    <div role="note" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.8rem', flexWrap: 'wrap', margin: '0.3rem 0 0.9rem', padding: '0.75rem 1rem', borderRadius: 12, border: `2px solid ${O}`, background: `${O}14`, fontSize: '0.92rem', color: th.text }}>
+      <span>{children}</span>
+      {onClick && <button type="button" className="fin-btn" onClick={onClick} style={{ background: O, color: '#fff', border: 'none', borderRadius: 10, padding: '0.45rem 0.9rem', fontWeight: 700, cursor: 'pointer' }}>{label}</button>}
+    </div>);
+}
+
+export function TimeOffRequest({ th, isMobile, onBack, onOpen }) {
   const S = finStyles(th);
   const [info, setInfo] = useState(null); // GET result
   const [error, setError] = useState(null);
@@ -167,6 +176,7 @@ export function TimeOffRequest({ th, isMobile, onBack }) {
       {onBack && <button type="button" className="fin-btn" onClick={onBack} style={{ ...S.link, color: th.muted, fontWeight: 600, marginBottom: '0.4rem' }}>Back to Tools</button>}
       <h2 style={S.title}>Time Off Request</h2>
       <ApprovalQueue th={th} isMobile={isMobile} fn="time-off-request" noun="Time off request" openKey="to_open" refresh={saved && saved.state === 'done' ? saved.id : 0} />
+      <WhoBox th={th} label="Go to Crew Time Off" onClick={onOpen ? () => onOpen('crew-time-off') : null}>This is for <b>your own</b> time off. Requesting for a <b>crew member</b>? Use <b>Crew Time Off</b>.</WhoBox>
       <p style={S.lede}>Request your own time off. Your name, contact details, position and location are filled in from your account. Every field is required; supporting documents are optional. It goes to Mike for approval, then to HR. Please allow 24–48 hours for HR to confirm your request.</p>
 
       {error && <FinBanner th={th} tone="error">{error}</FinBanner>}

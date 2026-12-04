@@ -41,7 +41,7 @@ function printPoster(storeName, url) {
 <style>body{font-family:Arial,sans-serif;text-align:center;margin:0;padding:48px 32px;color:#111}h1{font-size:44px;margin:16px 0 6px}h2{font-size:26px;font-weight:normal;margin:0 0 28px;color:#444}
 .qr{width:420px;height:420px;margin:0 auto}.qr svg{width:100%;height:100%}ol{display:inline-block;text-align:left;font-size:22px;line-height:1.6;margin:28px auto 0}small{display:block;margin-top:28px;color:#666;font-size:15px}
 @media print{@page{size:letter;margin:0.5in}}</style></head><body>
-<img src="${location.origin}/pcg-logo-form.jpg" style="height:90px" alt=""><h1>Need time off?</h1><h2>${store} crew: scan to request it</h2>
+<img src="${location.origin}/pcg-logo-form.jpg" style="height:90px" alt=""><h1>Need time off?</h1><h2>${store} crew members: scan to request it</h2><p style="font-size:14px;color:#555;margin:0 0 10px">Managers request their own time off in the PCG Portal (Tools &rsaquo; Time Off Request).</p>
 <div class="qr">${svg}</div><ol><li>Scan this code with your phone camera</li><li>Pick your name and fill in the form</li><li>Sign it and send it to your manager</li></ol>
 <small>You'll get a text when it's approved. Questions? Ask your manager.</small><script>window.onload=()=>setTimeout(()=>window.print(),400)</script></body></html>`);
   w.document.close();
@@ -142,7 +142,16 @@ function ClashAlerts({ th, clash, onChange, setMsg, setErr }) {
     </div>);
 }
 
-export function CrewTimeOff({ th, isMobile, onBack }) {
+// v23.54 (user, 2026-12-04): make it hard to miss who each time off tool is for.
+function WhoBox({ th, children, label, onClick }) {
+  return (
+    <div role="note" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.8rem', flexWrap: 'wrap', margin: '0.3rem 0 0.9rem', padding: '0.75rem 1rem', borderRadius: 12, border: `2px solid ${O}`, background: `${O}14`, fontSize: '0.92rem', color: th.text }}>
+      <span>{children}</span>
+      {onClick && <button type="button" className="fin-btn" onClick={onClick} style={{ background: O, color: '#fff', border: 'none', borderRadius: 10, padding: '0.45rem 0.9rem', fontWeight: 700, cursor: 'pointer' }}>{label}</button>}
+    </div>);
+}
+
+export function CrewTimeOff({ th, isMobile, onBack, onOpen }) {
   const S = finStyles(th);
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
@@ -197,6 +206,7 @@ export function CrewTimeOff({ th, isMobile, onBack }) {
     <div style={{ maxWidth: 920, margin: '0 auto', fontFamily: FONTS.body }}>
       {onBack && <button type="button" className="fin-btn" onClick={onBack} style={{ ...S.link, color: th.muted, fontWeight: 600, marginBottom: '0.4rem' }}>Back to Tools</button>}
       <h2 style={S.title}>Crew Time Off</h2>
+      <WhoBox th={th} label="Go to Time Off Request" onClick={onOpen ? () => onOpen('time-off-request') : null}>This is for your <b>crew members'</b> time off, <b>not your own</b>. Your own time off goes through <b>Time Off Request</b>.</WhoBox>
       <p style={S.lede}>Crew members request time off on their own phone, no login: send them their private form, or put up the store's QR poster. Their manager approves, then the office, then it's filed in Google Drive and HR has it.</p>
       {msg && <FinBanner th={th} tone="success">{msg}</FinBanner>}
       {err && <FinBanner th={th} tone="error">{err}</FinBanner>}
@@ -221,6 +231,8 @@ export function CrewTimeOff({ th, isMobile, onBack }) {
           {data.stores.length > 1 && <label style={S.fieldLabel}>Store<select className="fin-input" value={pc} onChange={e => { setPc(e.target.value); setEmp(null); }} style={S.input}><option value="">All my stores</option>{data.stores.map(s => <option key={s.pc} value={s.pc}>{s.name}</option>)}</select></label>}
           <label style={S.fieldLabel}>Crew member<input className="fin-input" value={emp ? emp.name : q} onChange={e => { if (emp) { setPhone(''); setEmail(''); setFromPaycor(null); } setEmp(null); setQ(e.target.value); }} placeholder="Type a name" style={S.input} /></label>
           {!emp && q.trim() && <div style={{ display: 'grid', gap: '0.3rem', maxHeight: 260, overflowY: 'auto' }}>{employees.map(e => (
+            e.leader ? <div key={e.pc + e.id} style={{ ...S.ghost, display: 'flex', justifyContent: 'space-between', textAlign: 'left', opacity: 0.55, cursor: 'not-allowed' }} title="They have a Portal login: their own time off goes through Time Off Request">
+              <span>{e.name} <span style={{ color: th.muted }}>{e.jobTitle}</span></span><span style={{ color: th.muted }}>Uses Time Off Request</span></div> :
             <button key={e.pc + e.id} type="button" className="fin-btn" onClick={() => { setEmp(e); setFromPaycor('loading'); call(`?contact=${encodeURIComponent(e.id)}&pc=${e.pc}`).then(b => { setFromPaycor(b); if (b.phone) setPhone(p => p || b.phone); if (b.email) setEmail(m => m || b.email); }).catch(() => setFromPaycor({})); }} style={{ ...S.ghost, justifyContent: 'space-between', display: 'flex', textAlign: 'left' }}>
               <span>{e.name} <span style={{ color: th.muted }}>{e.jobTitle}</span></span><span style={{ color: th.muted }}>{(data.stores.find(s => s.pc === e.pc) || {}).name}</span></button>))}
             {!employees.length && <span style={{ color: th.muted }}>No one by that name.</span>}</div>}
