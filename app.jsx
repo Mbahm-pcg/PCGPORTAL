@@ -9,6 +9,9 @@ import { TerminationsReport } from './src/terminations-ui.jsx';
 import { LeaderTerminations } from './src/leader-terminations-ui.jsx';
 import { CrewTimeOff, qrSvg } from './src/crew-time-off-ui.jsx';
 import { CrewTimeOffForm } from './src/crew-time-off-form-ui.jsx';
+import { TaxForms } from './src/tax-forms-ui.jsx';
+import { TaxFormPage } from './src/tax-forms-form-ui.jsx';
+import { accessAllowed, accessKeyOn, accessToggleValue } from './src/access-defaults.mjs';
 import { ApprovalInbox } from './src/approval-inbox-ui.jsx';
 import { TransferNotice } from './src/transfer-notice-ui.jsx';
 import { PayIncrease } from './src/pay-increase-ui.jsx';
@@ -18586,7 +18589,7 @@ function AccessMatrix({ th, user, users, accessOverrides, setAccessOverrides, sh
   const isLocked = (rt, tabId) =>
     (tabId === 'admin' && (rt === 'executive' || rt === 'it')) ||
     (rt === 'store_tablet' && (tabId === 'tickets' || tabId === 'tasks'));
-  const isOn = (rt, tabId) => ov[rt]?.[tabId] !== false;
+  const isOn = (rt, tabId) => accessKeyOn(ov, rt, tabId); // v23.52: honours entries that start switched off
   const toggle = (rt, tabId) => {
     if (isLocked(rt, tabId)) {
       showAlert && showAlert('error', rt === 'store_tablet' ? 'Store Tablet is a fixed Tickets + Tasks kiosk view — these can’t be turned off.' : 'The Admin console stays visible for IT/Executive — lockout guard.');
@@ -18594,7 +18597,8 @@ function AccessMatrix({ th, user, users, accessOverrides, setAccessOverrides, sh
     }
     setAccessOverrides(prev => {
       const next = { ...prev, [rt]: { ...(prev[rt] || {}) } };
-      if (next[rt][tabId] === false) delete next[rt][tabId]; else next[rt][tabId] = false;
+      const val = accessToggleValue(prev, rt, tabId); // v23.52: undefined = back to its default
+      if (val === undefined) delete next[rt][tabId]; else next[rt][tabId] = val;
       if (Object.keys(next[rt]).length === 0) delete next[rt];
       return next;
     });
@@ -19459,6 +19463,10 @@ const NOTIFY_ICONS = {
   transferNotice: <><path d="M4 8h13M13 4l4 4-4 4"/><path d="M20 16H7M11 12l-4 4 4 4"/></>,
   violationNotice: <><path d="M12 3 2.5 20h19Z"/><path d="M12 10v4M12 17h.01"/></>,
   missingHoursApprovers: <><circle cx="11" cy="12" r="8"/><path d="M11 8v4l2.5 1.5"/><path d="M19.5 3.5v5M17 6h5"/></>,
+  w4Approvers: <><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h6"/><path d="M14 3v5h5v4"/><path d="m15 18 2 2 4-4"/></>,
+  w4Done: <><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8Z"/><path d="M14 3v5h5"/><path d="M9 15l2 2 4-4"/></>,
+  w9Senders: <><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h5"/><path d="M14 3v5h5v3"/><path d="M14 17h7M18 14l3 3-3 3"/></>,
+  w9Done: <><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8Z"/><path d="M14 3v5h5"/><path d="M8.5 14h7M8.5 17.5h4.5"/></>,
   crewTimeOffOffice: <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2.2"/></>,
   leaderTermAsk: <><circle cx="9" cy="7" r="4"/><path d="M2 21v-1.5A5.5 5.5 0 0 1 7.5 14h3"/><path d="M14 13h7v5h-4l-3 2.5Z"/></>,
   leaderTermIt: <><rect x="4" y="10.5" width="16" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><path d="M12 14.5v3"/></>,
@@ -19490,7 +19498,7 @@ const NOTIFY_TAGS = {
   project: 'Project notifications', ticket: 'Ticket notifications', fleet: 'Vehicle due-date alerts',
   foodLicense: 'Food license reminders', systemHealth: 'System health alerts',
   minorTimecard: 'Minor timecard escalations', weeklyHoursSchedule: 'Weekly hours report',
-  transferNotice: 'Transfer notices', violationNotice: 'Violation notices', payIncrease: 'Pay rate changes', payIncreaseApprovers: 'Pay rate change approvals', payIncreaseOffice: 'Pay rate change office step', payIncreasePaycor: 'Pay rate change Paycor updates', timeOffRequest: 'Time off requests', violationApprovers: 'Violation notice approvals', resignationLetter: 'Resignation letters', missingHoursApprovers: 'Missing hours approvals', transferApprovers: 'Transfer notice approvals', leaderTermAsk: 'Leader termination (asked)', crewTimeOffOffice: 'Crew time off (office)', leaderTermIt: 'Leader termination (IT)', timeOffApprovers: 'Time off approvals',
+  transferNotice: 'Transfer notices', violationNotice: 'Violation notices', payIncrease: 'Pay rate changes', payIncreaseApprovers: 'Pay rate change approvals', payIncreaseOffice: 'Pay rate change office step', payIncreasePaycor: 'Pay rate change Paycor updates', timeOffRequest: 'Time off requests', violationApprovers: 'Violation notice approvals', resignationLetter: 'Resignation letters', missingHoursApprovers: 'Missing hours approvals', transferApprovers: 'Transfer notice approvals', leaderTermAsk: 'Leader termination (asked)', crewTimeOffOffice: 'Crew time off (office)', leaderTermIt: 'Leader termination (IT)', timeOffApprovers: 'Time off approvals', w4Approvers: 'W-4 approvals', w4Done: 'W-4 completed', w9Senders: 'W-9 senders', w9Done: 'W-9 completed',
 };
 const nIco = (k, c, s = 16) => <HubIcon d={NOTIFY_ICONS[k]} color={c} size={s} />;
 // Initials from the Portal user who owns the address (e.g. "MB" for Mike Bahm),
@@ -19835,7 +19843,7 @@ function AdminSettings({ globalNotifyEmails, setGlobalNotifyEmails, ticketNotify
   const [nfOpen, setNfOpen] = useState({ ops: true });
   // v22.2: recipient counts for every pill, not just Project/Ticket. Loaded once
   // here, then kept live by each ManualNotifyListPanel's onCountChange.
-  const NOTIFY_BLOB_KEYS = { fleet: 'pcg_fleet_notify_v1', foodLicense: 'pcg_food_license_notify_v1', systemHealth: 'pcg_system_health_notify_v1', minorTimecard: 'pcg_minor_timecard_notify_v1', weeklyHoursSchedule: 'pcg_weekly_hours_schedule_notify_v1', transferNotice: 'pcg_transfer_notice_notify_v1', payIncrease: 'pcg_pay_increase_notify_v1', payIncreaseApprovers: 'pcg_pay_increase_approvers_v1', violationNotice: 'pcg_violation_notice_notify_v1', timeOffRequest: 'pcg_time_off_notify_v1', violationApprovers: 'pcg_violation_approvers_v1', resignationLetter: 'pcg_resignation_notify_v1', missingHoursApprovers: 'pcg_missing_hours_approvers_v1', payIncreaseOffice: 'pcg_pay_increase_office_step_v1', payIncreasePaycor: 'pcg_pay_increase_paycor_notify_v1', transferApprovers: 'pcg_transfer_approvers_v1', leaderTermAsk: 'pcg_leader_termination_notify_v1', crewTimeOffOffice: 'pcg_crew_time_off_office_v1', leaderTermIt: 'pcg_leader_termination_it_v1', timeOffApprovers: 'pcg_time_off_approvers_v1' };
+  const NOTIFY_BLOB_KEYS = { fleet: 'pcg_fleet_notify_v1', foodLicense: 'pcg_food_license_notify_v1', systemHealth: 'pcg_system_health_notify_v1', minorTimecard: 'pcg_minor_timecard_notify_v1', weeklyHoursSchedule: 'pcg_weekly_hours_schedule_notify_v1', transferNotice: 'pcg_transfer_notice_notify_v1', payIncrease: 'pcg_pay_increase_notify_v1', payIncreaseApprovers: 'pcg_pay_increase_approvers_v1', violationNotice: 'pcg_violation_notice_notify_v1', timeOffRequest: 'pcg_time_off_notify_v1', violationApprovers: 'pcg_violation_approvers_v1', resignationLetter: 'pcg_resignation_notify_v1', missingHoursApprovers: 'pcg_missing_hours_approvers_v1', payIncreaseOffice: 'pcg_pay_increase_office_step_v1', payIncreasePaycor: 'pcg_pay_increase_paycor_notify_v1', transferApprovers: 'pcg_transfer_approvers_v1', leaderTermAsk: 'pcg_leader_termination_notify_v1', crewTimeOffOffice: 'pcg_crew_time_off_office_v1', leaderTermIt: 'pcg_leader_termination_it_v1', timeOffApprovers: 'pcg_time_off_approvers_v1', w4Approvers: 'pcg_w4_approvers_v1', w4Done: 'pcg_w4_done_v1', w9Senders: 'pcg_w9_senders_v1', w9Done: 'pcg_w9_done_v1' };
   const [notifCounts, setNotifCounts] = useState({});
   useEffect(() => {
     Object.entries(NOTIFY_BLOB_KEYS).forEach(([id, key]) => {
@@ -20084,6 +20092,10 @@ function AdminSettings({ globalNotifyEmails, setGlobalNotifyEmails, ticketNotify
                 { id: 'transferNotice', label: 'Transfer Notice', count: notifCounts.transferNotice },
                 { id: 'resignationLetter', label: 'Resignation Letter', count: notifCounts.resignationLetter },
                 { id: 'crewTimeOffOffice', label: 'Crew time off (office)', count: notifCounts.crewTimeOffOffice },
+                { id: 'w4Approvers', label: 'W-4 approval', count: notifCounts.w4Approvers },
+                { id: 'w4Done', label: 'W-4 completed', count: notifCounts.w4Done },
+                { id: 'w9Senders', label: 'W-9 senders', count: notifCounts.w9Senders },
+                { id: 'w9Done', label: 'W-9 completed', count: notifCounts.w9Done },
                 { id: 'leaderTermAsk', label: 'Leader termination', count: notifCounts.leaderTermAsk },
                 { id: 'leaderTermIt', label: 'Leader termination (IT)', count: notifCounts.leaderTermIt },
                 { id: 'interviewReminders', label: 'Interview Reminders' },
@@ -20408,6 +20420,27 @@ function AdminSettings({ globalNotifyEmails, setGlobalNotifyEmails, ticketNotify
         <ManualNotifyListPanel th={th} user={user} users={users} showAlert={showAlert} blobKey="pcg_crew_time_off_office_v1" tagKey="crewTimeOffOffice" onCountChange={setNotifCount('crewTimeOffOffice')}
           description="The office step of Tools · Crew Time Off (e.g. Roxy). After a crew member's manager approves their time off, these people get an email, a text and a push, and a reminder every 3 hours; approving files it in Google Drive and alerts the Time Off Request list (HR). Add them by name (that's what lets them approve). While no one is here, the people on Pay Rate Change office step do it."
           smsLabel="Crew time off (office) SMS Numbers" />
+      )}
+      {/* v23.52 Tools · W-4 / W-9 — added BY NAME (that's what gives the rights). */}
+      {notifSubTab === 'w4Approvers' && isFullAdmin(user) && (
+        <ManualNotifyListPanel th={th} user={user} users={users} showAlert={showAlert} blobKey="pcg_w4_approvers_v1" tagKey="w4Approvers" onCountChange={setNotifCount('w4Approvers')}
+          description="Who approves a W-4 before the link goes to the employee (Tools · W-4 / W-9). They get an email, a push and the bell for each request; a W-4 sent by someone on this list skips approval. Add them by name (that's what lets them approve and open signed W-4s). While no one is here, exec and IT do it."
+          smsLabel="W-4 approval SMS Numbers" />
+      )}
+      {notifSubTab === 'w4Done' && isFullAdmin(user) && (
+        <ManualNotifyListPanel th={th} user={user} users={users} showAlert={showAlert} blobKey="pcg_w4_done_v1" tagKey="w4Done" onCountChange={setNotifCount('w4Done')}
+          description="Payroll: told when an employee signs their W-4 — an email with the Google Drive link (never the form or the Social Security number), a text and a push. People added by name can also open signed W-4s in Tools · W-4 / W-9."
+          smsLabel="W-4 completed SMS Numbers" />
+      )}
+      {notifSubTab === 'w9Senders' && isFullAdmin(user) && (
+        <ManualNotifyListPanel th={th} user={user} users={users} showAlert={showAlert} blobKey="pcg_w9_senders_v1" tagKey="w9Senders" onCountChange={setNotifCount('w9Senders')}
+          description="Who can send W-9s to vendors (Tools · W-4 / W-9), whatever their role — e.g. Ahmed, Bill, Sam, Payables. Add them by name; only they see the W-9 side. While no one is here, exec and IT can."
+          smsLabel="W-9 senders SMS Numbers" />
+      )}
+      {notifSubTab === 'w9Done' && isFullAdmin(user) && (
+        <ManualNotifyListPanel th={th} user={user} users={users} showAlert={showAlert} blobKey="pcg_w9_done_v1" tagKey="w9Done" onCountChange={setNotifCount('w9Done')}
+          description="Payables: told when a vendor signs their W-9 — an email with the Google Drive link (never the form or the tax ID), a text and a push. People added by name can also open signed W-9s in Tools · W-4 / W-9."
+          smsLabel="W-9 completed SMS Numbers" />
       )}
       {notifSubTab === 'leaderTermAsk' && isFullAdmin(user) && (
         <ManualNotifyListPanel th={th} user={user} users={users} showAlert={showAlert} blobKey="pcg_leader_termination_notify_v1" tagKey="leaderTermAsk" onCountChange={setNotifCount('leaderTermAsk')}
@@ -24430,6 +24463,7 @@ const HUB_SUBITEMS = {
     { id: 'missing-hours', label: 'Missing Hours' },
     { id: 'time-off-request', label: 'Time Off Request' },
     { id: 'crew-time-off', label: 'Crew Time Off' },
+    { id: 'tax-forms', label: 'W-4 / W-9' },
     { id: 'pay-increase', label: 'Pay Rate Change' },
   ],
   finance: [
@@ -24500,7 +24534,8 @@ const MISSING_HOURS_ROLES = new Set(['executive', 'it', 'dm', 'director', 'manag
 // approver (Mike) and, once approved, to the office.
 // v23.0: office_staff too — the office step (effective date) is done by people on the Pay Rate Change (office) list.
 const PAY_INCREASE_ROLES = new Set(['executive', 'it', 'dm', 'director', 'manager', 'office_staff']);
-const accessSubOn = (overrides, rt, hubId, subId) => (overrides?.[rt]?.[`${hubId}:${subId}`]) !== false;
+// v23.52: some entries start switched OFF for some roles (src/access-defaults.mjs) until turned on.
+const accessSubOn = (overrides, rt, hubId, subId) => accessAllowed(overrides, rt, hubId, subId);
 
 
 // ── Admin Console — one flat tab bar, no nested settings page ───────────────
@@ -25446,7 +25481,7 @@ function AuditLogSection({ th, user, users, accent }) {
   const PAGE = 50;
   // v23.38 HR form steps (type 'form'): readable names, colours, and a "Forms only" switch.
   const [formsOnly, setFormsOnly] = React.useState(false);
-  const FORM_NAMES = { pay_rate: 'Pay Rate Change', transfer: 'Transfer Notice', time_off: 'Time Off', violation: 'Violation Notice', missing_hours: 'Missing Hours', resignation: 'Resignation Letter', crew_time_off: 'Crew Time Off' };
+  const FORM_NAMES = { pay_rate: 'Pay Rate Change', transfer: 'Transfer Notice', time_off: 'Time Off', violation: 'Violation Notice', missing_hours: 'Missing Hours', resignation: 'Resignation Letter', crew_time_off: 'Crew Time Off', w4: 'Form W-4', w9: 'Form W-9' };
   const actionText = (e) => { if (e.type !== 'form' || !e.action) return e.action || '—'; const [f, step] = e.action.split('.'); return `${FORM_NAMES[f] || f}: ${String(step || '').replace(/_/g, ' ')}`; };
   const formColor = (a) => (/sent_back|refused|withdrawn/.test(a) ? '#ef4444' : /approved|completed|filed|signed/.test(a) ? '#16a34a' : '#0ea5e9');
   const whoDid = (e) => (e.userId ? userName(e.userId) : (e.meta?.byName || '—'));
@@ -30318,6 +30353,7 @@ const computeRoleTabs = (user) => {
     { id: "pay-increase", label: "Pay Rate Change", icon: (c) => ICONS.payIncrease(c) },
     { id: "time-off-request", label: "Time Off Request", icon: (c) => ICONS.timeOffRequest(c) },
     { id: "crew-time-off", label: "Crew Time Off", icon: (c) => ICONS.crewTimeOff(c) },
+    { id: "tax-forms", label: "W-4 / W-9", icon: (c) => ICONS.taxForms(c) },
     { id: "missing-hours", label: "Missing Hours", icon: (c) => ICONS.missingHours(c) },
     { id: "tasks",     label: "Tasks",        icon: (c) => ICONS.todos(c) },
     { id: "locations", label: "Locations",    icon: (c) => ICONS.locations(c) },
@@ -30393,6 +30429,7 @@ const computeRoleTabs = (user) => {
     { id: "team-hub",   label: "Team & Sites", icon: (c) => ICONS.briefcase(c), noPinToggle: true },
     { id: "system-hub", label: "System",       icon: (c) => ICONS.folder(c), noPinToggle: true },
     { id: "crew-time-off", label: "Crew Time Off", icon: (c) => ICONS.crewTimeOff(c) },
+    { id: "tax-forms", label: "W-4 / W-9", icon: (c) => ICONS.taxForms(c) },
   ];
   // Field Operations Auditor → base workspace + audits (conduct/review) + pulse/map. Tickets is in BASE_TABS.
   if (ut === "auditor") return [
@@ -30418,6 +30455,7 @@ const computeRoleTabs = (user) => {
     { id: "pay-increase", label: "Pay Rate Change", icon: (c) => ICONS.payIncrease(c) },
     { id: "time-off-request", label: "Time Off Request", icon: (c) => ICONS.timeOffRequest(c) },
     { id: "crew-time-off", label: "Crew Time Off", icon: (c) => ICONS.crewTimeOff(c) },
+    { id: "tax-forms", label: "W-4 / W-9", icon: (c) => ICONS.taxForms(c) },
     { id: "missing-hours", label: "Missing Hours", icon: (c) => ICONS.missingHours(c) },
     { id: "tasks",     label: "Tasks",        icon: (c) => ICONS.todos(c) },
     { id: "locations", label: "My Locations", icon: (c) => ICONS.locations(c) },
@@ -30450,6 +30488,7 @@ const computeRoleTabs = (user) => {
     { id: "pay-increase", label: "Pay Rate Change", icon: (c) => ICONS.payIncrease(c) },
     { id: "time-off-request", label: "Time Off Request", icon: (c) => ICONS.timeOffRequest(c) },
     { id: "crew-time-off", label: "Crew Time Off", icon: (c) => ICONS.crewTimeOff(c) },
+    { id: "tax-forms", label: "W-4 / W-9", icon: (c) => ICONS.taxForms(c) },
     { id: "missing-hours", label: "Missing Hours", icon: (c) => ICONS.missingHours(c) },
     { id: "tasks",     label: "Tasks",        icon: (c) => ICONS.todos(c) },
     { id: "locations", label: "My Locations", icon: (c) => ICONS.locations(c) },
@@ -30474,6 +30513,7 @@ const computeRoleTabs = (user) => {
   if (ut === "construction") return [
     ...BASE_TABS,
     { id: "tools-hub", label: "Tools", icon: (c) => ICONS.tools(c), noPinToggle: true },
+    { id: "tax-forms", label: "W-4 / W-9", icon: (c) => ICONS.taxForms(c) }, // v23.52 W-9 senders (e.g. Bill)
     { id: "district-alignment", label: "District Alignment", icon: (c) => ICONS.tools(c) },
     { id: "terminations", label: "Terminations", icon: (c) => ICONS.terminations(c) },
     { id: "locations", label: "Locations", icon: (c) => ICONS.locations(c) },
@@ -31820,7 +31860,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.51";
+const APP_VERSION = "v23.52";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -51684,6 +51724,17 @@ function PCGPortal() {
     },
   }), []);
   useEffect(() => { if (updateReady && !user) reloadForUpdate(); }, [updateReady, user]);
+  // v23.52: may this person use Tools · W-4 / W-9? (W-4: role + Admin · Access; W-9: the senders list,
+  // any role — so the server answers, once per sign-in)
+  const [taxAccess, setTaxAccess] = useState(null);
+  useEffect(() => {
+    if (!user) { setTaxAccess(null); return; }
+    let on = true;
+    fetch('/.netlify/functions/tax-forms?probe=1', { credentials: 'include', cache: 'no-store', headers: { ...authHeader() } })
+      .then(r => (r.ok ? r.json() : null)).then(b => { if (on) setTaxAccess(b); }).catch(() => {});
+    return () => { on = false; };
+  }, [user?.id]);
+  const taxFormsOk = !!(taxAccess && (taxAccess.canW4 || taxAccess.canW9 || taxAccess.viewW4 || taxAccess.viewW9));
   // v23.44: the page opened before sign-in and storage refused it (see storageFetch) → reload once now
   // that there's a session, so every screen loads real data before anything can be saved.
   useEffect(() => {
@@ -54618,6 +54669,7 @@ function PCGPortal() {
               { id: 'hours-report', name: 'Hours Report', sub: 'Any store, any date range — per-employee hours broken into weekly columns + total, exportable.', show: (isFullAdmin(user) || isOfficeStaff) && accessSubOn(accessOverrides, user?.userType, 'tools-hub', 'hours-report'), icon: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></> },
               // v22.33: on for every role by default; switch it off per role in Admin · Access.
               // What each person sees inside is scoped server-side (DM → district, manager → store).
+              { id: 'tax-forms', name: 'W-4 / W-9', sub: 'Send employees a W-4 or vendors a W-9 to fill in and sign on their phone, no login. W-4s are approved first; signed forms are encrypted, filed in Drive, and payroll / payables are told.', show: taxFormsOk, icon: <><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8Z"/><path d="M14 3v5h5"/><path d="M8 12h4M8 15h8"/><path d="M8 18.5c1-1 1.8-1 2.5 0s1.5 1 2.5 0"/></> },
               { id: 'crew-time-off', name: 'Crew Time Off', sub: 'Crew members request time off on their phone, no login: send them their form or print a store QR poster. Manager approves, then the office.', show: CREW_TIME_OFF_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, 'tools-hub', 'crew-time-off'), icon: <><circle cx="8" cy="7" r="3.2"/><path d="M2.5 19a5.5 5.5 0 0 1 9.5-3.8"/><rect x="13" y="12" width="8.5" height="8.5" rx="1.5"/><path d="M13 15.5h8.5M15.5 10.5v3M19 10.5v3"/></> },
               { id: 'leader-terminations', name: 'Leader Terminations', sub: 'A Store Manager, DM or Director terminated in Paycor: Mike, Sam and Krunal reply YES by text, their portal login goes off and IT gets the checklist.', show: (user?.userType === 'executive' || user?.userType === 'it') && accessSubOn(accessOverrides, user?.userType, 'tools-hub', 'leader-terminations'), icon: <><circle cx="9" cy="7" r="4"/><path d="M2 21v-1.5A5.5 5.5 0 0 1 7.5 14h4"/><rect x="14.5" y="13.5" width="7" height="7.5" rx="1.5"/><path d="M16 13.5V12a2 2 0 0 1 4 0v1.5"/></> },
               { id: 'terminations', name: 'Terminations', sub: 'Who left, by store — quarter and half-year views from Paycor.', show: accessSubOn(accessOverrides, user?.userType, 'tools-hub', 'terminations'), icon: <><circle cx="9" cy="7" r="4"/><path d="M2 21v-1.5A5.5 5.5 0 0 1 7.5 14h3a5.5 5.5 0 0 1 3.9 1.6"/><path d="M16 18h6"/><path d="M19 15l3 3-3 3"/></> },
@@ -54642,6 +54694,7 @@ function PCGPortal() {
           })()}
           {tab === "district-alignment" && <DistrictAlignmentTool user={user} th={th} stores={openStores} users={users} onBack={() => setTab('tools-hub')} setStores={setStores} districts={districts} setDistricts={setDistricts} setUsers={setUsers} />}
           {tab === "hours-report" && (isFullAdmin(user) || isOfficeStaff) && <EmployeeHoursReport th={th} stores={openStores} user={user} />}
+          {tab === "tax-forms" && taxFormsOk && <TaxForms th={th} isMobile={isMobile} onBack={() => setTab('tools-hub')} />}
           {tab === "crew-time-off" && CREW_TIME_OFF_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, 'tools-hub', 'crew-time-off') && <CrewTimeOff th={th} isMobile={isMobile} onBack={() => setTab('tools-hub')} />}
           {tab === "leader-terminations" && (user?.userType === 'executive' || user?.userType === 'it') && accessSubOn(accessOverrides, user?.userType, 'tools-hub', 'leader-terminations') && <LeaderTerminations th={th} isMobile={isMobile} onBack={() => setTab('tools-hub')} />}
           {tab === "terminations" && accessSubOn(accessOverrides, user?.userType, 'tools-hub', 'terminations') && <TerminationsReport th={th} user={user} isMobile={isMobile} onBack={() => setTab('tools-hub')} />}
@@ -54693,5 +54746,7 @@ const SIGN_TOKEN = new URLSearchParams(window.location.search).get('sign');
 // v23.30: a crew member's time off form — no sign-in (private link ?crew=, or a store poster ?crewStore=)
 const CREW_TOKEN = new URLSearchParams(window.location.search).get('crew');
 const CREW_STORE = new URLSearchParams(window.location.search).get('crewStore');
+// v23.52: a W-4 / W-9 link (?taxform=<token>) — the form only, no sign-in
+const TAX_TOKEN = new URLSearchParams(window.location.search).get('taxform');
 ReactDOM.createRoot(document.getElementById("root")).render(SIGN_TOKEN ? <RemoteSignPage token={SIGN_TOKEN} />
-  : (CREW_TOKEN || CREW_STORE) ? <CrewTimeOffForm token={CREW_TOKEN} store={CREW_STORE} /> : <PCGPortal />);
+  : (CREW_TOKEN || CREW_STORE) ? <CrewTimeOffForm token={CREW_TOKEN} store={CREW_STORE} /> : TAX_TOKEN ? <TaxFormPage token={TAX_TOKEN} /> : <PCGPortal />);

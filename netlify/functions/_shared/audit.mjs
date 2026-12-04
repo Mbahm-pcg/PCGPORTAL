@@ -10,6 +10,7 @@ import { STORES } from '../tips-report-cron-background.mjs';
 export const FORM_LABEL = {
   pay_rate: 'Pay Rate Change', transfer: 'Transfer Notice', time_off: 'Time Off Request', violation: 'Violation Notice',
   missing_hours: 'Missing Hours', resignation: 'Resignation Letter', crew_time_off: 'Crew Time Off',
+  w4: 'Form W-4', w9: 'Form W-9', // v23.52
 };
 const storeName = (pc) => STORES.find(s => String(s.pc) === String(pc))?.name || (pc ? `PC ${pc}` : '');
 

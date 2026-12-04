@@ -202,6 +202,16 @@ netlify/functions/
                                 it immediately once registered. Registration itself is manual, via
                                 paycor.mjs's `registerWebhook`/`listWebhooks` actions (exec/it only) —
                                 not yet exercised against production.
+  # ── W-4 / W-9 (v23.52) ──
+  tax-forms.mjs               — Tools · W-4 / W-9 staff side: W-4 request → W-4 approval list (an approver's own
+                                skips it) → private link emailed (Resend-tracked) → Complete; W-9 (W-9 senders list,
+                                any role) goes straight out. Lists: pcg_w4_approvers_v1, pcg_w4_done_v1 (payroll),
+                                pcg_w9_senders_v1, pcg_w9_done_v1 (payables). Tile starts OFF for manager/dm/director
+                                (src/access-defaults.mjs — default-off Access Matrix entries).
+  tax-forms-form.mjs          — the no-login form (?taxform=<token>): fills the OFFICIAL IRS form (embedded by
+                                scripts/embed-irs-forms.mjs → _shared/irs-forms.mjs), encrypts answers + PDF
+                                (_shared/tax-crypto.mjs), files in Drive, tells the completed list a Drive link only.
+                                The SSN/TIN is typed by the person and never logged / emailed / shown unmasked.
   # ── Construction / Projects (Philadelphia open data) ──
   philly-data.js              — 6 city APIs: property, licenses, violations, 311, crime, appeals
   philly-zoning.js            — Zoning + AIS address normalization (OPA lookup)
@@ -494,6 +504,7 @@ External API → Netlify Function (proxy/cron) → Netlify Blob / Neon → Front
 | `MINOR_TIMECARD_LIVE` / `MINOR_TIMECARD_SHADOW_EMAIL` | Minor-timecard cron mode (same 3-state shape as `NO_CLOCKIN_LIVE`): unset = log-only (detects + logs, sends nothing, writes nothing — safe to deploy unconfigured), `shadow` = every email redirected to `MINOR_TIMECARD_SHADOW_EMAIL` labelled with who it would have reached (issue state still written), `true` = real manager/DM/office-staff/exec. **Before switching `shadow` → `true`, clear the `pcg_minor_timecard_issues_v1` blob** — shadow runs write real `escalatedAt` and real `exec_backstop` notification records, which would otherwise suppress the real backstop and make a manager's first-ever email an already-escalated "Day 12" notice. Full runbook in `minor-timecard-followup-cron.mjs`'s header |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_EMAIL` / `VAPID_SUBJECT` | Web push |
 | `PAYCOR_WEBHOOK_SECRET` | Event Secret for verifying `paycor-webhook-background.mjs` deliveries — unset = signature verification skipped (loud warning), only safe before the webhook is actually registered with Paycor via `registerWebhook`. Set it to the secret that registration call returns. |
+| `TAX_FORMS_KEY` | Tools · W-4 / W-9 (v23.52): AES-256-GCM key (32 random bytes, base64) that encrypts every W-4 / W-9 answer set and signed PDF in `tax_forms`. **Never change or delete it** — signed forms can only be decrypted with it. Unset = the forms refuse to send / take a submission (fail closed). `W4_DRIVE_FOLDER_ID` / `W9_DRIVE_FOLDER_ID` = their Shared Drives (W-4 falls back to the Time Off folder; W-9 stays in the portal with "File again" until set). |
 | `OFFICE_LEGAL_ENTITY_ID` | Office Hourly Time Clock: the office/corporate Paycor legal entity ID (`193872`, "People Capital Group LLC") — read server-side only, in `office-clock-send-background.mjs`; never client-supplied. |
 
 ---

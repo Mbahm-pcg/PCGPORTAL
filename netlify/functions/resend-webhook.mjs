@@ -1,7 +1,8 @@
 // resend-webhook.mjs — Resend's email events for signing-link emails (v22.91).
 //
 // Resend → POST here for email.delivered / email.bounced / email.complained / email.opened. Only the
-// signing-link emails (violation-sign.mjs saves each one's Resend id) are tracked; any other email's
+// signing-link emails (violation-sign.mjs saves each one's Resend id) and, since v23.52, the W-4 / W-9 link
+// emails (tax-forms-lib.mjs) are tracked; any other email's
 // event is acknowledged and ignored. Shown on the Waiting on signature lists as a row of steps; a
 // bounce also alerts whoever sent the link.
 //
@@ -10,6 +11,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { sql } from './_shared/db.mjs';
 import { recordEmailEvent } from './violation-sign.mjs';
+import { recordTaxEmailEvent } from './_shared/tax-forms-lib.mjs';
 
 const TOLERANCE_S = 5 * 60;
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -39,7 +41,8 @@ export default async (request) => {
   const emailId = evt?.data?.email_id;
   if (!emailId || !/^email\.(delivered|bounced|complained|opened)$/.test(type)) return json(200, { ok: true, ignored: true });
   try {
-    const tracked = await recordEmailEvent(sql(), type, String(emailId), evt.data);
+    // v23.52: W-4 / W-9 link emails are tracked the same way
+    const tracked = (await recordEmailEvent(sql(), type, String(emailId), evt.data)) || (await recordTaxEmailEvent(sql(), type, String(emailId), evt.data));
     return json(200, { ok: true, tracked });
   } catch (e) {
     console.error('[resend-webhook]', type, e.message);
