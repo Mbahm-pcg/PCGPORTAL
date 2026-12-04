@@ -26,7 +26,7 @@ import { cleanRates, currentRate, compareToForm, buildNewRate, canMoveEffective,
 import { callPaycor } from './paycor.mjs';
 import { auditForm } from './_shared/audit.mjs';
 // v23.26 (review): the shared helpers instead of copies (escaping, dates, the bell).
-import { esc, usDay, etNow, bell as sharedBell, mayDecide, minusSubmitter, isOwnApprover, approveAsSender } from './_shared/form-approval.mjs';
+import { esc, usDay, etNow, bell as sharedBell, mayDecide, minusSubmitter, isOwnApprover, approveAsSender, stampApproval, tellPerson, closeProblem, closeNote, closeStampLine } from './_shared/form-approval.mjs';
 import { createHash } from 'node:crypto';
 import { sql } from './_shared/db.mjs';
 import { requireActiveUser, claimDistricts } from './auth-lib/require-user.js';
@@ -448,6 +448,7 @@ export default async function handler(request) {
       }
       if (listView) {
         const item = (r) => ({ id: r.id, pc: r.pc, storeName: storeOf(r.pc)?.name || '', employeeName: r.employee_name, position: r.position,
+          status: r.status || null, closedBy: r.status === 'closed' ? (r.office_by_name || r.decided_by_name || '') : undefined, closeNote: r.status === 'closed' ? (r.decision_note || '') : undefined, // v23.56
           payBasis: r.pay_basis || 'hour', currentRate: Number(r.current_rate), newRate: Number(r.new_rate), reason: r.reason, formDate: r.form_date, submittedBy: r.submitted_by_name, createdAt: r.created_at,
           approvedBy: r.decided_by_name || null, approvedAt: r.decided_at || null, driveLink: r.drive_link || null, hasPdf: !!r.has_pdf,
           effectiveDate: r.effective_date || null, paycheckDate: r.paycheck_date || null, officeBy: r.office_by_name || null, officeAt: r.office_at || null,
@@ -461,8 +462,8 @@ export default async function handler(request) {
         out.office = (await db`SELECT id, pc, employee_name, position, current_rate, new_rate, pay_basis, reason, form_date, submitted_by_name, created_at, decided_by_name, decided_at, drive_link, (pdf IS NOT NULL) AS has_pdf
           FROM pay_increase_forms WHERE status = 'office' ORDER BY decided_at`).map(item);
         // Complete = approved, plus forms sent before the approval step existed (status NULL).
-        out.complete = (await db`SELECT id, pc, employee_name, position, current_rate, new_rate, pay_basis, reason, form_date, submitted_by_name, created_at, decided_by_name, decided_at, drive_link, effective_date, paycheck_date, office_by_name, office_at, paycor_rate_status, paycor_rate_error, paycor_rate_at, paycor_queued_by_name, paycor_queued_at, effective_changes, (pdf IS NOT NULL) AS has_pdf
-          FROM pay_increase_forms WHERE status = 'approved' OR status IS NULL ORDER BY COALESCE(office_at, decided_at, created_at) DESC LIMIT 300`).map(item);
+        out.complete = (await db`SELECT id, pc, employee_name, position, current_rate, new_rate, pay_basis, reason, form_date, submitted_by_name, created_at, decided_by_name, decided_at, drive_link, effective_date, paycheck_date, office_by_name, office_at, status, decision_note, paycor_rate_status, paycor_rate_error, paycor_rate_at, paycor_queued_by_name, paycor_queued_at, effective_changes, (pdf IS NOT NULL) AS has_pdf
+          FROM pay_increase_forms WHERE status = 'approved' OR status = 'closed' OR status IS NULL ORDER BY COALESCE(office_at, decided_at, created_at) DESC LIMIT 300`).map(item); // v23.56: + closed
       }
       if (allowed === null || allowed.size) {
         out.stores = STORES.filter(s => inScope(s.pc)).map(s => ({ pc: String(s.pc), name: s.name }));
@@ -510,6 +511,33 @@ export default async function handler(request) {
       // v23.50: not when they approved their own (an approver's own form, approved as it was sent)
       if (String(upd.submitted_by) !== String(authed.sub)) await tellMaker(db, upd, 'approved', { by: myName });
       return json(200, { ok: !alert?.error, status: 'office', alert, officeNotified });
+    }
+
+    // ── v23.56 Close: handled outside the portal — filed, nothing sent to Paycor, no more reminders ──
+    if (body.action === 'close') {
+      const r = (await db`SELECT * FROM pay_increase_forms WHERE id = ${Number(body.id)}`)[0];
+      if (!r) return json(404, { error: 'Not found' });
+      if (r.status !== 'pending' && r.status !== 'office') return json(409, { error: 'This one is already finished — reload.' });
+      const may = r.status === 'office' ? canOffice : await mayDecide(db, appr, r.submitted_by, authed.sub);
+      if (!may) return json(403, { error: r.status === 'office' ? 'Only the office step people can close it.' : 'Only the pay rate change approver can close it.' });
+      const bad = closeProblem(body.note); if (bad) return json(400, { error: bad });
+      const note = closeNote(body.note);
+      let pdf = Buffer.from(r.pdf);
+      try { pdf = await stampApproval(pdf, closeStampLine(myName, note)); } catch (e) { console.error('[pay-increase] close stamp', e.message); }
+      const upd = r.status === 'office'
+        ? (await db`UPDATE pay_increase_forms SET status = 'closed', pdf = ${pdf}, office_by = ${Number(authed.sub)}, office_by_name = ${myName}, office_at = now(), decision_note = ${note} WHERE id = ${r.id} AND status = 'office' RETURNING *`)[0]
+        : (await db`UPDATE pay_increase_forms SET status = 'closed', pdf = ${pdf}, decided_by = ${Number(authed.sub)}, decided_by_name = ${myName}, decided_at = now(), decision_note = ${note} WHERE id = ${r.id} AND status = 'pending' RETURNING *`)[0];
+      if (!upd) return json(409, { error: 'Someone else just acted on it — reload.' });
+      await auditForm(db, 'pay_rate', 'closed', upd, { id: authed.sub, role: realType, name: myName }, { note: note.slice(0, 120), step: r.status === 'office' ? 'office' : 'approval' });
+      const store = storeOf(upd.pc);
+      const drive = { saved: false, link: '', error: null };
+      try {
+        const f = await saveToDrive(pdf, [store?.name || upd.pc, upd.employee_name], payFileName(rowValues(upd), store?.name), `payinc:${upd.form_key}`, process.env.PAY_DRIVE_FOLDER_ID || '');
+        drive.saved = true; drive.link = f.webViewLink || '';
+        await db`UPDATE pay_increase_forms SET drive_file_id = ${f.id}, drive_link = ${f.webViewLink || null}, drive_error = NULL WHERE id = ${upd.id}`;
+      } catch (e) { drive.error = e.message; await db`UPDATE pay_increase_forms SET drive_error = ${String(e.message).slice(0, 500)} WHERE id = ${upd.id}`; }
+      if (String(upd.submitted_by) !== String(authed.sub)) await tellPerson(db, upd.submitted_by, { title: `Pay rate change closed: ${upd.employee_name}`, line: `${myName} closed the pay rate change for ${upd.employee_name}: "${note}". It's filed in Google Drive; nothing was sent to Paycor from the portal.`, pushTag: `pay-increase-${upd.id}`, type: 'pay_increase', path: `/?payIncrease=${upd.id}` }).catch(() => {});
+      return json(200, { ok: true, drive });
     }
 
     // ── v23.0 office step: effective date, paycheck date, payroll signature → stamped, filed, maker told ──

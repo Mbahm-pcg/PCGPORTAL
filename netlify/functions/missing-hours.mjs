@@ -15,7 +15,7 @@
 //   POST { action:'approve' | 'reject', id, note? } approver
 //   POST { action:'retry', id }                      approver / exec / IT: resend a failed Paycor stage
 //   POST { action:'delete', id }                     maker / exec / IT: drop a sent-back form
-import { mayDecide, minusSubmitter, isOwnApprover, approveAsSender } from './_shared/form-approval.mjs';
+import { mayDecide, minusSubmitter, isOwnApprover, approveAsSender, tellPerson, closeProblem, closeNote, closeStampLine } from './_shared/form-approval.mjs';
 import { getStore } from '@netlify/blobs';
 import { createHash } from 'node:crypto';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
@@ -229,7 +229,7 @@ export default async function handler(request) {
         return { ...rowItem(r), mine: own, submittedById: r.submitted_by, canFix, employeeId: canFix ? r.employee_id : undefined, formValues: canFix && r.status === 'rejected' ? (r.form_values || null) : undefined };
       });
       const out = { myName, canApprove, seeAll, stores: STORES.filter(s => inScope(s.pc)).map(s => ({ pc: String(s.pc), name: s.name })), employees: [],
-        pending: items.filter(i => i.status === 'pending').reverse(), sentBack: items.filter(i => i.status === 'rejected'), complete: items.filter(i => i.status === 'approved') };
+        pending: items.filter(i => i.status === 'pending').reverse(), sentBack: items.filter(i => i.status === 'rejected'), complete: items.filter(i => i.status === 'approved' || i.status === 'closed') }; // v23.56: + closed
       // v23.45: may THIS person decide each one (never their own; another exec covers a lone approver)
       for (const x of out.pending) x.canDecide = await mayDecide(db, appr, x.submittedById, authed.sub);
       if (out.pending.some(x => x.canDecide)) out.canApprove = true;
@@ -257,6 +257,34 @@ export default async function handler(request) {
       const drive = r.drive_link ? { saved: true, link: r.drive_link } : await fileForm(db, r, r.decided_by_name || myName);
       if (paycor.ok && r.paycor_status !== 'sent') await tellMaker(db, r, `Missing hours sent to Paycor: ${r.employee_name}`, `The missing hours for ${r.employee_name} (${fmtHours(Number(r.total_hours))} h) are now in Paycor.`);
       return json(200, { ok: paycor.ok, paycor, drive });
+    }
+
+    // v23.56 Close: handled outside the portal — filed in Drive, hours NOT sent to Paycor, no more reminders
+    if (body.action === 'close') {
+      const r = (await db`SELECT * FROM missing_hours_forms WHERE id = ${Number(body.id)} AND deleted_at IS NULL`)[0];
+      if (!r) return json(404, { error: 'Not found' });
+      if (r.status !== 'pending') return json(409, { error: 'This one is already finished — reload.' });
+      if (!(await mayDecide(db, appr, r.submitted_by, authed.sub))) return json(403, { error: 'Only the missing hours approver can close it.' });
+      const bad = closeProblem(body.note); if (bad) return json(400, { error: bad });
+      const note = closeNote(body.note);
+      const upd = (await db`UPDATE missing_hours_forms SET status = 'closed', decided_by = ${mine}, decided_by_name = ${myName}, decided_at = now(), decision_note = ${note}
+        WHERE id = ${r.id} AND status = 'pending' RETURNING *`)[0];
+      if (!upd) return json(409, { error: 'Someone else just acted on it — reload.' });
+      await auditForm(db, 'missing_hours', 'closed', upd, { id: authed.sub, role: realType, name: myName }, { note: note.slice(0, 120) });
+      let drive = { saved: false };
+      try {
+        const doc = await PDFDocument.load(Buffer.from(upd.pdf));
+        const font = await doc.embedFont(StandardFonts.Helvetica);
+        doc.getPage(0).drawText(closeStampLine(myName, note).slice(0, 160), { x: 72, y: 40, size: 8, font, color: rgb(0.3, 0.3, 0.3) });
+        const pdf = Buffer.from(await doc.save());
+        await db`UPDATE missing_hours_forms SET pdf = ${pdf} WHERE id = ${upd.id}`;
+        const store = storeOf(upd.pc);
+        const f = await saveToDrive(pdf, [store?.name || upd.pc, upd.employee_name], missingHoursFileName(upd.form_values || {}, store?.name), `missinghours:${upd.form_key}`, process.env.MISSING_HOURS_DRIVE_FOLDER_ID || '');
+        await db`UPDATE missing_hours_forms SET drive_file_id = ${f.id}, drive_link = ${f.webViewLink || null}, drive_error = NULL WHERE id = ${upd.id}`;
+        drive = { saved: true, link: f.webViewLink || '' };
+      } catch (e) { drive = { saved: false, error: e.message }; await db`UPDATE missing_hours_forms SET drive_error = ${String(e.message).slice(0, 500)} WHERE id = ${upd.id}`; }
+      if (Number(upd.submitted_by) !== mine) await tellMaker(db, upd, `Missing hours closed: ${upd.employee_name}`, `${myName} closed the missing hours for ${upd.employee_name}: "${note}". They were NOT sent to Paycor from the portal; the form is filed in Google Drive.`);
+      return json(200, { ok: true, drive });
     }
 
     if (body.action === 'approve' || body.action === 'reject') {

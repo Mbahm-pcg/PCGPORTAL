@@ -71,6 +71,15 @@ export async function approveAsSender(handler, request, id) {
   const res = await handler(new Request(request.url, { method: 'POST', headers, body: JSON.stringify({ action: 'approve', id }) }));
   return { ok: res.ok, status: res.status, body: await res.json().catch(() => ({})) };
 }
+// v23.56 Close (user, 2026-12-04 — Roxy: "if she decides not to push it to Paycor she can just close it;
+// if it's closed, don't keep sending her a notification"). A waiting form handled outside the portal is
+// CLOSED: a short reason, the PDF stamped "Closed by …", filed in Drive the same way (same Drive key, so
+// never a duplicate), nothing sent to Paycor, the reminders stop (they only look at waiting forms), and
+// the person who sent it is told. Only whoever could act on that step can close it.
+export const closeProblem = (note) => (String(note || '').trim().length < 3 ? 'Say why you are closing it (e.g. "done in Paycor directly").' : null);
+export const closeNote = (note) => String(note || '').trim().slice(0, 300);
+export const closeStampLine = (name, note) => `Closed by ${name} on ${etNow()} in the PCG Portal: ${closeNote(note)}. Not sent to Paycor.`;
+
 // May this person decide this request? (cheap: the list + who sent it, the executives only if needed)
 // v23.50: the people on the approver list — and only them. An approver may approve their own form
 // (Mike's own pay rate change is his to approve; normally it's approved as it's sent, see above).

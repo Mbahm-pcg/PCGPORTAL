@@ -10,6 +10,7 @@
 // The "For Office Use Only" box stays blank. A signature is void if the form changes.
 import { O, FONTS } from './theme.js';
 import { authHeader } from './portal-auth.mjs';
+import { CloseForm, closedText } from './close-form-ui.jsx';
 import { FIN_CSS, FinBanner, finStyles, finMoney } from './finance-ui.jsx';
 import { SignatureModal, InlineSign, toB64, deliverPdf, PdfOpenButton, typedSignaturePng, SIG_FONT } from './transfer-notice-ui.jsx';
 import { buildPayIncreasePdf, PAY_FONT, PAY_CHROME, formatFormDate } from './pay-increase-pdf.mjs';
@@ -181,6 +182,7 @@ function Review({ th, isMobile, form, onClose, canApprove = true }) {
         {canApprove && (backing
           ? <button type="button" className="fin-btn" style={{ ...S.primary, background: '#b91c1c', opacity: note.trim().length >= 3 && !busy ? 1 : 0.5 }} disabled={note.trim().length < 3 || busy} onClick={() => decide('reject')}>{busy ? 'Sending…' : 'Send back'}</button>
           : <button type="button" className="fin-btn" style={S.ghost} onClick={() => setBacking(true)} disabled={busy}>Send back…</button>)}
+        {canApprove && !backing && <CloseForm th={th} S={S} disabled={busy} onConfirm={async (n) => { const b = await call('', { action: 'close', id: form.id, note: n }); onClose(`Closed. ${b.drive?.saved ? 'Filed in Google Drive' : `NOT saved to Drive (${b.drive?.error || 'error'}), tell IT`}; nothing was sent to Paycor and the reminders stopped.`); }} />}
         {canApprove && !backing && <button type="button" className="fin-btn" style={S.primary} disabled={busy} onClick={() => decide('approve')}>{busy ? 'Approving…' : 'Approve & send to the office'}</button>}
       </div>
     </div>
@@ -255,6 +257,7 @@ function OfficeComplete({ th, isMobile, form, onClose, payrateWrite, notifyCount
       {err && <FinBanner th={th} tone="error" style={{ marginTop: '0.8rem' }}>{err}</FinBanner>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.9rem' }}>
         <button type="button" className="fin-btn" style={S.ghost} onClick={() => onClose(null)} disabled={busy}>Back</button>
+        <CloseForm th={th} S={S} disabled={busy} onConfirm={async (n) => { const b = await call('', { action: 'close', id: form.id, note: n }); onClose(`Closed. ${b.drive?.saved ? 'Filed in Google Drive' : `NOT saved to Drive (${b.drive?.error || 'error'}), tell IT`}; nothing was sent to Paycor and the reminders stopped.`); }} />
         <button type="button" className="fin-btn" style={{ ...S.primary, opacity: ok && !busy ? 1 : 0.5 }} disabled={!ok || busy} onClick={done}>{busy ? 'Completing…' : 'Complete & file'}</button>
       </div>
       {signing && <SignatureModal th={th} title="Your signature — Payroll Manager" onCancel={() => setSigning(false)} onDone={(img) => { setSig(img); setSigning(false); }} />}
@@ -668,6 +671,7 @@ export function PayIncrease({ th, isMobile, onBack }) {
                 <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.8rem', flexWrap: 'wrap', padding: '0.75rem 0.95rem', borderRadius: 12, border: `1px solid ${th.cardBorder}`, background: th.card, color: th.text, fontFamily: FONTS.body }}>
                   <span style={{ minWidth: 0 }}><strong>{f.employeeName}</strong> <span style={{ color: th.muted }}>{f.storeName}, {fmtPay(f.currentRate, f.payBasis)} to {fmtPay(f.newRate, f.payBasis)}</span>
                     <span style={{ display: 'block', color: th.muted, fontSize: '0.8rem', marginTop: 2 }}>Sent by {f.submittedBy}{f.approvedBy ? `, approved by ${f.approvedBy} on ${new Date(f.approvedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : `, ${new Date(f.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}{f.effectiveDate ? `. Effective ${new Date(f.effectiveDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}${f.officeBy ? ` (set by ${f.officeBy})` : ''}` : ''}</span></span>
+                  {f.status === 'closed' && <span style={{ flexBasis: '100%', fontSize: '0.8rem', fontWeight: 600, color: '#4b5563' }}>{closedText(f.closedBy, f.closeNote)}</span>}
                   {f.effectiveDate && (
                     <span style={{ flexBasis: '100%', fontSize: '0.8rem', fontWeight: 600, color: f.paycorRateStatus === 'sent' ? '#16a34a' : f.paycorRateStatus === 'queued' || f.paycorRateStatus === 'sending' ? O : f.paycorRateStatus === 'failed' || f.paycorRateStatus === 'mismatch' ? '#dc2626' : th.muted }}>
                       {f.paycorRateStatus === 'sent' ? (today && f.effectiveDate > today ? `In Paycor: takes effect ${usLong(f.effectiveDate)}` : 'Pay updated in Paycor')

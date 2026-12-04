@@ -7,6 +7,7 @@
 // Managers pick from their store, DMs and Directors from their districts (scoped server-side).
 import { O, FONTS } from './theme.js';
 import { authHeader } from './portal-auth.mjs';
+import { CloseForm, closedText } from './close-form-ui.jsx';
 import { FIN_CSS, FinBanner, finStyles } from './finance-ui.jsx';
 import { SignatureModal, InlineSign, toB64, deliverPdf, PdfOpenButton } from './transfer-notice-ui.jsx';
 import { FormPreview, FormModal } from './pay-increase-ui.jsx';
@@ -82,6 +83,7 @@ function MhReview({ th, isMobile, form, canApprove, onClose }) {
         {canApprove && (backing
           ? <button type="button" className="fin-btn" style={{ ...S.primary, background: '#b91c1c', opacity: note.trim().length >= 3 && !busy ? 1 : 0.5 }} disabled={note.trim().length < 3 || busy} onClick={() => decide('reject')}>{busy ? 'Sending…' : 'Send back'}</button>
           : <button type="button" className="fin-btn" style={S.ghost} onClick={() => setBacking(true)} disabled={busy}>Send back…</button>)}
+        {canApprove && !backing && <CloseForm th={th} S={S} disabled={busy} onConfirm={async (n) => { const b = await call({ action: 'close', id: form.id, note: n }); onClose(`Closed. ${b.drive?.saved ? 'Filed in Google Drive' : `NOT saved to Drive (${b.drive?.error || 'error'}), tell IT`}; nothing was sent to Paycor and the reminders stopped.`); }} />}
         {canApprove && !backing && <button type="button" className="fin-btn" style={S.primary} disabled={busy} onClick={() => decide('approve')}>{busy ? 'Approving and sending to Paycor…' : 'Approve & send to Paycor'}</button>}
       </div>
     </div>
@@ -242,12 +244,13 @@ export function MissingHours({ th, isMobile, onBack, userType, username }) {
             </div>))}</div> : <p style={{ color: th.muted, fontSize: '0.9rem' }}>Nothing sent back.</p>)}
           {listTab === 'complete' && (lists.complete.length ? <div style={{ display: 'grid', gap: '0.5rem' }}>{lists.complete.map(f => (
             <div key={f.id} style={rowStyle}>
-              <span style={{ minWidth: 0 }}>{who(f)}{sub(f, `. Approved by ${f.decidedBy}${f.decidedAt ? ` on ${day(f.decidedAt)}` : ''}`)}
-                <span style={{ display: 'block', fontSize: '0.8rem', marginTop: 2, color: f.paycorStatus === 'sent' ? '#16a34a' : '#dc2626', fontWeight: 600 }}>{f.paycorStatus === 'sent' ? 'In Paycor' : `Not in Paycor yet${f.paycorError ? `: ${f.paycorError}` : ''}`}</span></span>
+              <span style={{ minWidth: 0 }}>{who(f)}{sub(f, f.status === 'closed' ? '' : `. Approved by ${f.decidedBy}${f.decidedAt ? ` on ${day(f.decidedAt)}` : ''}`)}
+                {f.status === 'closed' ? <span style={{ display: 'block', fontSize: '0.8rem', marginTop: 2, color: '#4b5563', fontWeight: 600 }}>{closedText(f.decidedBy, f.note)}</span> :
+                <span style={{ display: 'block', fontSize: '0.8rem', marginTop: 2, color: f.paycorStatus === 'sent' ? '#16a34a' : '#dc2626', fontWeight: 600 }}>{f.paycorStatus === 'sent' ? 'In Paycor' : `Not in Paycor yet${f.paycorError ? `: ${f.paycorError}` : ''}`}</span>}</span>
               <span style={{ display: 'flex', gap: '0.9rem', alignItems: 'center', fontSize: '0.85rem', fontWeight: 700 }}>
                 {f.hasPdf && link({ onClick: () => setViewing(f) }, 'View')}
                 {f.driveLink && <a href={f.driveLink} target="_blank" rel="noreferrer" style={{ color: O }}>Open in Google Drive</a>}
-                {(f.paycorStatus !== 'sent' || !f.driveLink) && (canApprove || ['executive', 'it'].includes(userType)) && link({ disabled: rowBusy === f.id, onClick: () => rowAction(f, 'retry', `Done: ${f.employeeName}'s hours are in Paycor.`) }, rowBusy === f.id ? 'Retrying…' : 'Retry')}
+                {f.status !== 'closed' && (f.paycorStatus !== 'sent' || !f.driveLink) && (canApprove || ['executive', 'it'].includes(userType)) && link({ disabled: rowBusy === f.id, onClick: () => rowAction(f, 'retry', `Done: ${f.employeeName}'s hours are in Paycor.`) }, rowBusy === f.id ? 'Retrying…' : 'Retry')}
               </span>
             </div>))}</div> : <p style={{ color: th.muted, fontSize: '0.9rem' }}>Nothing approved yet.</p>)}
           {viewing && <FormModal th={th} id={`${FN}?pdf=${viewing.id}`} title={`Missing hours for ${viewing.employeeName}`} onClose={() => setViewing(null)} />}

@@ -91,3 +91,12 @@ test('minusSubmitter (v23.50): the sender is left out; nobody else is pulled in'
   assert.deepEqual((await fa.minusSubmitter(db, two, '2')).ids, ['5']);   // the other approver
   assert.deepEqual((await fa.minusSubmitter(db, two, '9')).ids, ['2', '5']); // a manager sent it → unchanged
 });
+
+// v23.56 Close: handled outside the portal — a reason is required; the stamp says who, when, why, and "Not sent to Paycor".
+test('Close: needs a reason; the stamp line says who / why / not sent to Paycor', () => {
+  assert.ok(fa.closeProblem(''));
+  assert.ok(fa.closeProblem('ok'));
+  assert.equal(fa.closeProblem('done in Paycor'), null);
+  assert.equal(fa.closeNote('  x'.repeat(400)).length, 300);
+  assert.match(fa.closeStampLine('Roxy B', ' done in Paycor directly '), /^Closed by Roxy B on .+ in the PCG Portal: done in Paycor directly\. Not sent to Paycor\.$/);
+});
