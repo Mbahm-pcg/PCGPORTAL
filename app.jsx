@@ -51,6 +51,7 @@ import { AdminDeals } from './src/screens/AdminDeals.jsx';
 import { TipsReportBuilder } from './src/screens/TipsReportBuilder.jsx';
 import { DistrictAlignmentTool } from './src/screens/DistrictAlignmentTool.jsx';
 import { StoreMap } from './src/screens/StoreMap.jsx';
+import { PropertyMgmt } from './src/screens/PropertyMgmt.jsx';
 // (runLimited: PDF photo loading; form uploads use the hook's own queue)
 
 const { useState, useRef, useCallback, useEffect } = React;
@@ -30393,6 +30394,8 @@ const computeRoleTabs = (user) => {
     { id: "ops-hub",    label: "Operations",   icon: (c) => ICONS.schedule(c), noPinToggle: true },
     { id: "team-hub",   label: "Team & Sites", icon: (c) => ICONS.briefcase(c), noPinToggle: true },
     { id: "system-hub", label: "System",       icon: (c) => ICONS.folder(c), noPinToggle: true },
+    // v23.58: Property Management (leases we pay + leases that pay us) — exec / IT only.
+    { id: "property",   label: "Property Management", icon: (c) => ICONS.locations(c) },
   ];
   // Office Staff → all tabs but no admin destructive powers
   if (ut === "office_staff") return [
@@ -31861,7 +31864,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.57";
+const APP_VERSION = "v23.58";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -53618,6 +53621,7 @@ function PCGPortal() {
     { key: 'ops',    id: 'ops-hub',    icon: (c) => <Icon color={c} d={<><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></>} />,                                                                                                                                                                                                                                                                    label: 'Operations',   color: '#2F6FA8' },
     { key: 'fin',    id: 'finance',    icon: (c) => <Icon color={c} d={<><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></>} />,                                                                                                                                                                                                                                                   label: 'Finance',      color: '#1B8F5C' },
     { key: 'team',   id: 'team-hub',   icon: (c) => <Icon color={c} d={<><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></>} />,                                                                                                                                                                                                                                   label: 'Team & Sites', color: '#7C5CD9' },
+    { key: 'property', id: 'property', icon: (c) => <Icon color={c} d={<><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></>} />, label: 'Property', color: '#2E7D6B' },
     { key: 'system', id: 'system-hub', icon: (c) => <Icon color={c} d={<><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></>} />, label: 'System',       color: '#726A5C' },
   ];
 
@@ -54192,6 +54196,7 @@ function PCGPortal() {
                 {tab === "tools-hub" && "Handy tools, available to everyone."}
                 {tab === "district-alignment" && "A sandbox for planning district groupings — separate from the real Locations data."}
                 {tab === "system-health" && "Pipeline health, feed freshness, and outage alerts."}
+                {tab === "property" && "Leases we pay and leases that pay us: terms, dates, clauses and documents."}
                 {tab === "executive" && "Today, the week, districts and DMs, development and supply, and data health - one read each, no live POS calls."}
                 {tab === "reports" && "Dashboards, slide decks, and scheduled reports from Orion."}
                 {tab === "audits" && "Field operations audits — conduct on-site, scored automatically, critical failures cap the result."}
@@ -54715,6 +54720,7 @@ function PCGPortal() {
           {tab === "project-gallery" && (user?.userType === "construction" || user?.userType === "executive" || user?.userType === "it") && <ProjectGalleryTab user={user} th={th} projects={projects} setProjects={setProjectsUser} dailyReports={dailyReports} isMobile={isMobile} />}
           {tab === "network-complaints" && (isFullAdmin(user) || isOfficeStaff) && <NetworkComplaintsTab th={th} user={user} stores={openStores} showAlert={showAlert} />}
           {tab === "system-health" && isFullAdmin(user) && <SystemHealth th={th} user={user} />}
+          {tab === "property" && isFullAdmin(user) && <PropertyMgmt th={th} user={user} />}
           {tab === "executive" && isFullAdmin(user) && <ExecutiveView th={th} user={user} stores={openStores} isMobile={isMobile} go={setTab} />}
           {tab === "admin"     && isFullAdmin(user) && <AdminConsole setDistricts={setDistricts} setStores={setStores} globalNotifyEmails={globalNotifyEmails} setGlobalNotifyEmails={setGlobalNotifyEmails} ticketNotifyEmails={ticketNotifyEmails} setTicketNotifyEmails={setTicketNotifyEmails} ticketNotifyPhones={ticketNotifyPhones} setTicketNotifyPhones={setTicketNotifyPhones} ticketNotifyEmailOwners={ticketNotifyEmailOwners} setTicketNotifyEmailOwners={setTicketNotifyEmailOwners} ticketNotifyPhoneOwners={ticketNotifyPhoneOwners} setTicketNotifyPhoneOwners={setTicketNotifyPhoneOwners} th={th} showAlert={showAlert} user={user} users={users} setUsers={setUsers} stores={stores} districts={districts} version={APP_VERSION} accessOverrides={accessOverrides} setAccessOverrides={setAccessOverrides} announcements={announcements} setAnnouncements={setAnnouncements} professionals={professionals} setProfessionals={setProfessionals} />}
           {tab === "chat" && <ChatSection user={user} users={users} projects={projects} channels={chatChannels} setChannels={setChatChannels} messages={chatMessages} setMessages={setChatMessages} readState={chatReadState} setReadState={setChatReadState} th={th} showAlert={showAlert} pendingOrionQuestion={pendingOrionQuestion} clearPendingOrion={() => setPendingOrionQuestion(null)} stores={openStores} onDrillIn={handleDrillIn} initialChannelId={orionIntent ? `analyst_${user.id}` : undefined} />}

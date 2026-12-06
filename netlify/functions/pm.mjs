@@ -1,0 +1,312 @@
+// pm.mjs — Property Management (v23.58): leases the company pays and leases that pay the company.
+//
+// Exec / IT only (pm-lib/access.mjs). Every write is validated (pm-lib/clean.mjs) and recorded in
+// pm_history with who, when, before and after. Nothing here deletes, and nothing updates pm_history.
+//
+//   POST { action: 'probe' }                          → { level }   (null = no access; the app hides the tab)
+//   POST { action: 'list' }                           → { leases, properties }
+//   POST { action: 'lease', id }                      → { lease, property, amendments, rent_steps, dates,
+//                                                         clauses, contacts, documents, notes }
+//   POST { action: 'saveProperty', property }         → { property }        (with id = update)
+//   POST { action: 'saveLease', lease }               → { lease }
+//   POST { action: 'saveDate', date }                 → { date }
+//   POST { action: 'saveRentStep', rent_step }        → { rent_step }
+//   POST { action: 'saveContact', contact, lease_id?, role? } → { contact }
+//   POST { action: 'setVerified', id, verified }      → { lease }
+//   POST { action: 'addNote', lease_id, body }        → { note }
+//   POST { action: 'history', lease_id }              → { history }
+//   POST { action: 'import', dryRun?, properties?, leases?, contacts?, dates?, clauses? } → { report }
+//        One-time Occupier import (scripts/pm-import.mjs). Safe to re-run: a record that is already
+//        here is skipped, never overwritten, so edits made in the portal survive.
+import { sql } from './_shared/db.mjs';
+import { requireActiveUser } from './auth-lib/require-user.js';
+import { ensureTables } from './pm-lib/schema.mjs';
+import { pmLevelFresh } from './pm-lib/access.mjs';
+import { cleanProperty, cleanLease, cleanDate, cleanContact, cleanRentStep, cleanClause } from './pm-lib/clean.mjs';
+import { propertyKey } from './pm-lib/import-map.mjs';
+
+const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
+const ENTITIES = {
+  property:  { table: 'pm_properties', clean: cleanProperty },
+  lease:     { table: 'pm_leases',     clean: cleanLease },
+  date:      { table: 'pm_dates',      clean: cleanDate },
+  rent_step: { table: 'pm_rent_steps', clean: cleanRentStep },
+  contact:   { table: 'pm_contacts',   clean: cleanContact },
+};
+// Changing any of these on a verified lease means it has to be checked against the documents again.
+const TERM_FIELDS = ['execution_date', 'possession_date', 'commencement_date', 'rent_commencement_date', 'expiration_date', 'monthly_base_rent'];
+
+// Plain objects go to jsonb columns as JSON text; arrays (tags) and everything else go as they are.
+const param = (v) => (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date) ? JSON.stringify(v) : v);
+const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(key => [key, x[key]])) : x));
+const same = (a, b) => stable(a ?? null) === stable(b ?? null);
+
+// Rows come back through to_jsonb so dates are 'YYYY-MM-DD' strings and money is a number, always.
+const rowsOf = async (db, text, params = []) => (await db.query(text, params)).map(x => x.r);
+const isId = (v) => /^[1-9]\d{0,17}$/.test(String(v ?? ''));
+const liveLease = async (db, id) => { const l = await byId(db, 'pm_leases', id); return l && !l.deleted_at ? l : null; };
+const byId = async (db, table, id) => !isId(id) ? null : (await rowsOf(db, `SELECT to_jsonb(t) AS r FROM ${table} t WHERE t.id = $1`, [id]))[0] || null;
+
+function insertQuery(db, table, value, by, tail = '') {
+  const cols = [...Object.keys(value), 'updated_by'];
+  const params = [...Object.values(value).map(param), by.name];
+  return db.query(`INSERT INTO ${table} AS t (${cols.join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')}) ${tail} RETURNING to_jsonb(t) AS r`, params);
+}
+const historyQuery = (db, by, entity, row, action, before, after, leaseId) => db.query(
+  `INSERT INTO pm_history (entity, entity_id, lease_id, action, before, after, user_id, user_name) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8)`,
+  [entity, row?.id ?? null, leaseId ?? null, action, before ? JSON.stringify(before) : null, after ? JSON.stringify(after) : null, by.id, by.name]);
+const leaseIdFor = (entity, row) => (entity === 'lease' ? row.id : row.lease_id ?? null);
+
+/** Create or update one record. → { status, body } */
+async function save(db, by, entity, input) {
+  const { table, clean } = ENTITIES[entity];
+  if (!input || typeof input !== 'object') return { status: 400, body: { error: 'nothing to save' } };
+  const before = input.id ? await byId(db, table, input.id) : null;
+  if (input.id && (!before || before.deleted_at)) return { status: 404, body: { error: 'not found' } };
+  // The validators return every column, so an update starts from the stored record.
+  const checked = clean(before ? { ...before, ...input } : input);
+  if (!checked.ok) return { status: 400, body: { error: 'Some fields need fixing.', problems: checked.problems } };
+  const value = checked.value;
+
+  if (!before) {
+    const row = (await insertQuery(db, table, value, by))[0].r;
+    await historyQuery(db, by, entity, row, 'create', null, value, leaseIdFor(entity, row));
+    return { status: 200, body: { ok: true, [entity]: row } };
+  }
+  const changed = Object.keys(value).filter(k => !same(value[k], before[k]));
+  if (!changed.length) return { status: 200, body: { ok: true, [entity]: before, unchanged: true } };
+  // Cleared in the same UPDATE (not from the copy read above), so a "verified" set by someone
+  // else a moment ago cannot survive a change to the terms.
+  const termChange = entity === 'lease' && changed.some(k => TERM_FIELDS.includes(k));
+  const unverify = termChange && !!before.verified_at;
+  const sets = changed.map((k, i) => `${k} = $${i + 1}`);
+  const params = changed.map(k => param(value[k]));
+  params.push(by.name, before.id);
+  const row = (await db.query(
+    `UPDATE ${table} t SET ${sets.join(', ')}, updated_at = now(), updated_by = $${params.length - 1}${termChange ? ', verified_at = NULL, verified_by = NULL' : ''}
+     WHERE t.id = $${params.length} RETURNING to_jsonb(t) AS r`, params))[0].r;
+  const pick = (o) => Object.fromEntries(changed.map(k => [k, o[k] ?? null]));
+  await historyQuery(db, by, entity, row, 'update', pick(before), { ...pick(value), ...(unverify ? { verified: false } : {}) }, leaseIdFor(entity, row));
+  return { status: 200, body: { ok: true, [entity]: row } };
+}
+
+const LIST_SQL = `
+  SELECT to_jsonb(l) || jsonb_build_object(
+    'property_name', p.name, 'address', p.address, 'city', p.city, 'state', p.state, 'zip', p.zip,
+    'pc_number', p.pc_number, 'ownership', p.ownership,
+    'doc_count', (SELECT count(*) FROM pm_documents d WHERE d.lease_id = l.id AND d.deleted_at IS NULL AND d.status = 'ready'),
+    'next_date', (SELECT LEAST(min(CASE WHEN d.notice_end >= td.d THEN d.notice_end END), min(CASE WHEN d.effective_date >= td.d THEN d.effective_date END))
+                  FROM pm_dates d WHERE d.lease_id = l.id AND d.status = 'open')
+  ) AS r
+  FROM pm_leases l JOIN pm_properties p ON p.id = l.property_id
+  CROSS JOIN (SELECT (now() AT TIME ZONE 'America/New_York')::date AS d) td
+  WHERE l.deleted_at IS NULL ORDER BY lower(l.name)`;
+
+async function readLease(db, id) {
+  const lease = await byId(db, 'pm_leases', id);
+  if (!lease || lease.deleted_at) return null;
+  const kids = (table, order, where = 't.lease_id = $1') => rowsOf(db, `SELECT to_jsonb(t) AS r FROM ${table} t WHERE ${where} ORDER BY ${order}`, [lease.id]);
+  const [property, amendments, rent_steps, dates, clauses, documents, notes, contacts] = await Promise.all([
+    byId(db, 'pm_properties', lease.property_id),
+    kids('pm_amendments', 't.execution_date NULLS LAST, t.id'),
+    kids('pm_rent_steps', 't.start_date, t.id'),
+    kids('pm_dates', 'COALESCE(t.notice_end, t.effective_date) NULLS LAST, t.id'),
+    kids('pm_clauses', 't.type NULLS LAST, t.id'),
+    kids('pm_documents', 't.folder, lower(t.name)', `t.lease_id = $1 AND t.deleted_at IS NULL AND t.status = 'ready'`),
+    kids('pm_notes', 't.created_at DESC'),
+    rowsOf(db, `SELECT to_jsonb(c) || jsonb_build_object('role', lc.role) AS r FROM pm_lease_contacts lc JOIN pm_contacts c ON c.id = lc.contact_id
+                WHERE lc.lease_id = $1 ORDER BY lower(COALESCE(c.company, c.last_name, ''))`, [lease.id]),
+  ]);
+  return { lease, property, amendments, rent_steps, dates, clauses, contacts, documents, notes };
+}
+
+// ── Occupier import ──────────────────────────────────────────────────────────────────────────────
+const BATCH = 80;
+async function runBatched(db, queries) {
+  const out = [];
+  for (let i = 0; i < queries.length; i += BATCH) out.push(...await db.transaction(queries.slice(i, i + BATCH)));
+  return out;
+}
+
+async function runImport(db, by, body) {
+  const dry = !!body.dryRun;
+  const report = {};
+  const tally = (name) => (report[name] = { received: 0, created: 0, skipped: 0, invalid: [], unmatched: [] });
+  const bad = (t, label, problems) => t.invalid.push({ record: String(label || '').slice(0, 120), problems });
+
+  // Properties, matched on a normalized address.
+  const propIds = new Map();
+  for (const p of await rowsOf(db, `SELECT to_jsonb(t) AS r FROM pm_properties t WHERE t.deleted_at IS NULL`)) propIds.set(propertyKey(p), p.id);
+  const pendingProps = new Set(); // dry run: would exist after a real run
+  if (Array.isArray(body.properties)) {
+    const t = tally('properties');
+    for (const p of body.properties) {
+      t.received++;
+      const c = cleanProperty(p);
+      if (!c.ok) { bad(t, p?.name, c.problems); continue; }
+      const key = propertyKey(c.value);
+      if (propIds.has(key) || pendingProps.has(key)) { t.skipped++; continue; }
+      if (dry) { pendingProps.add(key); t.created++; continue; }
+      const row = (await insertQuery(db, 'pm_properties', c.value, by))[0].r;
+      await historyQuery(db, by, 'property', row, 'import', null, c.value, null);
+      propIds.set(key, row.id); t.created++;
+    }
+  }
+
+  // Leases, matched on their Occupier id.
+  const leases = await rowsOf(db, `SELECT jsonb_build_object('id', t.id, 'name', t.name, 'occupier_id', t.occupier_id, 'direction', t.direction, 'deleted_at', t.deleted_at) AS r FROM pm_leases t`);
+  const byOcc = new Map(leases.filter(l => l.occupier_id).map(l => [String(l.occupier_id), l]));
+  const pendingLeases = [];
+  if (Array.isArray(body.leases)) {
+    const t = tally('leases');
+    for (const l of body.leases) {
+      t.received++;
+      const { propertyKey: key, ...rest } = l || {};
+      if (!rest.occupier_id) { bad(t, rest.name, ['occupier_id']); continue; }
+      if (byOcc.has(String(rest.occupier_id))) { t.skipped++; continue; }
+      const pid = propIds.get(key) ?? (dry && pendingProps.has(key) ? 1 : null);
+      if (pid == null) { t.unmatched.push(String(rest.name || '').slice(0, 120)); continue; }
+      const c = cleanLease({ ...rest, property_id: pid });
+      if (!c.ok) { bad(t, rest.name, c.problems); continue; }
+      if (dry) { pendingLeases.push({ id: -1, name: c.value.name, direction: c.value.direction }); t.created++; continue; }
+      const row = (await insertQuery(db, 'pm_leases', c.value, by))[0].r;
+      await historyQuery(db, by, 'lease', row, 'import', null, c.value, row.id);
+      leases.push(row); byOcc.set(String(row.occupier_id), row); t.created++;
+    }
+  }
+
+  // Children find their lease by name; a name carried by two leases matches nothing.
+  const byName = new Map();
+  for (const l of [...leases.filter(x => !x.deleted_at), ...pendingLeases]) byName.set(l.name, byName.has(l.name) ? null : l);
+  const leaseFor = (name) => byName.get(String(name || '').trim()) || null;
+
+  if (Array.isArray(body.contacts)) {
+    const t = tally('contacts');
+    const keys = body.contacts.map(x => x?.contact?.import_key).filter(Boolean);
+    const have = new Map((await db.query(`SELECT id, import_key FROM pm_contacts WHERE import_key = ANY($1)`, [keys])).map(r => [r.import_key, r.id]));
+    const links = [];
+    for (const x of body.contacts) {
+      t.received++;
+      const c = cleanContact(x?.contact);
+      const label = x?.contact?.company || x?.contact?.last_name;
+      if (!c.ok || !c.value.import_key) { bad(t, label, c.ok ? ['import_key'] : c.problems); continue; }
+      const targets = (x.leaseNames || []).map(n => ({ n, lease: leaseFor(n) }));
+      for (const m of targets) if (!m.lease) t.unmatched.push(String(m.n).slice(0, 120));
+      let id = have.get(c.value.import_key);
+      if (id) t.skipped++;
+      else if (dry) t.created++;
+      else { id = (await insertQuery(db, 'pm_contacts', c.value, by))[0].r.id; have.set(c.value.import_key, id); t.created++; }
+      if (!dry && id) for (const m of targets) if (m.lease) links.push(db.query(
+        `INSERT INTO pm_lease_contacts (lease_id, contact_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+        [m.lease.id, id, m.lease.direction === 'receivable' ? 'tenant' : 'landlord']));
+    }
+    if (links.length) await runBatched(db, links);
+  }
+
+  for (const [name, table, clean] of [['dates', 'pm_dates', cleanDate], ['clauses', 'pm_clauses', cleanClause]]) {
+    if (!Array.isArray(body[name])) continue;
+    const t = tally(name);
+    const keys = body[name].map(x => x?.import_key).filter(Boolean);
+    const have = new Set((await db.query(`SELECT import_key FROM ${table} WHERE import_key = ANY($1)`, [keys])).map(r => r.import_key));
+    const inserts = [];
+    for (const x of body[name]) {
+      t.received++;
+      const { lease_name, ...rest } = x || {};
+      const lease = leaseFor(lease_name);
+      if (!lease) { t.unmatched.push(String(lease_name || '').slice(0, 120)); continue; }
+      const c = clean({ ...rest, lease_id: lease.id === -1 ? 1 : lease.id });
+      if (!c.ok || !c.value.import_key) { bad(t, `${lease_name}: ${rest.type || ''}`, c.ok ? ['import_key'] : c.problems); continue; }
+      if (have.has(c.value.import_key)) { t.skipped++; continue; }
+      have.add(c.value.import_key); t.created++;
+      if (!dry) inserts.push(insertQuery(db, table, c.value, by, 'ON CONFLICT (import_key) DO NOTHING'));
+    }
+    if (inserts.length) {
+      await runBatched(db, inserts);
+      await historyQuery(db, by, 'import', null, 'import', null, { table, created: inserts.length }, null);
+    }
+  }
+  return report;
+}
+
+export default async (request) => {
+  if (request.method !== 'POST') return json(405, { error: 'method' });
+  const db = sql();
+  const authed = await requireActiveUser({ headers: Object.fromEntries(request.headers.entries()) }, db);
+  if (!authed) return json(401, { error: 'unauthorized' });
+  let level;
+  try { level = await pmLevelFresh(db, authed); }
+  catch (e) { console.error('[pm] access check failed', e?.message || e); return json(503, { error: 'Property Management is unavailable right now. Try again in a minute.' }); }
+  let body; try { body = await request.json(); } catch { return json(400, { error: 'bad json' }); }
+  if (body?.action === 'probe') return json(200, { ok: true, level });
+  if (!level) return json(403, { error: 'forbidden' });
+  const by = { id: String(authed.sub), name: authed.name || authed.username || '' };
+  const done = (r) => json(r.status, r.body);
+
+  try {
+    await ensureTables(db);
+    switch (body.action) {
+      case 'list': {
+        const [leases, properties] = await Promise.all([
+          rowsOf(db, LIST_SQL),
+          rowsOf(db, `SELECT to_jsonb(t) AS r FROM pm_properties t WHERE t.deleted_at IS NULL ORDER BY lower(t.name)`),
+        ]);
+        return json(200, { ok: true, leases, properties });
+      }
+      case 'lease': {
+        const found = await readLease(db, body.id);
+        return found ? json(200, { ok: true, ...found }) : json(404, { error: 'not found' });
+      }
+      case 'saveProperty': return done(await save(db, by, 'property', body.property));
+      case 'saveLease':    return done(await save(db, by, 'lease', body.lease));
+      case 'saveDate':     return done(await save(db, by, 'date', body.date));
+      case 'saveRentStep': return done(await save(db, by, 'rent_step', body.rent_step));
+      case 'saveContact': {
+        // The lease is checked BEFORE the contact is saved, so a bad lease leaves nothing behind.
+        if (body.lease_id != null && !(await liveLease(db, body.lease_id))) return json(404, { error: 'lease not found' });
+        const r = await save(db, by, 'contact', body.contact);
+        if (r.status === 200 && body.lease_id) {
+          const role = ['landlord', 'tenant', 'property_manager', 'broker', 'attorney', 'other'].includes(body.role) ? body.role : 'landlord';
+          await db.query(`INSERT INTO pm_lease_contacts (lease_id, contact_id, role) VALUES ($1, $2, $3)
+                          ON CONFLICT (lease_id, contact_id) DO UPDATE SET role = EXCLUDED.role`, [body.lease_id, r.body.contact.id, role]);
+          await historyQuery(db, by, 'contact', r.body.contact, 'link', null, { role }, body.lease_id);
+        }
+        return done(r);
+      }
+      case 'setVerified': {
+        if (typeof body.verified !== 'boolean') return json(400, { error: 'verified must be true or false' });
+        const before = await liveLease(db, body.id);
+        if (!before) return json(404, { error: 'not found' });
+        const on = body.verified;
+        if (on === !!before.verified_at) return json(200, { ok: true, lease: before, unchanged: true });
+        const lease = (await db.query(
+          `UPDATE pm_leases t SET verified_at = ${on ? 'now()' : 'NULL'}, verified_by = $1, updated_at = now(), updated_by = $2 WHERE t.id = $3 RETURNING to_jsonb(t) AS r`,
+          [on ? by.name : null, by.name, before.id]))[0].r;
+        await historyQuery(db, by, 'lease', lease, on ? 'verify' : 'unverify', { verified: !!before.verified_at }, { verified: on }, lease.id);
+        return json(200, { ok: true, lease });
+      }
+      case 'addNote': {
+        const text = String(body.body || '').trim().slice(0, 20000);
+        if (!text) return json(400, { error: 'The note is empty.' });
+        if (!(await liveLease(db, body.lease_id))) return json(404, { error: 'lease not found' });
+        const note = (await insertQuery(db, 'pm_notes', { lease_id: body.lease_id, body: text, author: by.name }, by))[0].r;
+        await historyQuery(db, by, 'note', note, 'create', null, { body: text.slice(0, 500) }, note.lease_id);
+        return json(200, { ok: true, note });
+      }
+      case 'history':
+        if (!isId(body.lease_id)) return json(404, { error: 'not found' });
+        return json(200, { ok: true, history: await rowsOf(db, `SELECT to_jsonb(t) AS r FROM pm_history t WHERE t.lease_id = $1 ORDER BY t.at DESC, t.id DESC LIMIT 500`, [body.lease_id]) });
+      case 'import':
+        return json(200, { ok: true, dryRun: !!body.dryRun, report: await runImport(db, by, body) });
+      default:
+        return json(400, { error: 'unknown action' });
+    }
+  } catch (e) {
+    // A reference to a record that is not there, or a duplicate of a unique value: the caller's
+    // mistake, said plainly, with nothing from the database in the message.
+    if (e?.code === '23503') return json(400, { error: 'That refers to a property or lease that does not exist.' });
+    if (e?.code === '23505') return json(409, { error: 'A record with that identifier already exists.' });
+    console.error('[pm]', body?.action, e?.message || e);
+    return json(500, { error: 'server error' });
+  }
+};

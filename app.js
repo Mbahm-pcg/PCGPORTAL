@@ -982,7 +982,7 @@
   var pct1 = (n) => n == null ? "\u2014" : Number(n).toFixed(1) + "%";
   var spct = (n) => n == null ? "\u2014" : (n > 0 ? "+" : "") + Number(n).toFixed(1) + "%";
   var dateShort = (ymd) => ymd ? (/* @__PURE__ */ new Date(String(ymd).slice(0, 10) + "T12:00:00")).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "\u2014";
-  var timeShort = (iso) => iso ? new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "\u2014";
+  var timeShort = (iso2) => iso2 ? new Date(iso2).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "\u2014";
   var hr12 = (h) => h == null ? "" : `${(h + 11) % 12 + 1} ${h < 12 ? "AM" : "PM"}`;
   var upGood = (v) => v == null ? null : v > 0 ? GOOD : v < 0 ? BAD : null;
   var laborColor = (v, thr = 23) => v == null ? null : v >= 30 ? BAD : v >= thr ? WARN : null;
@@ -1694,7 +1694,7 @@
 
   // src/leader-terminations-ui.jsx
   var { useState: useState2, useEffect: useEffect2 } = React;
-  var day = (iso) => iso ? (/* @__PURE__ */ new Date(String(iso).slice(0, 10) + "T12:00:00")).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+  var day = (iso2) => iso2 ? (/* @__PURE__ */ new Date(String(iso2).slice(0, 10) + "T12:00:00")).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
   var when = (ts) => ts ? new Date(ts).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
   async function call(body) {
     const res = await fetch("/.netlify/functions/leader-terminations", {
@@ -3298,7 +3298,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       setSigning(false);
     } }));
   }
-  var usLong = (iso) => iso ? (/* @__PURE__ */ new Date(iso + "T12:00:00")).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+  var usLong = (iso2) => iso2 ? (/* @__PURE__ */ new Date(iso2 + "T12:00:00")).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
   function PaycorConfirm({ th, form, effectiveDate, notifyCount, onCancel, onDone }) {
     const S = finStyles(th);
     const [busy, setBusy] = useState6(false);
@@ -4162,9 +4162,9 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     if (Number(v?.totalHours) > 2e3) return "Check the total hours requested.";
     return null;
   }
-  var usDate = (iso) => {
-    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m ? `${m[2]}/${m[3]}/${m[1]}` : String(iso || "");
+  var usDate = (iso2) => {
+    const m = String(iso2 || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[2]}/${m[3]}/${m[1]}` : String(iso2 || "");
   };
   var usTime = (t) => {
     const m = String(t || "").match(/^(\d{2}):(\d{2})$/);
@@ -4543,14 +4543,14 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     if (!has3(v, "signature")) out.push("Your signature");
     return out;
   }
-  function crewProblem(v, todayIso8) {
+  function crewProblem(v, todayIso9) {
     if (isDate2(v?.startDate) && isDate2(v?.returnDate) && v.returnDate < v.startDate) return "The back-to-work date has to be on or after the start date.";
     if (isDate2(v?.lastWorked) && isDate2(v?.startDate) && v.lastWorked > v.startDate) return "The last date worked has to be on or before the start date.";
     if (Number(v?.totalHours) > 400) return "Check the total hours requested.";
-    if (todayIso8 && isDate2(v?.startDate) && v.startDate < addDays(todayIso8, -60)) return "The start date is more than 60 days ago \u2014 check it.";
+    if (todayIso9 && isDate2(v?.startDate) && v.startDate < addDays(todayIso9, -60)) return "The start date is more than 60 days ago \u2014 check it.";
     return null;
   }
-  var addDays = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  var addDays = (iso2, n) => new Date(Date.parse(iso2 + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   function crewFingerprint(v) {
     return [
       "employeeName",
@@ -5328,7 +5328,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const d = String(p || "").replace(/\D/g, "");
     return !d || d.length === 10 || d.length === 11 && d[0] === "1";
   };
-  function VnCollect({ th, item, call: call11, onDone }) {
+  function VnCollect({ th, item, call: call12, onDone }) {
     const S = finStyles(th);
     const [busy, setBusy] = useState14(false);
     const [msg, setMsg] = useState14(null);
@@ -5342,7 +5342,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       setBusy(true);
       setMsg(null);
       try {
-        const b = await call11({ id: item.id, ...body });
+        const b = await call12({ id: item.id, ...body });
         if (body.action === "sendLink") {
           const s = b.sign || {};
           setMsg({ tone: s.sent ? "success" : "error", text: s.sent ? `Link emailed${s.texted ? ", with a reminder text" : s.phone ? "" : " (no cell number, so no reminder text)"}. It expires ${new Date(s.expiresAt).toLocaleDateString("en-US")}.` : "The email did not go through. Check the address." });
@@ -6276,9 +6276,9 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     if (!has5(v, "supervisorSignature")) out.push("Supervisor signature");
     return out;
   }
-  var usDate2 = (iso) => {
-    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m ? `${m[2]}/${m[3]}/${m[1]}` : String(iso || "");
+  var usDate2 = (iso2) => {
+    const m = String(iso2 || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[2]}/${m[3]}/${m[1]}` : String(iso2 || "");
   };
 
   // src/resignation-letter-pdf.mjs
@@ -6729,9 +6729,9 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     s.setUTCDate(s.getUTCDate() - 13);
     return { start: toDateStr(s), end };
   }
-  var usDate3 = (iso) => {
-    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m ? `${m[2]}/${m[3]}/${m[1]}` : String(iso || "");
+  var usDate3 = (iso2) => {
+    const m = String(iso2 || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[2]}/${m[3]}/${m[1]}` : String(iso2 || "");
   };
   var fmtTime = (t) => {
     if (!isTime3(t)) return "";
@@ -7345,8 +7345,8 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
 
   // src/labor-week.mjs
-  function sundayOf(iso) {
-    const d = /* @__PURE__ */ new Date(String(iso).slice(0, 10) + "T12:00:00Z");
+  function sundayOf(iso2) {
+    const d = /* @__PURE__ */ new Date(String(iso2).slice(0, 10) + "T12:00:00Z");
     d.setUTCDate(d.getUTCDate() - d.getUTCDay());
     return d.toISOString().slice(0, 10);
   }
@@ -7521,21 +7521,21 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   var FONT_H = "'Raleway'";
   var FONT_B = "'Source Sans 3'";
   var NUM = { fontVariantNumeric: "lining-nums tabular-nums" };
-  var addDays2 = (iso, n) => {
-    const d = /* @__PURE__ */ new Date(iso + "T12:00:00Z");
+  var addDays2 = (iso2, n) => {
+    const d = /* @__PURE__ */ new Date(iso2 + "T12:00:00Z");
     d.setUTCDate(d.getUTCDate() + n);
     return d.toISOString().slice(0, 10);
   };
-  var dayLabel = (iso, today) => iso === today ? "Today" : iso === addDays2(today, -1) ? "Yesterday" : (/* @__PURE__ */ new Date(iso + "T12:00:00")).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  var dayLabel = (iso2, today) => iso2 === today ? "Today" : iso2 === addDays2(today, -1) ? "Yesterday" : (/* @__PURE__ */ new Date(iso2 + "T12:00:00")).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   var addMonths = (ym, n) => {
     const [y, m] = ym.split("-").map(Number);
     const d = new Date(Date.UTC(y, m - 1 + n, 1));
     return d.toISOString().slice(0, 7);
   };
   var monthLabel = (ym, thisMonth) => ym === thisMonth ? "This month" : (/* @__PURE__ */ new Date(ym + "-15T12:00:00")).toLocaleDateString("en-US", { month: "long", year: "numeric" });
-  var ago2 = (iso) => {
-    if (!iso) return "";
-    const m = Math.round((Date.now() - Date.parse(iso)) / 6e4);
+  var ago2 = (iso2) => {
+    if (!iso2) return "";
+    const m = Math.round((Date.now() - Date.parse(iso2)) / 6e4);
     return m < 2 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
   };
   var HeartIcon = ({ color }) => /* @__PURE__ */ React.createElement("svg", { width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M12 20s-7-4.4-9.2-8.6C1.3 8.4 3.2 5 6.6 5c2 0 3.4 1.1 4.4 2.6C12 6.1 13.4 5 15.4 5c3.4 0 5.3 3.4 3.8 6.4C17 15.6 12 20 12 20Z" }));
@@ -7738,8 +7738,8 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
 
   // src/store-status.mjs
   var PERMANENTLY_CLOSED = "Permanently Closed";
-  var addDays3 = (iso, n) => {
-    const d = /* @__PURE__ */ new Date(`${iso}T12:00:00Z`);
+  var addDays3 = (iso2, n) => {
+    const d = /* @__PURE__ */ new Date(`${iso2}T12:00:00Z`);
     d.setUTCDate(d.getUTCDate() + n);
     return d.toISOString().slice(0, 10);
   };
@@ -8014,15 +8014,15 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   function applyPlanToDistricts(districts, plan) {
     const out = { ...districts || {} };
     for (const [n, dm] of Object.entries(plan.districtDms)) {
-      const num2 = Number(n);
-      out[num2] = { ...out[num2] || { num: num2 }, num: num2, name: dm.name, email: dm.email };
+      const num3 = Number(n);
+      out[num3] = { ...out[num3] || { num: num3 }, num: num3, name: dm.name, email: dm.email };
     }
     return out;
   }
 
   // src/office-clock-weeks.mjs
-  function addDays4(iso, n) {
-    const d = /* @__PURE__ */ new Date(`${iso}T12:00:00Z`);
+  function addDays4(iso2, n) {
+    const d = /* @__PURE__ */ new Date(`${iso2}T12:00:00Z`);
     d.setUTCDate(d.getUTCDate() + n);
     return d.toISOString().slice(0, 10);
   }
@@ -8196,14 +8196,14 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const seen = /* @__PURE__ */ new Set();
     return picks.filter((s) => seen.has(s.pc) ? false : seen.add(s.pc));
   }
-  function isoToUtc(iso) {
-    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  function isoToUtc(iso2) {
+    const m = String(iso2 || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
     return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null;
   }
   var utcToIso = (ms) => new Date(ms).toISOString().slice(0, 10);
   var DAY_MS = 864e5;
-  function isoWeekStart(iso) {
-    const ms = isoToUtc(iso);
+  function isoWeekStart(iso2) {
+    const ms = isoToUtc(iso2);
     if (ms == null) return null;
     return utcToIso(ms - new Date(ms).getUTCDay() * DAY_MS);
   }
@@ -9881,13 +9881,13 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       { label: "Due \u226490d", value: within90, color: "#64748b" },
       { label: "Overdue / Warning", value: `${overdueCount > 0 ? "\u{1F534}" : ""}${overdueCount} / ${warningCount > 0 ? "\u{1F7E1}" : ""}${warningCount}`, color: overdueCount > 0 ? "#ef4444" : warningCount > 0 ? "#f59e0b" : "#64748b" }
     ];
-    const Chip = ({ label, color, small }) => /* @__PURE__ */ React.createElement("span", { style: {
+    const Chip = ({ label, color, small: small2 }) => /* @__PURE__ */ React.createElement("span", { style: {
       display: "inline-block",
-      padding: small ? "1px 6px" : "2px 8px",
+      padding: small2 ? "1px 6px" : "2px 8px",
       borderRadius: 999,
       background: `${color}22`,
       color,
-      fontSize: small ? "0.62rem" : "0.68rem",
+      fontSize: small2 ? "0.62rem" : "0.68rem",
       fontWeight: 700,
       letterSpacing: 0.3
     } }, label);
@@ -10324,7 +10324,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         };
         const DOC_TYPE_OPTIONS = Object.entries(DOC_TYPE_LABELS);
         const fmtBytes = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? (n / 1024).toFixed(0) + " KB" : (n || 0) + " B";
-        const fmtDate2 = (s) => s ? new Date(s).toLocaleDateString() : "";
+        const fmtDate3 = (s) => s ? new Date(s).toLocaleDateString() : "";
         const doUploadNew = async (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
@@ -10358,7 +10358,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         const sortedDocs = [...docs].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
         return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 800, color: th.muted, textTransform: "uppercase", letterSpacing: 1, marginBottom: "0.6rem" } }, "Documents"), docErr && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", color: "#ef4444", marginBottom: "0.5rem" } }, "Error: ", docErr), sortedDocs.length === 0 && !docBusy && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted, marginBottom: "0.75rem" } }, "No documents yet."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "0.6rem", marginBottom: "0.75rem" } }, sortedDocs.map((doc) => {
           const versions = [...docVersions.filter((v) => v.document_id === doc.id)].sort((a, b) => b.version_no - a.version_no);
-          return /* @__PURE__ */ React.createElement("div", { key: doc.id, style: { ...card(th), padding: "0.65rem 0.75rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.4rem", flexWrap: "wrap", gap: "0.3rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.4rem" } }, /* @__PURE__ */ React.createElement("span", { style: { display: "inline-block", padding: "1px 7px", borderRadius: 999, background: "#3b82f622", color: "#3b82f6", fontSize: "0.62rem", fontWeight: 700, letterSpacing: 0.3 } }, DOC_TYPE_LABELS[doc.doc_type] || doc.doc_type), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.82rem", fontWeight: 600, color: th.text } }, doc.title || "\u2014")), canEdit && /* @__PURE__ */ React.createElement("label", { style: { cursor: docBusy ? "not-allowed" : "pointer" } }, /* @__PURE__ */ React.createElement("span", { style: { ...btn(th), padding: "2px 8px", fontSize: "0.68rem", opacity: docBusy ? 0.5 : 1 } }, "\u2191 New version"), /* @__PURE__ */ React.createElement("input", { type: "file", accept: ".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx,.txt,.csv", style: { display: "none" }, disabled: docBusy, onChange: (e) => doUploadVersion(doc, e) }))), versions.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted } }, "No versions uploaded."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "0.3rem" } }, versions.map((v) => /* @__PURE__ */ React.createElement("div", { key: v.id, style: { display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { display: "inline-block", padding: "1px 6px", borderRadius: 999, background: `${th.cardBorder}`, color: th.muted, fontSize: "0.62rem", fontWeight: 700 } }, "v", v.version_no), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.75rem", color: th.text, fontWeight: 500 } }, v.filename), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.68rem", color: th.muted } }, fmtBytes(v.size)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.68rem", color: th.muted } }, "\xB7"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.68rem", color: th.muted } }, v.uploaded_by), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.68rem", color: th.muted } }, "\xB7"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.68rem", color: th.muted } }, fmtDate2(v.uploaded_at)), /* @__PURE__ */ React.createElement(
+          return /* @__PURE__ */ React.createElement("div", { key: doc.id, style: { ...card(th), padding: "0.65rem 0.75rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.4rem", flexWrap: "wrap", gap: "0.3rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.4rem" } }, /* @__PURE__ */ React.createElement("span", { style: { display: "inline-block", padding: "1px 7px", borderRadius: 999, background: "#3b82f622", color: "#3b82f6", fontSize: "0.62rem", fontWeight: 700, letterSpacing: 0.3 } }, DOC_TYPE_LABELS[doc.doc_type] || doc.doc_type), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.82rem", fontWeight: 600, color: th.text } }, doc.title || "\u2014")), canEdit && /* @__PURE__ */ React.createElement("label", { style: { cursor: docBusy ? "not-allowed" : "pointer" } }, /* @__PURE__ */ React.createElement("span", { style: { ...btn(th), padding: "2px 8px", fontSize: "0.68rem", opacity: docBusy ? 0.5 : 1 } }, "\u2191 New version"), /* @__PURE__ */ React.createElement("input", { type: "file", accept: ".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx,.txt,.csv", style: { display: "none" }, disabled: docBusy, onChange: (e) => doUploadVersion(doc, e) }))), versions.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted } }, "No versions uploaded."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "0.3rem" } }, versions.map((v) => /* @__PURE__ */ React.createElement("div", { key: v.id, style: { display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { display: "inline-block", padding: "1px 6px", borderRadius: 999, background: `${th.cardBorder}`, color: th.muted, fontSize: "0.62rem", fontWeight: 700 } }, "v", v.version_no), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.75rem", color: th.text, fontWeight: 500 } }, v.filename), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.68rem", color: th.muted } }, fmtBytes(v.size)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.68rem", color: th.muted } }, "\xB7"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.68rem", color: th.muted } }, v.uploaded_by), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.68rem", color: th.muted } }, "\xB7"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.68rem", color: th.muted } }, fmtDate3(v.uploaded_at)), /* @__PURE__ */ React.createElement(
             "button",
             {
               onClick: () => dealDownloadVersion(token, v.id),
@@ -10783,10 +10783,10 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
           if (!page.length) continuationToken = null;
         } while (continuationToken);
         employees.forEach((e) => {
-          const num2 = e?.employeeNumber || e?.alternateEmployeeNumber;
-          if (num2) {
-            titleByPayrollId[String(num2)] = e?.positionData?.jobTitle;
-            if (e?.id) idByPayrollId[String(num2)] = e.id;
+          const num3 = e?.employeeNumber || e?.alternateEmployeeNumber;
+          if (num3) {
+            titleByPayrollId[String(num3)] = e?.positionData?.jobTitle;
+            if (e?.id) idByPayrollId[String(num3)] = e.id;
           }
         });
       } catch (e) {
@@ -10944,8 +10944,8 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const flaggedPcs = Object.keys(flaggedByPc);
     const storeNameOf = (pc) => (stores || []).find((s) => String(s.pc) === String(pc))?.name || pc;
     const maxDay = dayInfo ? Math.max(1, ...dayInfo.map((d) => d.total || 0)) : 1;
-    const shortDate2 = (iso) => {
-      const dt = tipsParseISODate(iso);
+    const shortDate2 = (iso2) => {
+      const dt = tipsParseISODate(iso2);
       return `${TIPS_MONTHS[dt.getUTCMonth()].slice(0, 3)} ${dt.getUTCDate()}`;
     };
     const longDate = (dt) => `${TIPS_DOW_FULL[dt.getUTCDay()]}, ${TIPS_MONTHS[dt.getUTCMonth()]} ${dt.getUTCDate()}`;
@@ -11234,7 +11234,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     };
     const fmtWeekRange = (m) => {
       if (!m.weekStart || !m.weekEnd) return "";
-      const f = (iso) => (/* @__PURE__ */ new Date(`${iso}T12:00:00`)).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      const f = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-US", { month: "short", day: "numeric" });
       return `${f(m.weekStart)} \u2013 ${f(m.weekEnd)}${m.weekComplete ? "" : " (partial)"}`;
     };
     const fmtHourRange = (h) => `${fmtHour(h)}\u2013${fmtHour((h + 1) % 24)}`;
@@ -12021,8 +12021,556 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     }))), setTab && /* @__PURE__ */ React.createElement("div", { style: { padding: "0.75rem 1.25rem", borderTop: `1px solid ${th.cardBorder}`, display: "flex", gap: "0.5rem", flexShrink: 0 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setTab("labor"), style: { flex: 1, ...btn(th, { fontSize: "0.73rem", padding: "0.4rem", background: th.card2 }) } }, "\u{1F4CA} Labor"), /* @__PURE__ */ React.createElement("button", { onClick: () => setTab("pulse"), style: { flex: 1, ...btn(th, { fontSize: "0.73rem", padding: "0.4rem", background: th.card2 }) } }, "\u26A1 Pulse"), /* @__PURE__ */ React.createElement("button", { onClick: () => setTab("tickets"), style: { flex: 1, ...btn(th, { fontSize: "0.73rem", padding: "0.4rem", background: th.card2 }) } }, "\u{1F527} Tickets")))));
   }
 
+  // src/pm-api.mjs
+  var FN8 = "/.netlify/functions";
+  var CHUNK_BYTES = 3 * 1024 * 1024;
+  async function call11(fn, action, body) {
+    let res;
+    try {
+      res = await fetch(`${FN8}/${fn}`, {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", ...authHeader() },
+        body: JSON.stringify({ action, ...body || {} })
+      });
+    } catch {
+      throw Object.assign(new Error("Could not reach the portal. Check your connection and try again."), { status: 0 });
+    }
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+    }
+    if (!res.ok) {
+      const msg = res.status === 401 ? "Your session has ended. Sign in again." : res.status === 403 ? "You do not have access to Property Management." : (data?.error || `The request failed (${res.status}).`) + (data?.problems?.length ? ` Check: ${data.problems.map((p) => p.replace(/_/g, " ")).join(", ")}.` : "");
+      throw Object.assign(new Error(msg), { status: res.status, problems: data?.problems || [] });
+    }
+    return data || {};
+  }
+  var pmCall = (action, body) => call11("pm", action, body);
+  var pmDocs = (action, body) => call11("pm-docs", action, body);
+  var toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  function toBase64(bytes) {
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+    return btoa(s);
+  }
+  function fromBase64(b64) {
+    const s = atob(b64), out = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  async function pmUploadDoc(leaseId, folder, file, onProgress) {
+    const buf = await file.arrayBuffer();
+    const sha256 = toHex(await crypto.subtle.digest("SHA-256", buf));
+    const made = await pmDocs("create", { lease_id: leaseId, folder: folder || "", name: file.name, mime: file.type || "", size: file.size, sha256 });
+    if (made.exists) {
+      onProgress?.(1);
+      return made;
+    }
+    const bytes = new Uint8Array(buf);
+    const chunks = Math.max(1, Math.ceil(bytes.length / CHUNK_BYTES));
+    for (let i = 0; i < chunks; i++) {
+      await pmDocs("chunk", { document_id: made.document_id, index: i, data: toBase64(bytes.subarray(i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES)) });
+      onProgress?.((i + 1) / (chunks + 1));
+    }
+    const done = await pmDocs("finalize", { document_id: made.document_id, chunks });
+    onProgress?.(1);
+    return { document_id: made.document_id, exists: false, document: done.document };
+  }
+  var INLINE_TYPES = /* @__PURE__ */ new Set(["application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp"]);
+  async function pmDownloadDoc(documentId, onProgress) {
+    const first = await pmDocs("download", { document_id: documentId, index: 0 });
+    const parts = [fromBase64(first.data)];
+    for (let i = 1; i < first.chunks; i++) {
+      parts.push(fromBase64((await pmDocs("download", { document_id: documentId, index: i })).data));
+      onProgress?.((i + 1) / first.chunks);
+    }
+    const inline = INLINE_TYPES.has(first.mime);
+    const blob = new Blob(parts, { type: inline ? first.mime : "application/octet-stream" });
+    return Object.assign(blob, { name: first.name, inline });
+  }
+
+  // src/pm-view.mjs
+  var iso = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null;
+  function fmtDate2(v) {
+    const d = iso(v);
+    return d ? `${d.slice(5, 7)}/${d.slice(8, 10)}/${d.slice(0, 4)}` : "\u2014";
+  }
+  var dayNumber = (d) => Math.round(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5);
+  function daysUntil2(v, today) {
+    const a = iso(v), b = iso(today);
+    return a && b ? dayNumber(a) - dayNumber(b) : null;
+  }
+  function todayIso8(now = /* @__PURE__ */ new Date()) {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  }
+  var num2 = (v) => v === null || v === void 0 || v === "" || Number.isNaN(Number(v)) ? null : Number(v);
+  function leaseFlags(lease, today) {
+    const flags = [];
+    const left = daysUntil2(lease.expiration_date, today);
+    if (lease.status === "active" && left !== null && left < 0) flags.push("expired-but-active");
+    if (Number(lease.doc_count || 0) === 0) flags.push("no-documents");
+    if (!lease.verified_at) flags.push("unverified");
+    const rent = num2(lease.monthly_base_rent);
+    if (rent === null || rent <= 1 || num2(lease.sqft) === null || (lease.tags || []).some((t) => /placeholder/i.test(t))) flags.push("placeholder");
+    if (lease.status === "active" && left !== null && left >= 0 && left <= 365) flags.push("expiring-soon");
+    return flags;
+  }
+  var FLAG_LABELS = {
+    "expired-but-active": "Past expiration",
+    "no-documents": "No documents",
+    unverified: "Not verified",
+    placeholder: "Placeholder data",
+    "expiring-soon": "Expires within a year"
+  };
+  var hay = (l) => [l.name, l.address, l.city, l.state, l.zip, l.lessor, l.lessee, l.pc_number, l.property_name, l.suite].filter(Boolean).join(" ").toLowerCase();
+  function filterLeases(leases, f = {}, today) {
+    const words = String(f.q || "").toLowerCase().split(/\s+/).filter(Boolean);
+    return (leases || []).filter((l) => {
+      if (f.direction && l.direction !== f.direction) return false;
+      if (f.status && l.status !== f.status) return false;
+      if (f.verified === true && !l.verified_at) return false;
+      if (f.verified === false && l.verified_at) return false;
+      if (f.expiringWithinDays != null) {
+        const left = daysUntil2(l.expiration_date, today);
+        if (left === null || left < 0 || left > f.expiringWithinDays) return false;
+      }
+      if (words.length) {
+        const h = hay(l);
+        if (!words.every((w) => h.includes(w))) return false;
+      }
+      return true;
+    });
+  }
+  var NUMERIC = /* @__PURE__ */ new Set(["monthly_base_rent", "sqft", "doc_count", "security_deposit"]);
+  function sortLeases(leases, key, dir = "asc") {
+    const sign = dir === "desc" ? -1 : 1;
+    const val = (l) => {
+      const v = l[key];
+      if (v === null || v === void 0 || v === "") return null;
+      return NUMERIC.has(key) ? num2(v) : String(v).toLowerCase();
+    };
+    return [...leases || []].sort((a, b) => {
+      const x = val(a), y = val(b);
+      if (x === null && y === null) return 0;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return (x < y ? -1 : x > y ? 1 : 0) * sign;
+    });
+  }
+  function totals(leases) {
+    const t = { count: 0, payable: 0, receivable: 0, payableMonthly: 0, receivableMonthly: 0, sqft: 0 };
+    for (const l of leases || []) {
+      if (l.status === "expired" || l.status === "terminated") continue;
+      t.count++;
+      const rent = num2(l.monthly_base_rent) || 0;
+      if (l.direction === "receivable") {
+        t.receivable++;
+        t.receivableMonthly += rent;
+      } else {
+        t.payable++;
+        t.payableMonthly += rent;
+      }
+      t.sqft += num2(l.sqft) || 0;
+    }
+    t.payableMonthly = Math.round(t.payableMonthly * 100) / 100;
+    t.receivableMonthly = Math.round(t.receivableMonthly * 100) / 100;
+    return t;
+  }
+  var counterparty = (l) => (l.direction === "receivable" ? l.lessee : l.lessor) || "";
+  var sideLabel = (l) => l.direction === "receivable" ? "Pays us" : "We pay";
+  function fmtStamp(v) {
+    const t = v ? new Date(v) : null;
+    return t && !Number.isNaN(t.getTime()) ? t.toLocaleDateString("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }) : "\u2014";
+  }
+
+  // src/screens/PropertyMgmt.jsx
+  var { useEffect: useEffect20, useState: useState24, useMemo, useCallback, useRef: useRef8 } = React;
+  var GREEN = "#16a34a";
+  var RED = "#dc2626";
+  var AMBER = "#d97706";
+  var BLUE = "#2563eb";
+  var money2 = (n) => n === null || n === void 0 || n === "" ? "\u2014" : "$" + Number(n).toLocaleString(void 0, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var whole = (n) => n === null || n === void 0 || n === "" ? "\u2014" : Number(n).toLocaleString(void 0, { maximumFractionDigits: 0 });
+  var fileSize = (n) => !n ? "" : n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+  var small = (th, extra) => btn(th, { padding: "0.4rem 0.8rem", fontSize: "0.8rem", ...extra });
+  var ghost = (th, extra) => small(th, { background: "transparent", color: th.text, border: `1px solid ${th.cardBorder}`, ...extra });
+  var FLAG_COLOR = { "expired-but-active": RED, "no-documents": AMBER, unverified: AMBER, placeholder: AMBER, "expiring-soon": BLUE };
+  function ErrorLine({ error, onRetry, th }) {
+    if (!error) return null;
+    return /* @__PURE__ */ React.createElement("div", { role: "alert", style: { color: RED, fontSize: "0.85rem", margin: "0.5rem 0", display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", null, error), onRetry && /* @__PURE__ */ React.createElement("button", { style: ghost(th), onClick: onRetry }, "Retry"));
+  }
+  function PropertyMgmt({ th, user }) {
+    const [data, setData] = useState24(null);
+    const [error, setError] = useState24("");
+    const [openId, setOpenId] = useState24(null);
+    const load = useCallback(async () => {
+      setError("");
+      try {
+        setData(await pmCall("list"));
+      } catch (e) {
+        setError(e.message);
+      }
+    }, []);
+    useEffect20(() => {
+      load();
+    }, [load]);
+    if (openId) return /* @__PURE__ */ React.createElement(LeasePage, { th, id: openId, onBack: () => {
+      setOpenId(null);
+      load();
+    } });
+    if (!data) return /* @__PURE__ */ React.createElement("div", { style: { padding: "1rem", color: th.muted } }, error ? /* @__PURE__ */ React.createElement(ErrorLine, { error, onRetry: load, th }) : "Loading leases\u2026");
+    return /* @__PURE__ */ React.createElement(Portfolio, { th, leases: data.leases, error, onRetry: load, onOpen: setOpenId });
+  }
+  function Portfolio({ th, leases, error, onRetry, onOpen }) {
+    const today = todayIso8();
+    const [q, setQ] = useState24("");
+    const [side, setSide] = useState24("");
+    const [status, setStatus] = useState24("active");
+    const [unverified, setUnverified] = useState24(false);
+    const [expiring, setExpiring] = useState24(false);
+    const [sort, setSort] = useState24({ key: "name", dir: "asc" });
+    const shown = useMemo(() => sortLeases(filterLeases(leases, {
+      q,
+      direction: side || void 0,
+      status: status || void 0,
+      verified: unverified ? false : void 0,
+      expiringWithinDays: expiring ? 365 : void 0
+    }, today), sort.key, sort.dir), [leases, q, side, status, unverified, expiring, sort, today]);
+    const t = useMemo(() => totals(leases), [leases]);
+    const chip = (on, label, onClick) => /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        key: label,
+        onClick,
+        "aria-pressed": on,
+        style: { ...pill(on ? O : th.muted), cursor: "pointer", fontSize: "0.75rem", padding: "0.3rem 0.7rem", background: on ? `${O}22` : "transparent" }
+      },
+      label
+    );
+    const head = (key, label, align) => /* @__PURE__ */ React.createElement("th", { style: { ...thCell(th), textAlign: align || "left", cursor: "pointer" }, onClick: () => setSort((s) => ({ key, dir: s.key === key && s.dir === "asc" ? "desc" : "asc" })) }, label, sort.key === key ? sort.dir === "asc" ? " \u25B2" : " \u25BC" : "");
+    const tile = (label, value, sub) => /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "0.9rem 1rem", flex: "1 1 160px", minWidth: 150 } }, /* @__PURE__ */ React.createElement("div", { style: microLabel(th) }, label), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: FONTS.head, fontWeight: 800, fontSize: "1.35rem", color: th.text, marginTop: 4 } }, value), sub && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted, marginTop: 2 } }, sub));
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(ErrorLine, { error, onRetry, th }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.75rem", flexWrap: "wrap", marginBottom: "1rem" } }, tile("Leases", t.count, `${t.payable} we pay \xB7 ${t.receivable} pay us`), tile("Rent we pay / month", money2(t.payableMonthly)), tile("Rent we collect / month", money2(t.receivableMonthly)), tile("Square feet", whole(t.sqft), "where entered")), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "0.9rem 1rem" } }, /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        value: q,
+        onChange: (e) => setQ(e.target.value),
+        placeholder: "Search name, address, landlord, tenant, store #",
+        "aria-label": "Search leases",
+        style: inp(th, { marginBottom: "0.6rem" })
+      }
+    ), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.6rem" } }, chip(side === "", "All", () => setSide("")), chip(side === "payable", "We pay", () => setSide("payable")), chip(side === "receivable", "Pays us", () => setSide("receivable")), /* @__PURE__ */ React.createElement("span", { style: { width: 8 } }), chip(status === "active", "Active", () => setStatus(status === "active" ? "" : "active")), chip(status === "expired", "Expired", () => setStatus(status === "expired" ? "" : "expired")), /* @__PURE__ */ React.createElement("span", { style: { width: 8 } }), chip(unverified, "Not verified", () => setUnverified((v) => !v)), chip(expiring, "Expiring in 12 months", () => setExpiring((v) => !v))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted, marginBottom: "0.4rem" } }, shown.length, " of ", leases.length, " leases"), leases.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { padding: "1.5rem 0", color: th.muted } }, "No leases yet. The Occupier import has not been run.") : /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, head("name", "Lease"), head("city", "Address"), head("direction", "Side"), /* @__PURE__ */ React.createElement("th", { style: thCell(th) }, "Landlord / tenant"), head("monthly_base_rent", "Monthly rent", "right"), head("expiration_date", "Expires"), head("next_date", "Next date"), head("doc_count", "Docs", "right"), /* @__PURE__ */ React.createElement("th", { style: thCell(th) }, "Flags"))), /* @__PURE__ */ React.createElement("tbody", null, shown.map((l) => {
+      const next = daysUntil2(l.next_date, today);
+      return /* @__PURE__ */ React.createElement(
+        "tr",
+        {
+          key: l.id,
+          onClick: () => onOpen(l.id),
+          tabIndex: 0,
+          onKeyDown: (e) => {
+            if (e.key === "Enter") onOpen(l.id);
+          },
+          style: { cursor: "pointer", borderTop: `1px solid ${th.cardBorder}` }
+        },
+        /* @__PURE__ */ React.createElement("td", { style: tdCell(th, { fontWeight: 700 }) }, l.name),
+        /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, [l.address, l.city].filter(Boolean).join(", ")),
+        /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, /* @__PURE__ */ React.createElement("span", { style: pill(l.direction === "receivable" ? GREEN : BLUE) }, sideLabel(l))),
+        /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, counterparty(l) || "\u2014"),
+        /* @__PURE__ */ React.createElement("td", { style: tdCell(th, { textAlign: "right", whiteSpace: "nowrap" }) }, money2(l.monthly_base_rent)),
+        /* @__PURE__ */ React.createElement("td", { style: tdCell(th, { whiteSpace: "nowrap" }) }, fmtDate2(l.expiration_date)),
+        /* @__PURE__ */ React.createElement("td", { style: tdCell(th, { whiteSpace: "nowrap" }) }, l.next_date ? `${fmtDate2(l.next_date)} (${next}d)` : "\u2014"),
+        /* @__PURE__ */ React.createElement("td", { style: tdCell(th, { textAlign: "right" }) }, l.doc_count),
+        /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 4, flexWrap: "wrap" } }, leaseFlags(l, today).map((f) => /* @__PURE__ */ React.createElement("span", { key: f, style: pill(FLAG_COLOR[f]) }, FLAG_LABELS[f]))))
+      );
+    }))))));
+  }
+  var TABS = ["Summary", "Rent", "Dates", "Clauses", "Documents", "Contacts", "Notes", "History"];
+  var FIELDS = [
+    ["name", "Lease name", "text"],
+    ["status", "Status", ["active", "committed", "expired", "terminated"]],
+    ["direction", "Side", [["payable", "We pay"], ["receivable", "Pays us"]]],
+    ["suite", "Suite / unit", "text"],
+    ["lessor", "Landlord (lessor)", "text"],
+    ["lessee", "Tenant (lessee)", "text"],
+    ["execution_date", "Signed", "date"],
+    ["possession_date", "Possession", "date"],
+    ["commencement_date", "Lease start", "date"],
+    ["rent_commencement_date", "Rent start", "date"],
+    ["expiration_date", "Expiration", "date"],
+    ["term_type", "Term type", "text"],
+    ["monthly_base_rent", "Monthly base rent", "money"],
+    ["security_deposit", "Security deposit", "money"],
+    ["sqft", "Square feet", "number"],
+    ["rent_structure", "Rent structure", "text"],
+    ["space_type", "Space type", "text"]
+  ];
+  var DATE_STATUS = ["open", "acknowledged", "exercised", "declined", "done"];
+  function LeasePage({ th, id, onBack }) {
+    const [d, setD] = useState24(null);
+    const [error, setError] = useState24("");
+    const [tab, setTab] = useState24("Summary");
+    const [busy, setBusy] = useState24(false);
+    const load = useCallback(async () => {
+      setError("");
+      try {
+        setD(await pmCall("lease", { id }));
+      } catch (e) {
+        setError(e.message);
+      }
+    }, [id]);
+    useEffect20(() => {
+      load();
+    }, [load]);
+    const act = async (fn) => {
+      setBusy(true);
+      setError("");
+      try {
+        await fn();
+        await load();
+        return null;
+      } catch (e) {
+        setError(e.message);
+        return e;
+      } finally {
+        setBusy(false);
+      }
+    };
+    const back = /* @__PURE__ */ React.createElement("button", { style: ghost(th, { marginBottom: "0.75rem" }), onClick: onBack }, "\u2190 All leases");
+    if (!d) return /* @__PURE__ */ React.createElement("div", null, back, /* @__PURE__ */ React.createElement("div", { style: { color: th.muted } }, error ? /* @__PURE__ */ React.createElement(ErrorLine, { error, onRetry: load, th }) : "Loading lease\u2026"));
+    const { lease, property } = d;
+    const today = todayIso8();
+    return /* @__PURE__ */ React.createElement("div", null, back, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap", marginBottom: "0.3rem" } }, /* @__PURE__ */ React.createElement("h2", { style: { fontFamily: FONTS.head, fontWeight: 900, fontSize: "1.3rem", color: th.text, margin: 0 } }, lease.name), /* @__PURE__ */ React.createElement("span", { style: pill(lease.status === "active" ? GREEN : th.muted) }, lease.status), /* @__PURE__ */ React.createElement("span", { style: pill(lease.direction === "receivable" ? GREEN : BLUE) }, sideLabel(lease))), /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.85rem", marginBottom: "0.75rem" } }, [property?.address, property?.city, property?.state, property?.zip].filter(Boolean).join(", ")), lease.verified_at ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted, marginBottom: "0.75rem" } }, "Verified by ", lease.verified_by || "someone", " on ", fmtStamp(lease.verified_at), ".", " ", /* @__PURE__ */ React.createElement("button", { style: ghost(th), disabled: busy, onClick: () => act(() => pmCall("setVerified", { id, verified: false })) }, "Undo")) : /* @__PURE__ */ React.createElement("div", { style: { ...card(th), borderLeft: `3px solid ${AMBER}`, padding: "0.7rem 0.9rem", marginBottom: "0.75rem", display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontSize: "0.85rem", flex: "1 1 260px" } }, /* @__PURE__ */ React.createElement("b", null, "Not verified."), " ", lease.occupier_id ? `Imported from Occupier on ${fmtStamp(lease.created_at)}; ` : "", "check it against the lease documents before relying on it."), /* @__PURE__ */ React.createElement("button", { style: small(th), disabled: busy, onClick: () => act(() => pmCall("setVerified", { id, verified: true })) }, "Mark verified")), /* @__PURE__ */ React.createElement(ErrorLine, { error, th }), /* @__PURE__ */ React.createElement("div", { role: "tablist", style: { display: "flex", gap: "0.3rem", flexWrap: "wrap", marginBottom: "0.75rem" } }, TABS.map((name) => {
+      const n = { Rent: d.rent_steps, Dates: d.dates, Clauses: d.clauses, Documents: d.documents, Contacts: d.contacts, Notes: d.notes }[name];
+      return /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          key: name,
+          role: "tab",
+          "aria-selected": tab === name,
+          onClick: () => setTab(name),
+          style: ghost(th, tab === name ? { background: O, color: "#fff", border: `1px solid ${O}` } : {})
+        },
+        name,
+        n ? ` (${n.length})` : ""
+      );
+    })), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1rem" } }, tab === "Summary" && /* @__PURE__ */ React.createElement(Summary, { th, lease, busy, act }), tab === "Rent" && /* @__PURE__ */ React.createElement(Rent, { th, d, busy, act }), tab === "Dates" && /* @__PURE__ */ React.createElement(Dates, { th, d, today, busy, act }), tab === "Clauses" && /* @__PURE__ */ React.createElement(Clauses, { th, clauses: d.clauses }), tab === "Documents" && /* @__PURE__ */ React.createElement(Documents, { th, d, reload: load }), tab === "Contacts" && /* @__PURE__ */ React.createElement(Contacts, { th, contacts: d.contacts }), tab === "Notes" && /* @__PURE__ */ React.createElement(Notes, { th, d, busy, act }), tab === "History" && /* @__PURE__ */ React.createElement(History, { th, leaseId: lease.id })));
+  }
+  function Summary({ th, lease, busy, act }) {
+    const [edit, setEdit] = useState24(null);
+    const [problems, setProblems] = useState24([]);
+    const show = (key, kind) => {
+      const v = lease[key];
+      if (kind === "date") return fmtDate2(v);
+      if (kind === "money") return money2(v);
+      if (kind === "number") return whole(v);
+      if (Array.isArray(kind)) {
+        const o = kind.find((x) => (Array.isArray(x) ? x[0] : x) === v);
+        return (Array.isArray(o) ? o[1] : o) || v || "\u2014";
+      }
+      return v || "\u2014";
+    };
+    const field = (key, kind) => {
+      const set = (v) => setEdit((e) => ({ ...e, [key]: v }));
+      const style = inp(th, { padding: "0.45rem 0.6rem", fontSize: "0.9rem", ...problems.includes(key) ? { border: `1px solid ${RED}` } : {} });
+      if (Array.isArray(kind)) return /* @__PURE__ */ React.createElement("select", { value: edit[key] ?? "", onChange: (e) => set(e.target.value), style }, kind.map((o) => {
+        const [v, l] = Array.isArray(o) ? o : [o, o];
+        return /* @__PURE__ */ React.createElement("option", { key: v, value: v }, l);
+      }));
+      return /* @__PURE__ */ React.createElement(
+        "input",
+        {
+          type: kind === "date" ? "date" : "text",
+          inputMode: kind === "money" || kind === "number" ? "decimal" : void 0,
+          value: edit[key] ?? "",
+          onChange: (e) => set(e.target.value),
+          style
+        }
+      );
+    };
+    const save = async () => {
+      const changes = { id: lease.id };
+      for (const [key] of FIELDS) changes[key] = edit[key] === "" ? null : edit[key];
+      changes.description = edit.description || null;
+      const err = await act(() => pmCall("saveLease", { lease: changes }));
+      if (err) setProblems(err.problems || []);
+      else {
+        setEdit(null);
+        setProblems([]);
+      }
+    };
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginBottom: "0.6rem" } }, edit ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { style: ghost(th), disabled: busy, onClick: () => {
+      setEdit(null);
+      setProblems([]);
+    } }, "Cancel"), /* @__PURE__ */ React.createElement("button", { style: small(th), disabled: busy, onClick: save }, busy ? "Saving\u2026" : "Save")) : /* @__PURE__ */ React.createElement("button", { style: ghost(th), onClick: () => setEdit({ ...lease, description: lease.description || "" }) }, "Edit")), edit && lease.verified_at && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", color: AMBER, marginBottom: "0.5rem" } }, "Changing a date or the rent will mark this lease as not verified."), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "0.75rem 1rem" } }, FIELDS.map(([key, label, kind]) => /* @__PURE__ */ React.createElement("label", { key, style: { display: "block" } }, /* @__PURE__ */ React.createElement("div", { style: microLabel(th, { marginBottom: 3, color: problems.includes(key) ? RED : th.muted }) }, label), edit ? field(key, kind) : /* @__PURE__ */ React.createElement("div", { style: { color: th.text, fontSize: "0.92rem" } }, show(key, kind))))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.9rem" } }, /* @__PURE__ */ React.createElement("div", { style: microLabel(th, { marginBottom: 3 }) }, "Description"), edit ? /* @__PURE__ */ React.createElement("textarea", { rows: 4, value: edit.description, onChange: (e) => setEdit((x) => ({ ...x, description: e.target.value })), style: inp(th, { fontSize: "0.9rem" }) }) : /* @__PURE__ */ React.createElement("div", { style: { color: th.text, fontSize: "0.9rem", whiteSpace: "pre-wrap" } }, lease.description || "\u2014")), (lease.tags || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.9rem", display: "flex", gap: 6, flexWrap: "wrap" } }, lease.tags.map((t) => /* @__PURE__ */ React.createElement("span", { key: t, style: pill(th.muted) }, t))));
+  }
+  function Rent({ th, d, busy, act }) {
+    const blank = { start_date: "", end_date: "", monthly_amount: "", kind: "base" };
+    const [row, setRow] = useState24(null);
+    const save = async () => {
+      const err = await act(() => pmCall("saveRentStep", { rent_step: { ...row, lease_id: d.lease.id, end_date: row.end_date || null, source: row.source || "manual" } }));
+      if (!err) setRow(null);
+    };
+    const cell = (key, type) => /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        type,
+        value: row[key] ?? "",
+        onChange: (e) => setRow((r) => ({ ...r, [key]: e.target.value })),
+        "aria-label": key,
+        inputMode: type === "text" ? "decimal" : void 0,
+        style: inp(th, { padding: "0.4rem 0.5rem", fontSize: "0.85rem" })
+      }
+    );
+    return /* @__PURE__ */ React.createElement("div", null, d.rent_steps.length === 0 && !row && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, marginBottom: "0.6rem" } }, "No rent schedule yet."), (d.rent_steps.length > 0 || row) && /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: thCell(th) }, "From"), /* @__PURE__ */ React.createElement("th", { style: thCell(th) }, "To"), /* @__PURE__ */ React.createElement("th", { style: thCell(th, { textAlign: "right" }) }, "Monthly"), /* @__PURE__ */ React.createElement("th", { style: thCell(th) }, "Kind"), /* @__PURE__ */ React.createElement("th", { style: thCell(th) }, "Source"), /* @__PURE__ */ React.createElement("th", { style: thCell(th) }))), /* @__PURE__ */ React.createElement("tbody", null, d.rent_steps.map((s) => /* @__PURE__ */ React.createElement("tr", { key: s.id, style: { borderTop: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, fmtDate2(s.start_date)), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, fmtDate2(s.end_date)), /* @__PURE__ */ React.createElement("td", { style: tdCell(th, { textAlign: "right" }) }, money2(s.monthly_amount)), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, s.kind), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, s.source), /* @__PURE__ */ React.createElement("td", { style: tdCell(th, { textAlign: "right" }) }, /* @__PURE__ */ React.createElement("button", { style: ghost(th), onClick: () => setRow({ ...s, end_date: s.end_date || "" }) }, "Edit")))), row && /* @__PURE__ */ React.createElement("tr", { style: { borderTop: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, cell("start_date", "date")), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, cell("end_date", "date")), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, cell("monthly_amount", "text")), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, /* @__PURE__ */ React.createElement("select", { value: row.kind, onChange: (e) => setRow((r) => ({ ...r, kind: e.target.value })), style: inp(th, { padding: "0.4rem 0.5rem", fontSize: "0.85rem" }) }, ["base", "abatement", "option"].map((k) => /* @__PURE__ */ React.createElement("option", { key: k }, k)))), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }), /* @__PURE__ */ React.createElement("td", { style: tdCell(th, { whiteSpace: "nowrap", textAlign: "right" }) }, /* @__PURE__ */ React.createElement("button", { style: ghost(th), disabled: busy, onClick: () => setRow(null) }, "Cancel"), " ", /* @__PURE__ */ React.createElement("button", { style: small(th), disabled: busy, onClick: save }, "Save")))))), !row && /* @__PURE__ */ React.createElement("button", { style: ghost(th, { marginTop: "0.6rem" }), onClick: () => setRow(blank) }, "Add rent period"));
+  }
+  function Dates({ th, d, today, busy, act }) {
+    if (!d.dates.length) return /* @__PURE__ */ React.createElement("div", { style: { color: th.muted } }, "No critical dates on this lease.");
+    return /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: thCell(th) }, "Type"), /* @__PURE__ */ React.createElement("th", { style: thCell(th) }, "Notice opens"), /* @__PURE__ */ React.createElement("th", { style: thCell(th) }, "Notice deadline"), /* @__PURE__ */ React.createElement("th", { style: thCell(th) }, "Effective"), /* @__PURE__ */ React.createElement("th", { style: thCell(th) }, "Days left"), /* @__PURE__ */ React.createElement("th", { style: thCell(th) }, "Status"))), /* @__PURE__ */ React.createElement("tbody", null, d.dates.map((x) => {
+      const left = daysUntil2(x.notice_end || x.effective_date, today);
+      const color = x.status !== "open" || left === null ? th.muted : left < 0 ? RED : left <= 90 ? AMBER : th.text;
+      return /* @__PURE__ */ React.createElement("tr", { key: x.id, style: { borderTop: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, /* @__PURE__ */ React.createElement("b", null, x.type), x.description && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.75rem", maxWidth: 420 } }, x.description)), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, fmtDate2(x.notice_start)), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, fmtDate2(x.notice_end)), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, fmtDate2(x.effective_date)), /* @__PURE__ */ React.createElement("td", { style: tdCell(th, { color, fontWeight: 700 }) }, left === null ? "\u2014" : left < 0 ? `${-left} days ago` : left), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, /* @__PURE__ */ React.createElement(
+        "select",
+        {
+          value: x.status,
+          disabled: busy,
+          "aria-label": `Status of ${x.type}`,
+          style: inp(th, { padding: "0.35rem 0.5rem", fontSize: "0.8rem", width: "auto" }),
+          onChange: (e) => act(() => pmCall("saveDate", { date: { id: x.id, status: e.target.value } }))
+        },
+        DATE_STATUS.map((s) => /* @__PURE__ */ React.createElement("option", { key: s }, s))
+      )));
+    }))));
+  }
+  function Clauses({ th, clauses }) {
+    const [type, setType] = useState24("");
+    const [q, setQ] = useState24("");
+    const [open, setOpen] = useState24({});
+    const types = useMemo(() => [...new Set(clauses.map((c) => c.type).filter(Boolean))].sort(), [clauses]);
+    const shown = clauses.filter((c) => (!type || c.type === type) && (!q || `${c.title || ""} ${c.body || ""}`.toLowerCase().includes(q.toLowerCase())));
+    if (!clauses.length) return /* @__PURE__ */ React.createElement("div", { style: { color: th.muted } }, "No clauses were abstracted for this lease.");
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "0.75rem" } }, /* @__PURE__ */ React.createElement("select", { value: type, onChange: (e) => setType(e.target.value), "aria-label": "Clause type", style: inp(th, { width: "auto", padding: "0.45rem 0.6rem", fontSize: "0.85rem" }) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "All types (", clauses.length, ")"), types.map((t) => /* @__PURE__ */ React.createElement("option", { key: t }, t))), /* @__PURE__ */ React.createElement("input", { value: q, onChange: (e) => setQ(e.target.value), placeholder: "Search clause text", "aria-label": "Search clause text", style: inp(th, { flex: "1 1 200px", width: "auto", padding: "0.45rem 0.6rem", fontSize: "0.85rem" }) })), shown.map((c) => /* @__PURE__ */ React.createElement("div", { key: c.id, style: { borderTop: `1px solid ${th.cardBorder}`, padding: "0.7rem 0" } }, /* @__PURE__ */ React.createElement("div", { style: sectionTitle(th, { fontSize: "0.85rem" }) }, c.type, c.title ? ` \xB7 ${c.title}` : ""), (c.section || c.source_document || c.page) && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.72rem" } }, [c.section && `Section ${c.section}`, c.source_document, c.page && `p. ${c.page}`].filter(Boolean).join(" \xB7 ")), /* @__PURE__ */ React.createElement("div", { style: { color: th.text, fontSize: "0.85rem", whiteSpace: "pre-wrap", marginTop: 4, ...open[c.id] ? {} : { display: "-webkit-box", WebkitLineClamp: 6, WebkitBoxOrient: "vertical", overflow: "hidden" } } }, c.body), (c.body || "").length > 500 && /* @__PURE__ */ React.createElement("button", { style: ghost(th, { marginTop: 6 }), onClick: () => setOpen((o) => ({ ...o, [c.id]: !o[c.id] })) }, open[c.id] ? "Show less" : "Show more"))), !shown.length && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted } }, "Nothing matches."));
+  }
+  function Documents({ th, d, reload }) {
+    const [jobs, setJobs] = useState24([]);
+    const [error, setError] = useState24("");
+    const [opening, setOpening] = useState24(null);
+    const [viewing, setViewing] = useState24(null);
+    const pick = useRef8(null);
+    const closeViewer = () => setViewing((v) => {
+      if (v) URL.revokeObjectURL(v.url);
+      return null;
+    });
+    useEffect20(() => () => closeViewer(), []);
+    const groups = useMemo(() => {
+      const m = /* @__PURE__ */ new Map();
+      for (const x of d.documents) {
+        if (!m.has(x.folder)) m.set(x.folder, []);
+        m.get(x.folder).push(x);
+      }
+      return [...m.entries()];
+    }, [d.documents]);
+    const open = async (doc) => {
+      setError("");
+      setOpening(doc.id);
+      try {
+        const blob = await pmDownloadDoc(doc.id);
+        closeViewer();
+        setViewing({ name: doc.name, url: URL.createObjectURL(blob), type: blob.type, inline: blob.inline });
+      } catch (e) {
+        setError(`${doc.name}: ${e.message}`);
+      } finally {
+        setOpening(null);
+      }
+    };
+    const upload = async (files) => {
+      setError("");
+      const list = [...files].map((f) => ({ name: f.name, file: f, pct: 0, state: "waiting" }));
+      setJobs(list);
+      const patch = (i, p) => setJobs((js) => js.map((j, k) => k === i ? { ...j, ...p } : j));
+      for (let i = 0; i < list.length; i++) {
+        patch(i, { state: "uploading" });
+        try {
+          const r = await pmUploadDoc(d.lease.id, "", list[i].file, (pct) => patch(i, { pct }));
+          patch(i, { state: r.exists ? "already stored" : "done", pct: 1 });
+        } catch (e) {
+          patch(i, { state: `failed: ${e.message}` });
+        }
+      }
+      await reload();
+    };
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(ErrorLine, { error, th }), viewing && /* @__PURE__ */ React.createElement(
+      "div",
+      {
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-label": viewing.name,
+        style: { position: "fixed", inset: 0, zIndex: 5e3, background: "rgba(0,0,0,0.75)", display: "flex", flexDirection: "column", padding: "max(0.75rem, env(safe-area-inset-top)) 0.75rem 0.75rem" }
+      },
+      /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.6rem", alignItems: "center", marginBottom: "0.5rem", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { color: "#fff", fontWeight: 700, fontSize: "0.9rem", flex: "1 1 200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, viewing.name), /* @__PURE__ */ React.createElement("a", { href: viewing.url, download: viewing.name, style: { ...small(th), textDecoration: "none" } }, "Download"), /* @__PURE__ */ React.createElement("button", { style: small(th, { background: "#fff", color: "#111" }), onClick: closeViewer }, "Close")),
+      /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minHeight: 0, background: "#fff", borderRadius: 8, overflow: "auto", display: "flex", alignItems: "center", justifyContent: "center" } }, !viewing.inline ? /* @__PURE__ */ React.createElement("div", { style: { color: "#333", padding: "2rem", textAlign: "center" } }, "This type of file can't be shown here. Use Download.") : viewing.type === "application/pdf" ? /* @__PURE__ */ React.createElement("iframe", { title: viewing.name, src: viewing.url, style: { width: "100%", height: "100%", border: "none" } }) : /* @__PURE__ */ React.createElement("img", { alt: viewing.name, src: viewing.url, style: { maxWidth: "100%", maxHeight: "100%" } }))
+    ), !d.documents.length && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, marginBottom: "0.6rem" } }, "No documents on this lease yet."), groups.map(([folder, docs]) => /* @__PURE__ */ React.createElement("div", { key: folder || "_", style: { marginBottom: "0.75rem" } }, folder && /* @__PURE__ */ React.createElement("div", { style: microLabel(th, { marginBottom: 4 }) }, folder), docs.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.id, style: { display: "flex", gap: "0.6rem", alignItems: "center", borderTop: `1px solid ${th.cardBorder}`, padding: "0.45rem 0", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        onClick: () => open(x),
+        disabled: opening === x.id,
+        style: { background: "none", border: "none", padding: 0, color: O, cursor: "pointer", fontSize: "0.88rem", fontWeight: 600, textAlign: "left", flex: "1 1 240px" }
+      },
+      opening === x.id ? "Opening\u2026" : x.name
+    ), /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.75rem" } }, fileSize(x.size), " \xB7 ", fmtStamp(x.created_at)))))), /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        ref: pick,
+        type: "file",
+        multiple: true,
+        hidden: true,
+        accept: ".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.txt,.csv,.tif,.tiff,.msg,.eml",
+        onChange: (e) => {
+          if (e.target.files?.length) upload(e.target.files);
+          e.target.value = "";
+        }
+      }
+    ), /* @__PURE__ */ React.createElement("button", { style: small(th), onClick: () => pick.current?.click() }, "Upload documents"), jobs.map((j, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: "0.8rem", color: /failed/.test(j.state) ? RED : th.muted, marginTop: 4 } }, j.name, ": ", j.state === "uploading" ? `${Math.round(j.pct * 100)}%` : j.state)));
+  }
+  function Contacts({ th, contacts }) {
+    if (!contacts.length) return /* @__PURE__ */ React.createElement("div", { style: { color: th.muted } }, "No contacts on this lease.");
+    return contacts.map((c) => /* @__PURE__ */ React.createElement("div", { key: c.id, style: { borderTop: `1px solid ${th.cardBorder}`, padding: "0.6rem 0" } }, /* @__PURE__ */ React.createElement("div", { style: { color: th.text, fontWeight: 700, fontSize: "0.9rem" } }, [c.first_name, c.last_name].filter(Boolean).join(" ") || c.company, " ", /* @__PURE__ */ React.createElement("span", { style: pill(th.muted) }, c.role)), /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.8rem" } }, [(c.first_name || c.last_name) && c.company, c.job_title].filter(Boolean).join(" \xB7 ")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.82rem", color: th.text } }, c.email && /* @__PURE__ */ React.createElement("a", { href: `mailto:${c.email}`, style: { color: O, marginRight: 12 } }, c.email), [c.work_phone, c.mobile_phone].filter(Boolean).map((p) => /* @__PURE__ */ React.createElement("a", { key: p, href: `tel:${p}`, style: { color: O, marginRight: 12 } }, p))), (c.address || c.city) && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.78rem" } }, [c.address, c.city, c.state, c.zip].filter(Boolean).join(", "))));
+  }
+  function Notes({ th, d, busy, act }) {
+    const [text, setText] = useState24("");
+    const add = async () => {
+      const err = await act(() => pmCall("addNote", { lease_id: d.lease.id, body: text }));
+      if (!err) setText("");
+    };
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("textarea", { rows: 3, value: text, onChange: (e) => setText(e.target.value), placeholder: "Add a note", "aria-label": "Add a note", style: inp(th, { fontSize: "0.9rem" }) }), /* @__PURE__ */ React.createElement("button", { style: small(th, { marginTop: 6 }), disabled: busy || !text.trim(), onClick: add }, "Add note"), d.notes.map((n) => /* @__PURE__ */ React.createElement("div", { key: n.id, style: { borderTop: `1px solid ${th.cardBorder}`, padding: "0.6rem 0", marginTop: "0.6rem" } }, /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.72rem" } }, n.author || "Unknown", " \xB7 ", fmtStamp(n.created_at)), /* @__PURE__ */ React.createElement("div", { style: { color: th.text, fontSize: "0.88rem", whiteSpace: "pre-wrap" } }, n.body))));
+  }
+  function History({ th, leaseId }) {
+    const [rows, setRows] = useState24(null);
+    const [error, setError] = useState24("");
+    const load = useCallback(async () => {
+      setError("");
+      try {
+        setRows((await pmCall("history", { lease_id: leaseId })).history);
+      } catch (e) {
+        setError(e.message);
+      }
+    }, [leaseId]);
+    useEffect20(() => {
+      load();
+    }, [load]);
+    if (error) return /* @__PURE__ */ React.createElement(ErrorLine, { error, onRetry: load, th });
+    if (!rows) return /* @__PURE__ */ React.createElement("div", { style: { color: th.muted } }, "Loading history\u2026");
+    if (!rows.length) return /* @__PURE__ */ React.createElement("div", { style: { color: th.muted } }, "No changes recorded yet.");
+    const val = (v) => v === null || v === void 0 || v === "" ? "empty" : typeof v === "object" ? JSON.stringify(v) : String(v);
+    return rows.map((h) => {
+      const keys = h.action === "update" ? Object.keys(h.after || {}) : [];
+      return /* @__PURE__ */ React.createElement("div", { key: h.id, style: { borderTop: `1px solid ${th.cardBorder}`, padding: "0.5rem 0" } }, /* @__PURE__ */ React.createElement("div", { style: { color: th.text, fontSize: "0.85rem" } }, /* @__PURE__ */ React.createElement("b", null, h.user_name || "Someone"), " \xB7 ", h.action, " ", h.entity.replace("_", " "), h.after?.name && h.action !== "update" ? `: ${h.after.name}` : "", /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.72rem" } }, " \xB7 ", new Date(h.at).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "short", timeStyle: "short" }))), keys.map((k) => /* @__PURE__ */ React.createElement("div", { key: k, style: { color: th.muted, fontSize: "0.78rem" } }, k.replace(/_/g, " "), ": ", val(h.before?.[k]), " \u2192 ", val(h.after[k]))));
+    });
+  }
+
   // app.jsx
-  var { useState: useState24, useRef: useRef8, useCallback, useEffect: useEffect20 } = React;
+  var { useState: useState25, useRef: useRef9, useCallback: useCallback2, useEffect: useEffect21 } = React;
   var Guard = class extends React.Component {
     constructor(props) {
       super(props);
@@ -12045,8 +12593,8 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   var GOOGLE_CLIENT_ID = "450079580275-s9db563vj8npg93e15gdgrlkvcsu0n52.apps.googleusercontent.com";
   var GOOGLE_ALLOWED_DOMAINS = ["peoplecapitalgroup.com", "rgi.life", "Raogroupinc.com"];
   function useIsMobile() {
-    const [isMobile, setIsMobile] = useState24(() => window.innerWidth <= 768);
-    useEffect20(() => {
+    const [isMobile, setIsMobile] = useState25(() => window.innerWidth <= 768);
+    useEffect21(() => {
       const handler = () => setIsMobile(window.innerWidth <= 768);
       window.addEventListener("resize", handler);
       return () => window.removeEventListener("resize", handler);
@@ -12054,8 +12602,8 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     return isMobile;
   }
   function useNoHoverDevice() {
-    const [noHover, setNoHover] = useState24(() => typeof window !== "undefined" && window.matchMedia && window.matchMedia("(hover: none)").matches);
-    useEffect20(() => {
+    const [noHover, setNoHover] = useState25(() => typeof window !== "undefined" && window.matchMedia && window.matchMedia("(hover: none)").matches);
+    useEffect21(() => {
       if (typeof window === "undefined" || !window.matchMedia) return;
       const mq = window.matchMedia("(hover: none)");
       const handler = () => setNoHover(mq.matches);
@@ -12067,8 +12615,8 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     return noHover;
   }
   function useFrameHeight(frameRef, min = 360, gutter = 20, dep) {
-    const [frameH, setFrameH] = useState24(null);
-    useEffect20(() => {
+    const [frameH, setFrameH] = useState25(null);
+    useEffect21(() => {
       const measure = () => {
         const el = frameRef.current;
         if (!el) return;
@@ -13166,50 +13714,50 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
   function Login({ onLogin, dark, toggleDark, users }) {
     const th = getTheme(dark);
-    const [form, setForm] = useState24({ u: (() => {
+    const [form, setForm] = useState25({ u: (() => {
       try {
         return localStorage.getItem("pcg_remember_username") || "";
       } catch {
         return "";
       }
     })(), p: "" });
-    const [rememberMe, setRememberMe] = useState24(() => {
+    const [rememberMe, setRememberMe] = useState25(() => {
       try {
         return !!localStorage.getItem("pcg_remember_username");
       } catch {
         return false;
       }
     });
-    const [authStage, setAuthStage] = useState24("password");
-    const [pendingUser, setPendingUser] = useState24(null);
-    const [twoFactorCode, setTwoFactorCode] = useState24("");
-    const [twoFactorSetupSecret, setTwoFactorSetupSecret] = useState24("");
-    const [twoFactorSetupReady, setTwoFactorSetupReady] = useState24(false);
-    const [trustDevice, setTrustDevice] = useState24(true);
-    const [err, setErr] = useState24("");
-    const [show, setShow] = useState24(false);
-    const [logoAnim, setLogoAnim] = useState24(false);
-    const [shake, setShake] = useState24(false);
-    const [loading, setLoading] = useState24(false);
-    const [exiting, setExiting] = useState24(false);
-    const [focusField, setFocusField] = useState24(null);
-    const [now, setNow] = useState24(/* @__PURE__ */ new Date());
-    const [mounted, setMounted] = useState24(false);
-    const [showItModal, setShowItModal] = useState24(false);
-    const [narrow, setNarrow] = useState24(() => typeof window !== "undefined" ? window.innerWidth < 900 : false);
-    const [tinyScreen, setTinyScreen] = useState24(() => typeof window !== "undefined" ? window.innerWidth < 420 : false);
-    const toggleBtnRef = useRef8(null);
-    const logoRef = useRef8(null);
-    const googleBtnRef = useRef8(null);
-    const tokenClientRef = useRef8(null);
-    const [bioAvailable, setBioAvailable] = useState24(false);
-    const [bioLoading, setBioLoading] = useState24(false);
-    const [bioAutoPrompting, setBioAutoPrompting] = useState24(false);
-    const bioAutoTriedRef = useRef8(false);
-    useEffect20(() => {
+    const [authStage, setAuthStage] = useState25("password");
+    const [pendingUser, setPendingUser] = useState25(null);
+    const [twoFactorCode, setTwoFactorCode] = useState25("");
+    const [twoFactorSetupSecret, setTwoFactorSetupSecret] = useState25("");
+    const [twoFactorSetupReady, setTwoFactorSetupReady] = useState25(false);
+    const [trustDevice, setTrustDevice] = useState25(true);
+    const [err, setErr] = useState25("");
+    const [show, setShow] = useState25(false);
+    const [logoAnim, setLogoAnim] = useState25(false);
+    const [shake, setShake] = useState25(false);
+    const [loading, setLoading] = useState25(false);
+    const [exiting, setExiting] = useState25(false);
+    const [focusField, setFocusField] = useState25(null);
+    const [now, setNow] = useState25(/* @__PURE__ */ new Date());
+    const [mounted, setMounted] = useState25(false);
+    const [showItModal, setShowItModal] = useState25(false);
+    const [narrow, setNarrow] = useState25(() => typeof window !== "undefined" ? window.innerWidth < 900 : false);
+    const [tinyScreen, setTinyScreen] = useState25(() => typeof window !== "undefined" ? window.innerWidth < 420 : false);
+    const toggleBtnRef = useRef9(null);
+    const logoRef = useRef9(null);
+    const googleBtnRef = useRef9(null);
+    const tokenClientRef = useRef9(null);
+    const [bioAvailable, setBioAvailable] = useState25(false);
+    const [bioLoading, setBioLoading] = useState25(false);
+    const [bioAutoPrompting, setBioAutoPrompting] = useState25(false);
+    const bioAutoTriedRef = useRef9(false);
+    useEffect21(() => {
       webauthnAvailable().then(setBioAvailable);
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       const onResize = () => {
         setNarrow(window.innerWidth < 900);
         setTinyScreen(window.innerWidth < 420);
@@ -13221,15 +13769,15 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         window.removeEventListener("orientationchange", onResize);
       };
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       const t = setInterval(() => setNow(/* @__PURE__ */ new Date()), 1e3);
       return () => clearInterval(t);
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       const t = setTimeout(() => setMounted(true), 30);
       return () => clearTimeout(t);
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       fetch("/.netlify/functions/portal-auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -13243,7 +13791,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       }).catch(() => {
       });
     }, []);
-    const handleToggle = useCallback(() => {
+    const handleToggle = useCallback2(() => {
       const newDark = !dark;
       setLogoAnim(true);
       setTimeout(() => setLogoAnim(false), 750);
@@ -13261,7 +13809,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         toggleDark();
       }
     }, [dark, toggleDark]);
-    const beginTwoFactor = useCallback((found) => {
+    const beginTwoFactor = useCallback2((found) => {
       setPendingUser(found);
       setTwoFactorSetupSecret(found.twoFactorSecret ? "" : createTotpSecret());
       setTwoFactorSetupReady(false);
@@ -13271,7 +13819,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       setLoading(false);
       setErr("");
     }, []);
-    const finishLogin = useCallback((found) => {
+    const finishLogin = useCallback2((found) => {
       setLoading(true);
       setErr("");
       setTimeout(() => {
@@ -13280,7 +13828,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         setTimeout(() => onLogin(found), 700);
       }, 400);
     }, [onLogin]);
-    const applyRememberMe = useCallback((username) => {
+    const applyRememberMe = useCallback2((username) => {
       try {
         if (rememberMe && username) localStorage.setItem("pcg_remember_username", username);
         else localStorage.removeItem("pcg_remember_username");
@@ -13425,7 +13973,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       setBioLoading(false);
       await handleBiometricResult(res, false);
     };
-    useEffect20(() => {
+    useEffect21(() => {
       if (bioAutoTriedRef.current) return;
       if (!bioAvailable || !webauthnDeviceEnrolled()) return;
       bioAutoTriedRef.current = true;
@@ -13436,7 +13984,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         await handleBiometricResult(res, true);
       })();
     }, [bioAvailable]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === "YOUR_CLIENT_ID_HERE") return;
       let tries = 0;
       const init = () => {
@@ -14297,15 +14845,15 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     ))));
   }
   function LinksHub({ links, setLinks, th, user }) {
-    const [search, setSearch] = useState24("");
-    const [editMode, setEditMode] = useState24(false);
-    const [addMode, setAddMode] = useState24(false);
-    const [editingLink, setEditingLink] = useState24(null);
-    const [newLink, setNewLink] = useState24({ name: "", url: "", desc: "", cat: "Other", visibility: "all" });
-    const [editForm, setEditForm] = useState24({ name: "", url: "", desc: "", cat: "", visibility: "all" });
-    const [dragId, setDragId] = useState24(null);
-    const [dragCat, setDragCat] = useState24(null);
-    const [dragOverId, setDragOverId] = useState24(null);
+    const [search, setSearch] = useState25("");
+    const [editMode, setEditMode] = useState25(false);
+    const [addMode, setAddMode] = useState25(false);
+    const [editingLink, setEditingLink] = useState25(null);
+    const [newLink, setNewLink] = useState25({ name: "", url: "", desc: "", cat: "Other", visibility: "all" });
+    const [editForm, setEditForm] = useState25({ name: "", url: "", desc: "", cat: "", visibility: "all" });
+    const [dragId, setDragId] = useState25(null);
+    const [dragCat, setDragCat] = useState25(null);
+    const [dragOverId, setDragOverId] = useState25(null);
     const canAdmin = isFullAdmin(user) || user?.userType === "office_staff";
     const isFieldUser = user?.userType === "dm" || user?.userType === "manager";
     const allCats = Object.keys(links);
@@ -14570,7 +15118,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       borderRadius: "0.875rem"
     } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "2rem", marginBottom: "0.5rem" } }, "\u{1F50D}"), /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 600, color: th.text } }, "No links found"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", marginTop: "0.4rem" } }, "Try a different search term")));
   }
-  function Notes({ allNotes, setAllNotes, user, th }) {
+  function Notes2({ allNotes, setAllNotes, user, th }) {
     const myNotes = allNotes[user.id] || [];
     const setMyNotes = (updater) => {
       setAllNotes((prev) => ({
@@ -14578,15 +15126,15 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         [user.id]: typeof updater === "function" ? updater(prev[user.id] || []) : updater
       }));
     };
-    const [editing, setEditing] = useState24(null);
-    const [form, setForm] = useState24({ title: "", body: "" });
-    const [adding, setAdding] = useState24(false);
-    const [recording, setRecording] = useState24(false);
-    const [interimText, setInterimText] = useState24("");
-    const [recordError, setRecordError] = useState24("");
-    const recognitionRef = useRef8(null);
-    const baseBodyRef = useRef8("");
-    const finalChunksRef = useRef8("");
+    const [editing, setEditing] = useState25(null);
+    const [form, setForm] = useState25({ title: "", body: "" });
+    const [adding, setAdding] = useState25(false);
+    const [recording, setRecording] = useState25(false);
+    const [interimText, setInterimText] = useState25("");
+    const [recordError, setRecordError] = useState25("");
+    const recognitionRef = useRef9(null);
+    const baseBodyRef = useRef9("");
+    const finalChunksRef = useRef9("");
     const SpeechRecognition = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
     const recordingSupported = !!SpeechRecognition;
     const nextId = () => Date.now();
@@ -14654,8 +15202,8 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         setForm((f) => ({ ...f, title: firstLine || "Voice Note " + (/* @__PURE__ */ new Date()).toLocaleDateString() }));
       }
     };
-    const recordingRef = useRef8(false);
-    useEffect20(() => {
+    const recordingRef = useRef9(false);
+    useEffect21(() => {
       return () => {
         recordingRef.current = false;
         try {
@@ -14980,13 +15528,13 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
   function Todos({ todos, setTodos, user, users, th, deepLinkRef }) {
     const emptyForm = { text: "", priority: "Medium", assigneeIds: [user.id], dueDate: "", note: "" };
-    const [form, setForm] = useState24(emptyForm);
-    const [addOpen, setAddOpen] = useState24(false);
-    const [viewTab, setViewTab] = useState24("mine");
-    const [detailId, setDetailId] = useState24(null);
-    const [assignDropOpen, setAssignDropOpen] = useState24(false);
+    const [form, setForm] = useState25(emptyForm);
+    const [addOpen, setAddOpen] = useState25(false);
+    const [viewTab, setViewTab] = useState25("mine");
+    const [detailId, setDetailId] = useState25(null);
+    const [assignDropOpen, setAssignDropOpen] = useState25(false);
     const getUserById = (id) => users.find((u) => u.id === id);
-    useEffect20(() => {
+    useEffect21(() => {
       if (deepLinkRef?.current) {
         const task = todos.find((t) => t.id === deepLinkRef.current);
         if (task) {
@@ -14998,7 +15546,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         deepLinkRef.current = null;
       }
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       const needsMigration = todos.some((t) => t.assigneeId !== void 0 && !t.assigneeIds);
       if (needsMigration) {
         setTodos((ts) => ts.map((t) => {
@@ -15430,22 +15978,22 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         return st;
       }));
     };
-    const [view, setView] = useState24("list");
-    const [editId, setEditId] = useState24(null);
-    const [showPw, setShowPw] = useState24(false);
-    const [form, setForm] = useState24({ username: "", password: "", name: "", role: "", initials: "", isAdmin: false, region: "PA", active: true, email: "", phone: "", twoFactorRequired: false, auditsAccess: null });
-    const [search, setSearch] = useState24("");
-    const [welcomeSent, setWelcomeSent] = useState24(null);
-    const [saveFlash, setSaveFlash] = useState24(false);
-    const [confirmDeleteId, setConfirmDeleteId] = useState24(null);
+    const [view, setView] = useState25("list");
+    const [editId, setEditId] = useState25(null);
+    const [showPw, setShowPw] = useState25(false);
+    const [form, setForm] = useState25({ username: "", password: "", name: "", role: "", initials: "", isAdmin: false, region: "PA", active: true, email: "", phone: "", twoFactorRequired: false, auditsAccess: null });
+    const [search, setSearch] = useState25("");
+    const [welcomeSent, setWelcomeSent] = useState25(null);
+    const [saveFlash, setSaveFlash] = useState25(false);
+    const [confirmDeleteId, setConfirmDeleteId] = useState25(null);
     const frameRef = React.useRef(null);
     const frameH = useFrameHeight(frameRef);
     const canLinkTimeOff = isFullAdmin(currentUser);
-    const [timeOff, setTimeOff] = useState24({});
-    const [timeOffSync, setTimeOffSync] = useState24(null);
-    const [timeOffSyncing, setTimeOffSyncing] = useState24(false);
-    const [linkTarget, setLinkTarget] = useState24(null);
-    const loadTimeOff = useCallback(() => {
+    const [timeOff, setTimeOff] = useState25({});
+    const [timeOffSync, setTimeOffSync] = useState25(null);
+    const [timeOffSyncing, setTimeOffSyncing] = useState25(false);
+    const [linkTarget, setLinkTarget] = useState25(null);
+    const loadTimeOff = useCallback2(() => {
       timeOffApi("users").then((j) => setTimeOff(j.users || {})).catch(() => {
       });
       if (canLinkTimeOff) return timeOffApi("status").then((j) => {
@@ -15475,7 +16023,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       loadTimeOff();
       setTimeOffSyncing(false);
     };
-    useEffect20(() => {
+    useEffect21(() => {
       loadTimeOff().then((last) => {
         if (!canLinkTimeOff || last === void 0) return;
         const now = Date.now();
@@ -15487,12 +16035,12 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     }, [loadTimeOff]);
     const nextId = () => Math.max(0, ...users.map((u) => u.id)) + 1;
     const initials = (name) => name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
-    const [emailAction, setEmailAction] = useState24(null);
-    const [revokeAction, setRevokeAction] = useState24(null);
-    const [statusFilter, setStatusFilter] = useState24("all");
-    const [flashUserKey, setFlashUserKey] = useState24(null);
-    const [leavingUserIds, setLeavingUserIds] = useState24([]);
-    const prevUserIdsRef = useRef8(/* @__PURE__ */ new Set());
+    const [emailAction, setEmailAction] = useState25(null);
+    const [revokeAction, setRevokeAction] = useState25(null);
+    const [statusFilter, setStatusFilter] = useState25("all");
+    const [flashUserKey, setFlashUserKey] = useState25(null);
+    const [leavingUserIds, setLeavingUserIds] = useState25([]);
+    const prevUserIdsRef = useRef9(/* @__PURE__ */ new Set());
     const signOutAllSessions = async (u) => {
       if (currentUser?.userType !== "it") return;
       if (!window.confirm(`Sign ${u.name} out of ALL devices now? They'll need to log in again (and re-verify 2FA).`)) return;
@@ -15730,8 +16278,8 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const filtered = users.filter((u) => !search.trim() || u.name.toLowerCase().includes(search.toLowerCase()) || u.username.toLowerCase().includes(search.toLowerCase()));
     const ROLE_OPTIONS = isFullAdmin(currentUser) ? ["Vice President", "Chief Executive Officer", "Chief Operating Officer", "Chief Financial Officer", "Chief of Staff", "IT Administrator", "HR / IT Staff", "Office Staff", "District Manager", "Store Manager", "Construction & Development", "Field Operations Auditor"] : ["District Manager", "Store Manager", "Construction & Development"];
     const USERTYPE_OPTIONS = isFullAdmin(currentUser) ? [["executive", "Executive Team"], ["it", "IT Team"], ["office_staff", "Office Staff"], ["auditor", "Field Operations Auditor"], ["director", "Director of Operations"], ["dm", "District Manager"], ["manager", "Store Manager"], ["store_tablet", "Store Tablet"], ["vendor", "Vendor"], ["construction", "Construction & Development"], ["maintenance", "Maintenance"]] : [["director", "Director of Operations"], ["dm", "District Manager"], ["manager", "Store Manager"], ["store_tablet", "Store Tablet"], ["vendor", "Vendor"], ["construction", "Construction & Development"], ["maintenance", "Maintenance"]];
-    const [roleFilter, setRoleFilter] = useState24("all");
-    const [isMobileUsers, setIsMobileUsers] = useState24(() => window.innerWidth < 700);
+    const [roleFilter, setRoleFilter] = useState25("all");
+    const [isMobileUsers, setIsMobileUsers] = useState25(() => window.innerWidth < 700);
     React.useEffect(() => {
       const fn = () => setIsMobileUsers(window.innerWidth < 700);
       window.addEventListener("resize", fn);
@@ -15742,7 +16290,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const roleColor = (ut) => ROLE_COLOR[ut] || "#9ca3af";
     const roleLabel = (ut) => ROLE_LABEL[ut] || ut || "User";
     const displayUsers = users.filter((u) => !search.trim() || u.name.toLowerCase().includes(search.toLowerCase()) || (u.username || "").toLowerCase().includes(search.toLowerCase())).filter((u) => roleFilter === "all" || u.userType === roleFilter).filter((u) => statusFilter === "all" || (statusFilter === "active" ? u.active !== false : statusFilter === "inactive" ? u.active === false : !!u.locked)).sort((a, b) => (b.active === false ? 1 : 0) - (a.active === false ? 1 : 0));
-    useEffect20(() => {
+    useEffect21(() => {
       prevUserIdsRef.current = new Set(displayUsers.map((u) => u.id));
     });
     const rc = roleColor(form.userType || "manager");
@@ -16030,11 +16578,11 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   function setDistrictsRef(d) {
     if (d && typeof d === "object") _districtsRef = d;
   }
-  function districtLabel(num2, { short = false } = {}) {
-    if (num2 === null || num2 === void 0 || num2 === "") return "";
-    const d = _districtsRef[num2];
+  function districtLabel(num3, { short = false } = {}) {
+    if (num3 === null || num3 === void 0 || num3 === "") return "";
+    const d = _districtsRef[num3];
     const first = d && d.name ? String(d.name).trim().split(/\s+/)[0] : "";
-    const base = short ? `D${num2}` : `District ${num2}`;
+    const base = short ? `D${num3}` : `District ${num3}`;
     return first ? `${base} - ${first}` : base;
   }
   var LOCATION_TOOLS = [
@@ -16044,21 +16592,21 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   var openStoreList = () => LIVE_OPEN_STORES || STORES_SEED.filter((s) => s.status !== PERMANENTLY_CLOSED);
   function ClosestToFinder({ th, onClose }) {
     const O2 = "#FF671F";
-    const [addr, setAddr] = useState24("");
-    const [origin, setOrigin] = useState24(null);
-    const [ranked, setRanked] = useState24([]);
-    const [drive, setDrive] = useState24({});
-    const [busy, setBusy] = useState24(false);
-    const [status, setStatus] = useState24("");
-    const [hoverPc, setHoverPc] = useState24(null);
-    const [suggestions, setSuggestions] = useState24([]);
-    const [showSuggestions, setShowSuggestions] = useState24(false);
-    const [suggestLoading, setSuggestLoading] = useState24(false);
-    const [activeSugIdx, setActiveSugIdx] = useState24(-1);
-    const suggestTimer = useRef8(null);
-    const mapDiv = useRef8(null);
-    const mapRef = useRef8(null);
-    const markersRef = useRef8({});
+    const [addr, setAddr] = useState25("");
+    const [origin, setOrigin] = useState25(null);
+    const [ranked, setRanked] = useState25([]);
+    const [drive, setDrive] = useState25({});
+    const [busy, setBusy] = useState25(false);
+    const [status, setStatus] = useState25("");
+    const [hoverPc, setHoverPc] = useState25(null);
+    const [suggestions, setSuggestions] = useState25([]);
+    const [showSuggestions, setShowSuggestions] = useState25(false);
+    const [suggestLoading, setSuggestLoading] = useState25(false);
+    const [activeSugIdx, setActiveSugIdx] = useState25(-1);
+    const suggestTimer = useRef9(null);
+    const mapDiv = useRef9(null);
+    const mapRef = useRef9(null);
+    const markersRef = useRef9({});
     function handleAddrChange(val) {
       setAddr(val);
       setActiveSugIdx(-1);
@@ -16174,7 +16722,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         setDrive((d) => ({ ...d, [row.pc]: "err" }));
       }
     }
-    useEffect20(() => {
+    useEffect21(() => {
       if (!mapDiv.current || !window.L) return;
       const L3 = window.L;
       if (!mapRef.current) {
@@ -16207,11 +16755,11 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       }
       setTimeout(() => map.invalidateSize(), 60);
     }, [ranked, origin]);
-    useEffect20(() => {
+    useEffect21(() => {
       const m = hoverPc && markersRef.current[hoverPc];
       if (m && m.openPopup) m.openPopup();
     }, [hoverPc]);
-    useEffect20(() => () => {
+    useEffect21(() => () => {
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
@@ -16258,30 +16806,30 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
   function AdminLocations({ stores, setStores, districts, user, th, setTab, users, onMapModeChange }) {
     const mgrOf = (s) => storeMgrName(s, users);
-    const [laborData, setLaborData] = useState24(null);
-    useEffect20(() => {
+    const [laborData, setLaborData] = useState25(null);
+    useEffect21(() => {
       cloudLoad("pcg_labor_v1").then((d) => {
         if (d?.stores) setLaborData(d.stores);
       }).catch(() => {
       });
     }, []);
     const employeeCountOf = (s) => laborData?.[s.pc]?.today?.employees;
-    const [filterState, setFilterState] = useState24("All");
-    const [filterStatus, setFilterStatus] = useState24("All");
-    const [filterDistrict, setFilterDistrict] = useState24("All");
-    const [filterNxt, setFilterNxt] = useState24(false);
-    const [filterBaskin, setFilterBaskin] = useState24(false);
-    const [search, setSearch] = useState24("");
-    const [editStore, setEditStore] = useState24(null);
-    const [addMode, setAddMode] = useState24(false);
-    const [selectedStore, setSelectedStore] = useState24(null);
-    const [sortCol, setSortCol] = useState24("pc");
-    const [sortDir, setSortDir] = useState24("asc");
-    const [copiedId, setCopiedId] = useState24(null);
-    const [cityData, setCityData] = useState24(null);
-    const [cityLoading, setCityLoading] = useState24(false);
-    const [foodLicenses, setFoodLicenses] = useState24({});
-    const [foodLicensesLoading, setFoodLicensesLoading] = useState24(false);
+    const [filterState, setFilterState] = useState25("All");
+    const [filterStatus, setFilterStatus] = useState25("All");
+    const [filterDistrict, setFilterDistrict] = useState25("All");
+    const [filterNxt, setFilterNxt] = useState25(false);
+    const [filterBaskin, setFilterBaskin] = useState25(false);
+    const [search, setSearch] = useState25("");
+    const [editStore, setEditStore] = useState25(null);
+    const [addMode, setAddMode] = useState25(false);
+    const [selectedStore, setSelectedStore] = useState25(null);
+    const [sortCol, setSortCol] = useState25("pc");
+    const [sortDir, setSortDir] = useState25("asc");
+    const [copiedId, setCopiedId] = useState25(null);
+    const [cityData, setCityData] = useState25(null);
+    const [cityLoading, setCityLoading] = useState25(false);
+    const [foodLicenses, setFoodLicenses] = useState25({});
+    const [foodLicensesLoading, setFoodLicensesLoading] = useState25(false);
     const loadFoodLicenses = async () => {
       setFoodLicensesLoading(true);
       try {
@@ -16297,17 +16845,17 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       }
       setFoodLicensesLoading(false);
     };
-    const [toolsOpen, setToolsOpen] = useState24(false);
-    const [activeTool, setActiveTool] = useState24(null);
-    const [viewMode, setViewMode] = useState24("list");
-    useEffect20(() => {
+    const [toolsOpen, setToolsOpen] = useState25(false);
+    const [activeTool, setActiveTool] = useState25(null);
+    const [viewMode, setViewMode] = useState25("list");
+    useEffect21(() => {
       onMapModeChange?.(viewMode === "map");
       return () => onMapModeChange?.(false);
     }, [viewMode]);
-    const [isNarrow, setIsNarrow] = useState24(() => typeof window !== "undefined" && window.innerWidth < 760);
-    const frameRef = useRef8(null);
+    const [isNarrow, setIsNarrow] = useState25(() => typeof window !== "undefined" && window.innerWidth < 760);
+    const frameRef = useRef9(null);
     const frameH = useFrameHeight(frameRef, 340, 16);
-    useEffect20(() => {
+    useEffect21(() => {
       const fn = () => setIsNarrow(window.innerWidth < 760);
       window.addEventListener("resize", fn);
       return () => window.removeEventListener("resize", fn);
@@ -16346,7 +16894,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       }
     };
     const emptyStore = { pc: "", paycor: "", legal: "", name: "", address: "", city: "", state: "PA", zip: "", isNextGen: false, baseAsset: "DT", isBaskin: false, isBridge: false, mgr: "", mgrPhone: "", email: "", district: "", dmName: "", dmEmail: "", status: "Coming Soon", closedDate: "", employees: 0, sales: 0 };
-    const [newStore, setNewStore] = useState24(emptyStore);
+    const [newStore, setNewStore] = useState25(emptyStore);
     const isAdmin = isFullAdmin(user);
     const isOfficeStaff = user?.userType === "office_staff";
     const isDM = user?.userType === "dm";
@@ -16858,7 +17406,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         ) : /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8125rem", color: th.text } }, mgrOf(s) || "Unassigned"), s.mgrPhone && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.muted, marginTop: "0.125rem" } }, s.mgrPhone)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.625rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 1, marginBottom: "0.188rem" } }, "Store Email"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted, wordBreak: "break-all" } }, s.email || "\u2014")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.625rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 1, marginBottom: "0.188rem" } }, "Employees"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.875rem", fontWeight: 700, color: th.text } }, Number.isFinite(employeeCountOf(s)) ? `\u{1F465} ${employeeCountOf(s)}` : "\u2014")), s.city === "Philadelphia" && (() => {
           const cd = cityData;
           const fmtCurr = (n) => n != null ? "$" + Number(n).toLocaleString() : "\u2014";
-          const fmtDate2 = (d) => d ? new Date(d).toLocaleDateString() : "\u2014";
+          const fmtDate3 = (d) => d ? new Date(d).toLocaleDateString() : "\u2014";
           const lbl = (l, v) => /* @__PURE__ */ React.createElement("div", { style: { padding: "0.35rem 0.5rem", borderRadius: "0.375rem", background: th.card2 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.5625rem", fontWeight: 600, color: th.muted, textTransform: "uppercase" } }, l), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 600, color: th.text } }, v || "\u2014"));
           return /* @__PURE__ */ React.createElement("div", { style: { gridColumn: "1/-1", marginTop: "0.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 800, color: "#6366f1", textTransform: "uppercase", letterSpacing: 1 } }, "Philadelphia City Data"), /* @__PURE__ */ React.createElement("button", { onClick: async () => {
             setCityLoading(true);
@@ -16878,21 +17426,21 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
             const expiredLic = (cd.licenses || []).filter((l) => l.licensestatus !== "Active");
             const crimeTop = Object.entries(cd.crime?.byType || {}).sort((a, b) => b[1] - a[1]).slice(0, 5);
             const sr311Top = Object.entries(cd.complaints311?.byType || {}).sort((a, b) => b[1] - a[1]).slice(0, 5);
-            return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "0.5rem" } }, pr && /* @__PURE__ */ React.createElement("div", { style: { padding: "0.5rem 0.625rem", borderRadius: "0.5rem", background: "#10b98111", border: "1px solid #10b98133" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#10b981", marginBottom: "0.35rem" } }, "Property Assessment"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.35rem" } }, lbl("Market Value", fmtCurr(pr.market_value)), lbl("Last Sale", pr.sale_price ? `${fmtCurr(pr.sale_price)} (${fmtDate2(pr.sale_date)})` : "\u2014"), lbl("Year Built", pr.year_built || "\u2014"), lbl("Building Type", pr.building_code_description || "\u2014"), lbl("Stories", pr.number_stories || "\u2014"), lbl("Total Area", pr.total_area ? Number(pr.total_area).toLocaleString() + " sq ft" : "\u2014"), lbl("Zoning", pr.zoning || "\u2014"), lbl("Owner", pr.owner_1 || "\u2014"), lbl("Exterior", pr.exterior_condition || "\u2014"), lbl("Interior", pr.interior_condition || "\u2014"))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.5rem 0.625rem", borderRadius: "0.5rem", background: "#f59e0b11", border: "1px solid #f59e0b33" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#f59e0b", marginBottom: "0.35rem" } }, "Business Licenses (", (cd.licenses || []).length, " found \u2014 ", activeLic.length, " active)"), (cd.licenses || []).length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.muted, fontStyle: "italic" } }, "No licenses found at this address") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "0.25rem" } }, (cd.licenses || []).slice(0, 8).map((lic, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.3rem 0.5rem", borderRadius: "0.375rem", background: th.card2, gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.text, minWidth: 0, flex: 1 } }, lic.licensetype), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.4rem", alignItems: "center", flexShrink: 0 } }, /* @__PURE__ */ React.createElement("span", { style: {
+            return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "0.5rem" } }, pr && /* @__PURE__ */ React.createElement("div", { style: { padding: "0.5rem 0.625rem", borderRadius: "0.5rem", background: "#10b98111", border: "1px solid #10b98133" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#10b981", marginBottom: "0.35rem" } }, "Property Assessment"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.35rem" } }, lbl("Market Value", fmtCurr(pr.market_value)), lbl("Last Sale", pr.sale_price ? `${fmtCurr(pr.sale_price)} (${fmtDate3(pr.sale_date)})` : "\u2014"), lbl("Year Built", pr.year_built || "\u2014"), lbl("Building Type", pr.building_code_description || "\u2014"), lbl("Stories", pr.number_stories || "\u2014"), lbl("Total Area", pr.total_area ? Number(pr.total_area).toLocaleString() + " sq ft" : "\u2014"), lbl("Zoning", pr.zoning || "\u2014"), lbl("Owner", pr.owner_1 || "\u2014"), lbl("Exterior", pr.exterior_condition || "\u2014"), lbl("Interior", pr.interior_condition || "\u2014"))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.5rem 0.625rem", borderRadius: "0.5rem", background: "#f59e0b11", border: "1px solid #f59e0b33" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#f59e0b", marginBottom: "0.35rem" } }, "Business Licenses (", (cd.licenses || []).length, " found \u2014 ", activeLic.length, " active)"), (cd.licenses || []).length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.muted, fontStyle: "italic" } }, "No licenses found at this address") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "0.25rem" } }, (cd.licenses || []).slice(0, 8).map((lic, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.3rem 0.5rem", borderRadius: "0.375rem", background: th.card2, gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.text, minWidth: 0, flex: 1 } }, lic.licensetype), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.4rem", alignItems: "center", flexShrink: 0 } }, /* @__PURE__ */ React.createElement("span", { style: {
               fontSize: "0.6rem",
               fontWeight: 700,
               padding: "0.15rem 0.4rem",
               borderRadius: 999,
               background: lic.licensestatus === "Active" ? "#22c55e22" : "#ef444422",
               color: lic.licensestatus === "Active" ? "#22c55e" : "#ef4444"
-            } }, lic.licensestatus), lic.expirationdate && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.6rem", color: th.muted } }, "Exp: ", fmtDate2(lic.expirationdate))))))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.5rem 0.625rem", borderRadius: "0.5rem", background: openViol.length > 0 ? "#ef444411" : "#22c55e11", border: `1px solid ${openViol.length > 0 ? "#ef444433" : "#22c55e33"}` } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: openViol.length > 0 ? "#ef4444" : "#22c55e", marginBottom: "0.35rem" } }, "L&I Violations (", (cd.violations || []).length, " total \u2014 ", openViol.length, " open)"), (cd.violations || []).length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.muted, fontStyle: "italic" } }, "No violations found at this address") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "0.25rem" } }, (cd.violations || []).slice(0, 6).map((v, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.3rem 0.5rem", borderRadius: "0.375rem", background: th.card2, gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.text, minWidth: 0, flex: 1 } }, v.violationcodetitle || v.violationcode), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.4rem", alignItems: "center", flexShrink: 0 } }, /* @__PURE__ */ React.createElement("span", { style: {
+            } }, lic.licensestatus), lic.expirationdate && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.6rem", color: th.muted } }, "Exp: ", fmtDate3(lic.expirationdate))))))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.5rem 0.625rem", borderRadius: "0.5rem", background: openViol.length > 0 ? "#ef444411" : "#22c55e11", border: `1px solid ${openViol.length > 0 ? "#ef444433" : "#22c55e33"}` } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: openViol.length > 0 ? "#ef4444" : "#22c55e", marginBottom: "0.35rem" } }, "L&I Violations (", (cd.violations || []).length, " total \u2014 ", openViol.length, " open)"), (cd.violations || []).length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.muted, fontStyle: "italic" } }, "No violations found at this address") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "0.25rem" } }, (cd.violations || []).slice(0, 6).map((v, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.3rem 0.5rem", borderRadius: "0.375rem", background: th.card2, gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.text, minWidth: 0, flex: 1 } }, v.violationcodetitle || v.violationcode), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.4rem", alignItems: "center", flexShrink: 0 } }, /* @__PURE__ */ React.createElement("span", { style: {
               fontSize: "0.6rem",
               fontWeight: 700,
               padding: "0.15rem 0.4rem",
               borderRadius: 999,
               background: v.violationstatus === "COMPLIED" ? "#22c55e22" : "#ef444422",
               color: v.violationstatus === "COMPLIED" ? "#22c55e" : "#ef4444"
-            } }, v.violationstatus), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.6rem", color: th.muted } }, fmtDate2(v.violationdate))))))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.5rem 0.625rem", borderRadius: "0.5rem", background: "#8b5cf611", border: "1px solid #8b5cf633" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#8b5cf6", marginBottom: "0.35rem" } }, "311 Activity Nearby (6 months \u2014 ", cd.complaints311?.total || 0, " reports)"), sr311Top.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.muted, fontStyle: "italic" } }, "No 311 reports nearby") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.25rem" } }, sr311Top.map(([type, count]) => /* @__PURE__ */ React.createElement("span", { key: type, style: { fontSize: "0.6rem", padding: "0.2rem 0.5rem", borderRadius: 999, background: th.card2, color: th.text } }, type, ": ", /* @__PURE__ */ React.createElement("b", null, count))))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.5rem 0.625rem", borderRadius: "0.5rem", background: "#f4433611", border: "1px solid #f4433633" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#f44336", marginBottom: "0.35rem" } }, "Crime Nearby (90 days \u2014 ", cd.crime?.total || 0, " incidents)"), crimeTop.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.muted, fontStyle: "italic" } }, "No incidents reported nearby") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.25rem" } }, crimeTop.map(([type, count]) => /* @__PURE__ */ React.createElement("span", { key: type, style: { fontSize: "0.6rem", padding: "0.2rem 0.5rem", borderRadius: 999, background: th.card2, color: th.text } }, type, ": ", /* @__PURE__ */ React.createElement("b", null, count))))), (cd.appeals || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { padding: "0.5rem 0.625rem", borderRadius: "0.5rem", background: "#0ea5e911", border: "1px solid #0ea5e933" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#0ea5e9", marginBottom: "0.35rem" } }, "Zoning Appeals (", cd.appeals.length, ")"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "0.25rem" } }, cd.appeals.slice(0, 4).map((a, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { padding: "0.3rem 0.5rem", borderRadius: "0.375rem", background: th.card2 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.text } }, a.descriptionofproject || "Appeal #" + a.appealno), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6rem", color: th.muted } }, a.decision || a.applicstatus, " \u2014 ", fmtDate2(a.processeddate || a.decisiondate)))))));
+            } }, v.violationstatus), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.6rem", color: th.muted } }, fmtDate3(v.violationdate))))))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.5rem 0.625rem", borderRadius: "0.5rem", background: "#8b5cf611", border: "1px solid #8b5cf633" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#8b5cf6", marginBottom: "0.35rem" } }, "311 Activity Nearby (6 months \u2014 ", cd.complaints311?.total || 0, " reports)"), sr311Top.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.muted, fontStyle: "italic" } }, "No 311 reports nearby") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.25rem" } }, sr311Top.map(([type, count]) => /* @__PURE__ */ React.createElement("span", { key: type, style: { fontSize: "0.6rem", padding: "0.2rem 0.5rem", borderRadius: 999, background: th.card2, color: th.text } }, type, ": ", /* @__PURE__ */ React.createElement("b", null, count))))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.5rem 0.625rem", borderRadius: "0.5rem", background: "#f4433611", border: "1px solid #f4433633" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#f44336", marginBottom: "0.35rem" } }, "Crime Nearby (90 days \u2014 ", cd.crime?.total || 0, " incidents)"), crimeTop.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.muted, fontStyle: "italic" } }, "No incidents reported nearby") : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.25rem" } }, crimeTop.map(([type, count]) => /* @__PURE__ */ React.createElement("span", { key: type, style: { fontSize: "0.6rem", padding: "0.2rem 0.5rem", borderRadius: 999, background: th.card2, color: th.text } }, type, ": ", /* @__PURE__ */ React.createElement("b", null, count))))), (cd.appeals || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { padding: "0.5rem 0.625rem", borderRadius: "0.5rem", background: "#0ea5e911", border: "1px solid #0ea5e933" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#0ea5e9", marginBottom: "0.35rem" } }, "Zoning Appeals (", cd.appeals.length, ")"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "0.25rem" } }, cd.appeals.slice(0, 4).map((a, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { padding: "0.3rem 0.5rem", borderRadius: "0.375rem", background: th.card2 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.text } }, a.descriptionofproject || "Appeal #" + a.appealno), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6rem", color: th.muted } }, a.decision || a.applicstatus, " \u2014 ", fmtDate3(a.processeddate || a.decisiondate)))))));
           })(), cd?.error && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: "#ef4444" } }, "Error: ", cd.error), !cd && !cityLoading && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: th.muted, fontStyle: "italic" } }, 'Click "Load City Data" to fetch property, license, violation, and neighborhood data from Philadelphia open data.'));
         })()), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.75rem 1.5rem", borderTop: `1px solid ${th.cardBorder}`, display: "flex", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("a", { href: mapsUrl, target: "_blank", rel: "noopener noreferrer", style: { ...btn(th, { background: th.card3, color: th.muted, textDecoration: "none", fontSize: "0.75rem" }) } }, "\u{1F4CD} Maps"), /* @__PURE__ */ React.createElement("a", { href: gmailUrl, target: "_blank", rel: "noopener noreferrer", style: { ...btn(th, { background: th.card3, color: th.muted, textDecoration: "none", fontSize: "0.75rem" }) } }, "\u2709\uFE0F Email Store"), /* @__PURE__ */ React.createElement(
           "button",
@@ -17051,12 +17599,12 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     }), filtered.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { padding: 40, textAlign: "center", color: th.muted } }, "No stores match filters.")))))));
   }
   function AdminDistricts({ districts, setDistricts, stores, setStores, users, th }) {
-    const [editDist, setEditDist] = useState24(null);
-    const [distForm, setDistForm] = useState24({});
-    const [addMode, setAddMode] = useState24(false);
-    const [newDist, setNewDist] = useState24({ num: "", name: "", email: "" });
-    const [expandedDist, setExpandedDist] = useState24(null);
-    const [moveStore, setMoveStore] = useState24(null);
+    const [editDist, setEditDist] = useState25(null);
+    const [distForm, setDistForm] = useState25({});
+    const [addMode, setAddMode] = useState25(false);
+    const [newDist, setNewDist] = useState25({ num: "", name: "", email: "" });
+    const [expandedDist, setExpandedDist] = useState25(null);
+    const [moveStore, setMoveStore] = useState25(null);
     const distList = Object.values(districts).sort((a, b) => a.num - b.num);
     const mgrOf = (s) => storeMgrName(s, users);
     const saveEdit = () => {
@@ -17065,20 +17613,20 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       setEditDist(null);
     };
     const addDistrict = () => {
-      const num2 = parseInt(newDist.num);
-      if (!num2 || !newDist.name) return;
-      setDistricts((ds) => ({ ...ds, [num2]: { num: num2, name: newDist.name, email: newDist.email } }));
+      const num3 = parseInt(newDist.num);
+      if (!num3 || !newDist.name) return;
+      setDistricts((ds) => ({ ...ds, [num3]: { num: num3, name: newDist.name, email: newDist.email } }));
       setNewDist({ num: "", name: "", email: "" });
       setAddMode(false);
     };
-    const removeDistrict = (num2) => {
-      if (!confirm(`Remove ${districtLabel(num2)}? Stores will be unassigned.`)) return;
+    const removeDistrict = (num3) => {
+      if (!confirm(`Remove ${districtLabel(num3)}? Stores will be unassigned.`)) return;
       setDistricts((ds) => {
         const n = { ...ds };
-        delete n[num2];
+        delete n[num3];
         return n;
       });
-      setStores((ss) => ss.map((s) => s.district === num2 ? { ...s, district: null, dmName: "" } : s));
+      setStores((ss) => ss.map((s) => s.district === num3 ? { ...s, district: null, dmName: "" } : s));
     };
     const reassignStore = (storeId, newDist2) => {
       const dm = districts[newDist2];
@@ -17456,16 +18004,16 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const canUpload = user?.username === "mike.bahm";
     const isDMViewer = user?.userType === "dm";
     const dmDistrict = isDMViewer ? user?.district || null : null;
-    const [uploading, setUploading] = useState24(false);
-    const [uploadErr, setUploadErr] = useState24(null);
-    const [selWeek, setSelWeek] = useState24(0);
-    const [sortCol, setSortCol] = useState24("lwSale");
-    const [sortDir, setSortDir] = useState24(-1);
-    const [distFilter, setDistFilter] = useState24(isDMViewer ? dmDistrict || 0 : 0);
-    const [debugLines, setDebugLines] = useState24(null);
-    const [showDebug, setShowDebug] = useState24(false);
-    const fileRef = useRef8(null);
-    const detailTableRef = useRef8(null);
+    const [uploading, setUploading] = useState25(false);
+    const [uploadErr, setUploadErr] = useState25(null);
+    const [selWeek, setSelWeek] = useState25(0);
+    const [sortCol, setSortCol] = useState25("lwSale");
+    const [sortDir, setSortDir] = useState25(-1);
+    const [distFilter, setDistFilter] = useState25(isDMViewer ? dmDistrict || 0 : 0);
+    const [debugLines, setDebugLines] = useState25(null);
+    const [showDebug, setShowDebug] = useState25(false);
+    const fileRef = useRef9(null);
+    const detailTableRef = useRef9(null);
     const fmtSales = (n) => {
       if (!n) return "\u2014";
       if (n >= 1e6) return `$${(n / 1e6).toFixed(2)}M`;
@@ -17727,33 +18275,33 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     "Other": { color: "#aaa", bg: "#aaa18" }
   };
   function ContactsPage({ contacts, setContacts, vendors, setVendors, isAdmin, currentUser, th }) {
-    const [search, setSearch] = useState24("");
-    const [modal, setModal] = useState24(null);
-    const [editItem, setEditItem] = useState24(null);
-    const [form, setForm] = useState24({});
-    const [deptDropOpen, setDeptDropOpen] = useState24(false);
-    const [showInternal, setShowInternal] = useState24(() => {
+    const [search, setSearch] = useState25("");
+    const [modal, setModal] = useState25(null);
+    const [editItem, setEditItem] = useState25(null);
+    const [form, setForm] = useState25({});
+    const [deptDropOpen, setDeptDropOpen] = useState25(false);
+    const [showInternal, setShowInternal] = useState25(() => {
       try {
         return JSON.parse(localStorage.getItem("pcg_show_internal") ?? "true");
       } catch {
         return true;
       }
     });
-    const [showVendors, setShowVendors] = useState24(() => {
+    const [showVendors, setShowVendors] = useState25(() => {
       try {
         return JSON.parse(localStorage.getItem("pcg_show_vendors") ?? "true");
       } catch {
         return true;
       }
     });
-    const [dragId, setDragId] = useState24(null);
-    useEffect20(() => {
+    const [dragId, setDragId] = useState25(null);
+    useEffect21(() => {
       localStorage.setItem("pcg_show_internal", JSON.stringify(showInternal));
     }, [showInternal]);
-    useEffect20(() => {
+    useEffect21(() => {
       localStorage.setItem("pcg_show_vendors", JSON.stringify(showVendors));
     }, [showVendors]);
-    useEffect20(() => {
+    useEffect21(() => {
       const needsMigration = contacts.some((c) => c.dept !== void 0 && !c.depts);
       if (needsMigration) {
         setContacts((cs) => cs.map((c) => {
@@ -18475,10 +19023,10 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
   function ReportPhotoImg({ photo, size = "med", style, alt, onClick }) {
     const inline = photo && typeof photo.data === "string" && photo.data.length > 32 && (size === "med" || !isRefPhoto(photo)) ? photo.data : null;
-    const [src, setSrc] = useState24(inline);
-    const [failed, setFailed] = useState24(false);
+    const [src, setSrc] = useState25(inline);
+    const [failed, setFailed] = useState25(false);
     const idKey = photo ? (photo.photoId || photo._localId || "") + "|" + size : "";
-    useEffect20(() => {
+    useEffect21(() => {
       if (inline) {
         setSrc(inline);
         setFailed(false);
@@ -18516,17 +19064,17 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     );
   }
   function useReportPhotoUploads(setRForm, getCtx) {
-    const ctxRef = useRef8(getCtx);
+    const ctxRef = useRef9(getCtx);
     ctxRef.current = getCtx;
-    const files = useRef8(/* @__PURE__ */ new Map());
-    const dropped = useRef8(/* @__PURE__ */ new Set());
-    const idByLocal = useRef8(/* @__PURE__ */ new Map());
-    const uploaded = useRef8([]);
-    const removed = useRef8([]);
-    const queue = useRef8([]);
-    const active = useRef8(0);
-    const rid = useRef8(null);
-    const captioned = useRef8(false);
+    const files = useRef9(/* @__PURE__ */ new Map());
+    const dropped = useRef9(/* @__PURE__ */ new Set());
+    const idByLocal = useRef9(/* @__PURE__ */ new Map());
+    const uploaded = useRef9([]);
+    const removed = useRef9([]);
+    const queue = useRef9([]);
+    const active = useRef9(0);
+    const rid = useRef9(null);
+    const captioned = useRef9(false);
     const noteReport = () => {
       const id = ctxRef.current()?.reportId;
       if (id != null) rid.current = id;
@@ -18718,7 +19266,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   function ReportPhotoConvert({ th, project, reports, allReports, setDailyReports }) {
     const todo = (reports || []).filter(needsLegacyConversion);
     const todoAll = (allReports || []).filter(needsLegacyConversion);
-    const [run, setRun] = useState24(null);
+    const [run, setRun] = useState25(null);
     if (!todo.length && !todoAll.length && !run) return null;
     const busy = run && !run.finished;
     const start = async (everything) => {
@@ -19299,9 +19847,9 @@ ${pendingEmail.emails.join("\n")}`,
     }, user, standalone: true, txnDeepLinkRef, initialTab: initialTab || "sales" }));
   }
   function AdminSchedule({ stores, th, user }) {
-    const [selectedStore, setSelectedStore] = useState24(null);
-    const [search, setSearch] = useState24("");
-    const [filterDistrict, setFilterDistrict] = useState24("All");
+    const [selectedStore, setSelectedStore] = useState25(null);
+    const [search, setSearch] = useState25("");
+    const [filterDistrict, setFilterDistrict] = useState25("All");
     const isDM = user?.userType === "dm";
     const visibleStores = React.useMemo(() => {
       if (isDM && user?.district != null) return (stores || []).filter((s) => String(s.district) === String(user.district));
@@ -19339,7 +19887,7 @@ ${pendingEmail.emails.join("\n")}`,
     ))));
   }
   function ManagerSchedule({ stores, th, user }) {
-    const [mode, setMode] = useState24("build");
+    const [mode, setMode] = useState25("build");
     const store = getManagerStore(stores, user);
     if (!store?.pc) {
       return /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "2rem", textAlign: "center", color: th.muted, maxWidth: 480, margin: "2rem auto" } }, "No store is linked to your account yet. Ask an admin to assign one.");
@@ -22061,18 +22609,18 @@ ${pendingEmail.emails.join("\n")}`,
   function AdminPulse({ stores, districts, th, user, users, drillInStore, onClearDrillIn, txnDeepLinkRef }) {
     const G = "#00d084";
     const isMobile = useIsMobile();
-    const [laborData, setLaborData] = useState24(null);
-    const fetchLaborData = useCallback(async () => {
+    const [laborData, setLaborData] = useState25(null);
+    const fetchLaborData = useCallback2(async () => {
       try {
         const data = await cloudLoad("pcg_labor_v1");
         if (data) setLaborData(typeof data === "string" ? JSON.parse(data) : data);
       } catch {
       }
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       fetchLaborData();
     }, [fetchLaborData]);
-    useEffect20(() => {
+    useEffect21(() => {
       const id = setInterval(fetchLaborData, 60 * 60 * 1e3);
       return () => clearInterval(id);
     }, [fetchLaborData]);
@@ -22080,30 +22628,30 @@ ${pendingEmail.emails.join("\n")}`,
       const d = /* @__PURE__ */ new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     })();
-    const [busDt, setBusDt] = useState24(todayStr);
-    const [storeData, setStoreData] = useState24({});
-    const [loading, setLoading] = useState24(false);
-    const [progress, setProgress] = useState24(0);
-    const [lastRefresh, setLastRefresh] = useState24(null);
-    const [countdown, setCountdown] = useState24(300);
+    const [busDt, setBusDt] = useState25(todayStr);
+    const [storeData, setStoreData] = useState25({});
+    const [loading, setLoading] = useState25(false);
+    const [progress, setProgress] = useState25(0);
+    const [lastRefresh, setLastRefresh] = useState25(null);
+    const [countdown, setCountdown] = useState25(300);
     const isDMUser = user?.userType === "dm";
     const dmDistrict = isDMUser && user?.district ? Number(user.district) : 0;
-    const [distFilter, setDistFilter] = useState24(dmDistrict);
-    const [autoRefresh, setAutoRefresh] = useState24(true);
-    const [testResult, setTestResult] = useState24(null);
-    const [testing, setTesting] = useState24(false);
-    const [dateCache, setDateCache] = useState24({});
-    const [lyCache, setLyCache] = useState24({});
-    const [wtdLoading, setWtdLoading] = useState24(false);
-    const [viewMode, setViewMode] = useState24("day");
-    const [weekStoreData, setWeekStoreData] = useState24({});
-    const [weekLoading, setWeekLoading] = useState24(false);
-    const [dayStoreCache, setDayStoreCache] = useState24({});
-    const [comparisonsLoading, setComparisonsLoading] = useState24(false);
-    const [hourlyHistories, setHourlyHistories] = useState24(null);
-    const [collapsed, setCollapsed] = useState24(/* @__PURE__ */ new Set());
-    const [tipsSnapshot, setTipsSnapshot] = useState24(null);
-    useEffect20(() => {
+    const [distFilter, setDistFilter] = useState25(dmDistrict);
+    const [autoRefresh, setAutoRefresh] = useState25(true);
+    const [testResult, setTestResult] = useState25(null);
+    const [testing, setTesting] = useState25(false);
+    const [dateCache, setDateCache] = useState25({});
+    const [lyCache, setLyCache] = useState25({});
+    const [wtdLoading, setWtdLoading] = useState25(false);
+    const [viewMode, setViewMode] = useState25("day");
+    const [weekStoreData, setWeekStoreData] = useState25({});
+    const [weekLoading, setWeekLoading] = useState25(false);
+    const [dayStoreCache, setDayStoreCache] = useState25({});
+    const [comparisonsLoading, setComparisonsLoading] = useState25(false);
+    const [hourlyHistories, setHourlyHistories] = useState25(null);
+    const [collapsed, setCollapsed] = useState25(/* @__PURE__ */ new Set());
+    const [tipsSnapshot, setTipsSnapshot] = useState25(null);
+    useEffect21(() => {
       let alive = true;
       setTipsSnapshot(null);
       cloudLoad(`pcg_tips_snapshot_${busDt}`).then((d) => {
@@ -22120,8 +22668,8 @@ ${pendingEmail.emails.join("\n")}`,
         alive = false;
       };
     }, [busDt]);
-    const [laborDailyByStore, setLaborDailyByStore] = useState24({});
-    useEffect20(() => {
+    const [laborDailyByStore, setLaborDailyByStore] = useState25({});
+    useEffect21(() => {
       let alive = true;
       Promise.all((stores || []).map(
         (s) => cloudLoad(`pcg_labor_store_${s.pc}`).then((d) => [s.pc, Array.isArray(d?.daily) ? d.daily : []]).catch(() => [s.pc, []])
@@ -22137,7 +22685,7 @@ ${pendingEmail.emails.join("\n")}`,
         alive = false;
       };
     }, [stores]);
-    const laborForDate = useCallback((pc) => {
+    const laborForDate = useCallback2((pc) => {
       const daily = laborDailyByStore[pc];
       if (viewMode === "week") {
         if (!daily) return null;
@@ -22154,16 +22702,16 @@ ${pendingEmail.emails.join("\n")}`,
       if (busDt === todayStr) return laborData?.stores?.[pc]?.today || null;
       return daily ? daily.find((e) => e.date === busDt) || null : null;
     }, [laborDailyByStore, viewMode, busDt, todayStr, laborData]);
-    const [pulseView, setPulseView] = useState24(isDMUser && dmDistrict ? { level: "district", num: dmDistrict } : "network");
-    const [weatherForecast, setWeatherForecast] = useState24(null);
-    const [networkReviews, setNetworkReviews] = useState24(null);
-    const cdRef = useRef8(null);
+    const [pulseView, setPulseView] = useState25(isDMUser && dmDistrict ? { level: "district", num: dmDistrict } : "network");
+    const [weatherForecast, setWeatherForecast] = useState25(null);
+    const [networkReviews, setNetworkReviews] = useState25(null);
+    const cdRef = useRef9(null);
     const frameRef = React.useRef(null);
     const frameH = useFrameHeight(frameRef);
     const activePCs = stores.filter((s) => s.status === "Open").filter((s) => !isDMUser || Number(s.district) === dmDistrict).map((s) => s.pc);
     const dmStoreCount = activePCs.length;
     const pulseDistrictNums = districtNumbers(stores.filter((s) => s.status === "Open"));
-    useEffect20(() => {
+    useEffect21(() => {
       let alive = true;
       Promise.all(activePCs.map(
         (pc) => cloudLoad(`pcg_hourly_history_${pc}`).then((d) => Array.isArray(d) ? d : null).catch(() => null)
@@ -22174,13 +22722,13 @@ ${pendingEmail.emails.join("\n")}`,
         alive = false;
       };
     }, [activePCs.join(",")]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (drillInStore) {
         setPulseView({ level: "store", pc: drillInStore });
         if (onClearDrillIn) onClearDrillIn();
       }
     }, [drillInStore]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (pulseView !== "network") {
         window.scrollTo(0, 0);
         frameRef.current?.scrollTo(0, 0);
@@ -22370,13 +22918,13 @@ ${t2.slice(0, 300)}`);
     const handleManualRefresh = () => {
       loadAll();
     };
-    const wtdAutoLoaded = useRef8(false);
-    const lastWtdWeek = useRef8("");
-    useEffect20(() => {
+    const wtdAutoLoaded = useRef9(false);
+    const lastWtdWeek = useRef9("");
+    useEffect21(() => {
       loadAll();
       if (!drillInStore) setPulseView("network");
     }, [busDt]);
-    useEffect20(() => {
+    useEffect21(() => {
       const d = /* @__PURE__ */ new Date(busDt + "T12:00:00");
       const sun = new Date(d);
       sun.setDate(d.getDate() - d.getDay());
@@ -22386,19 +22934,19 @@ ${t2.slice(0, 300)}`);
         lastWtdWeek.current = weekKey;
       }
     }, [busDt]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!loading && Object.keys(storeData).length > 0 && !wtdAutoLoaded.current) {
         wtdAutoLoaded.current = true;
         loadWTD();
         loadLYWeek();
       }
     }, [loading, storeData]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (loading) return;
       if (!Object.keys(storeData).length) return;
       loadComparisons();
     }, [busDt, viewMode, loading]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (autoRefresh) {
         cdRef.current = setInterval(() => {
           setCountdown((c) => {
@@ -22412,15 +22960,15 @@ ${t2.slice(0, 300)}`);
       }
       return () => clearInterval(cdRef.current);
     }, [autoRefresh, busDt]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (viewMode !== "week") return;
       loadWeekGrid();
     }, [viewMode, busDt]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (viewMode !== "week" || loading) return;
       loadWeekGrid();
     }, [storeData]);
-    useEffect20(() => {
+    useEffect21(() => {
       (async () => {
         try {
           const fRes = await storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_weather_forecast" }) });
@@ -22485,7 +23033,7 @@ ${t2.slice(0, 300)}`);
     const dmPCSet = isDMUser || user?.userType === "director" ? new Set(activePCs.map(String)) : null;
     const loaded = Object.entries(storeData).filter(([pc, d]) => d.status === "ok" && (!dmPCSet || dmPCSet.has(String(pc)))).map(([, d]) => d);
     const errored = Object.entries(storeData).filter(([pc, d]) => d.status === "error" && (!dmPCSet || dmPCSet.has(String(pc)))).map(([, d]) => d);
-    const totals = loaded.reduce((a, d) => ({
+    const totals2 = loaded.reduce((a, d) => ({
       netSales: a.netSales + d.data.netSales,
       guests: a.guests + d.data.guests,
       voids: a.voids + d.data.voids,
@@ -22493,7 +23041,7 @@ ${t2.slice(0, 300)}`);
       discounts: a.discounts + d.data.discounts,
       avgCheck: 0
     }), { netSales: 0, guests: 0, voids: 0, forecast: 0, discounts: 0, avgCheck: 0 });
-    totals.avgCheck = totals.guests > 0 ? totals.netSales / totals.guests : 0;
+    totals2.avgCheck = totals2.guests > 0 ? totals2.netSales / totals2.guests : 0;
     const allRows = stores.filter((s) => s.status !== "Permanently Closed" && (distFilter === 0 || s.district === distFilter)).map((s) => ({
       ...s,
       live: viewMode === "week" ? weekStoreData[s.pc] ? { status: "ok", data: weekStoreData[s.pc] } : void 0 : storeData[s.pc]
@@ -22734,7 +23282,7 @@ ${t2.slice(0, 300)}`);
       const valS2 = { padding: "0.2rem 1.1rem 0.2rem 0", fontFamily: "'Raleway'", fontWeight: 900, fontSize: "1.15rem", whiteSpace: "nowrap" };
       const divL = { borderLeft: `1px solid ${G}33`, paddingLeft: "1.1rem" };
       const onPace = hasLYWeek && lyDaysLoaded === 7 && weeklyForecastLY > 0;
-      return /* @__PURE__ */ React.createElement("div", { style: { marginTop: "1rem", paddingTop: "0.85rem", borderTop: `1px solid ${G}33`, overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: lblS2 }), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Net Sales"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Guests"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Avg Check"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Discounts"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Void Rate"), /* @__PURE__ */ React.createElement("th", { style: { ...lblS2, ...divL } }, "Weekly Forecast ", /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.7, textTransform: "none" } }, "(LY + 2%)")), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Pace"))), /* @__PURE__ */ React.createElement("tbody", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { style: { ...lblS2, fontSize: "0.7rem", color: "#e9fff4" } }, "Today"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: G, textShadow: `0 0 12px ${G}66` } }, fmtUSD(totals.netSales)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#74c0fc" } }, fmtNum(totals.guests)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#ffd43b" } }, fmtAvg(totals.avgCheck)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#f06595" } }, fmtUSD(totals.discounts)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: vColor(totals) } }, vCell(totals)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, ...divL, color: `${G}66`, fontSize: "0.8rem", fontWeight: 600 } }, "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: `${G}66`, fontSize: "0.8rem", fontWeight: 600 } }, "\u2014")), hasWTD && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { style: { ...lblS2, fontSize: "0.7rem", color: "#e9fff4" } }, "WTD (", wtdLoaded, "d)"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: G } }, fmtUSD(wtdTotals.netSales)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#74c0fc" } }, fmtNum(wtdTotals.guests)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#ffd43b" } }, wtdTotals.guests > 0 ? fmtAvg(wtdTotals.netSales / wtdTotals.guests) : "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#f06595" } }, fmtUSD(wtdTotals.discounts)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: vColor(wtdTotals) } }, vCell(wtdTotals)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, ...divL, color: "#cc5de8" } }, hasLYWeek && lyDaysLoaded === 7 ? fmtUSD(weeklyForecastLY) : hasLYWeek ? `${lyDaysLoaded}/7\u2026` : "Loading\u2026"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: wtdTotals.netSales >= weeklyForecastLY * wtdLoaded / 7 ? "#69db7c" : "#ff6b6b" } }, onPace ? (wtdTotals.netSales / (weeklyForecastLY * wtdLoaded / 7) * 100).toFixed(0) + "%" : "\u2014")), comparisonRows && [comparisonRows.lw, comparisonRows.ly].filter(Boolean).map((row) => {
+      return /* @__PURE__ */ React.createElement("div", { style: { marginTop: "1rem", paddingTop: "0.85rem", borderTop: `1px solid ${G}33`, overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: lblS2 }), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Net Sales"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Guests"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Avg Check"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Discounts"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Void Rate"), /* @__PURE__ */ React.createElement("th", { style: { ...lblS2, ...divL } }, "Weekly Forecast ", /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.7, textTransform: "none" } }, "(LY + 2%)")), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Pace"))), /* @__PURE__ */ React.createElement("tbody", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { style: { ...lblS2, fontSize: "0.7rem", color: "#e9fff4" } }, "Today"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: G, textShadow: `0 0 12px ${G}66` } }, fmtUSD(totals2.netSales)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#74c0fc" } }, fmtNum(totals2.guests)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#ffd43b" } }, fmtAvg(totals2.avgCheck)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#f06595" } }, fmtUSD(totals2.discounts)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: vColor(totals2) } }, vCell(totals2)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, ...divL, color: `${G}66`, fontSize: "0.8rem", fontWeight: 600 } }, "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: `${G}66`, fontSize: "0.8rem", fontWeight: 600 } }, "\u2014")), hasWTD && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { style: { ...lblS2, fontSize: "0.7rem", color: "#e9fff4" } }, "WTD (", wtdLoaded, "d)"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: G } }, fmtUSD(wtdTotals.netSales)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#74c0fc" } }, fmtNum(wtdTotals.guests)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#ffd43b" } }, wtdTotals.guests > 0 ? fmtAvg(wtdTotals.netSales / wtdTotals.guests) : "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#f06595" } }, fmtUSD(wtdTotals.discounts)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: vColor(wtdTotals) } }, vCell(wtdTotals)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, ...divL, color: "#cc5de8" } }, hasLYWeek && lyDaysLoaded === 7 ? fmtUSD(weeklyForecastLY) : hasLYWeek ? `${lyDaysLoaded}/7\u2026` : "Loading\u2026"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: wtdTotals.netSales >= weeklyForecastLY * wtdLoaded / 7 ? "#69db7c" : "#ff6b6b" } }, onPace ? (wtdTotals.netSales / (weeklyForecastLY * wtdLoaded / 7) * 100).toFixed(0) + "%" : "\u2014")), comparisonRows && [comparisonRows.lw, comparisonRows.ly].filter(Boolean).map((row) => {
         const subVal = { ...valS2, fontSize: "0.8rem", fontWeight: 700 };
         return /* @__PURE__ */ React.createElement("tr", { key: row.label }, /* @__PURE__ */ React.createElement("td", { style: { ...lblS2, fontSize: "0.62rem", paddingLeft: "0.9rem", color: `${G}99`, textTransform: "none" } }, row.label, pulseEstLabel(comparisonRows.estimatedHour), row.comparableCount < row.totalCount && /* @__PURE__ */ React.createElement(
           "span",
@@ -23459,10 +24007,10 @@ ${t2.slice(0, 300)}`);
     return doc;
   }
   function ReportPhotoRestore({ th, showAlert: showAlert2 }) {
-    const [open, setOpen] = useState24(false);
-    const [busy, setBusy] = useState24(null);
-    const [status, setStatus] = useState24(null);
-    const call11 = async (mode, extra = {}) => {
+    const [open, setOpen] = useState25(false);
+    const [busy, setBusy] = useState25(null);
+    const [status, setStatus] = useState25(null);
+    const call12 = async (mode, extra = {}) => {
       setBusy(mode);
       let before = null;
       try {
@@ -23486,7 +24034,7 @@ ${t2.slice(0, 300)}`);
       }
       setBusy(null);
     };
-    const fmt = (iso) => iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "\u2014";
+    const fmt = (iso2) => iso2 ? new Date(iso2).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "\u2014";
     const bkLabel = (key) => {
       if (key === "project_gallery") return "Project Gallery";
       const m = /(\d{4})(\d{2})(\d{2})/.exec(key || "");
@@ -23506,22 +24054,22 @@ ${t2.slice(0, 300)}`);
       {
         disabled: !!busy,
         onClick: () => {
-          if (window.confirm("Undo the restore and put these reports back exactly as they were before it?")) call11("undo", { undoKey: status.undoKey });
+          if (window.confirm("Undo the restore and put these reports back exactly as they were before it?")) call12("undo", { undoKey: status.undoKey });
         },
         style: { ...btn(th), background: "transparent", border: `1px solid ${th.cardBorder}`, color: th.text }
       },
       "Undo restore"
-    )), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.6rem" } }, /* @__PURE__ */ React.createElement("button", { disabled: !!busy, onClick: () => setOpen(false), style: { ...btn(th), background: "transparent", border: `1px solid ${th.cardBorder}`, color: th.text } }, "Close"), /* @__PURE__ */ React.createElement("button", { disabled: !!busy, onClick: () => call11("scan"), style: { ...btn(th), background: "transparent", border: `1px solid ${O}88`, color: O } }, status ? "Check again" : "Dry run"), status?.mode === "scan" && plan?.reports > 0 && /* @__PURE__ */ React.createElement("button", { disabled: !!busy, onClick: () => {
-      if (window.confirm(`Restore ${plan.photos} photos on ${plan.reports} reports?`)) call11("restore");
+    )), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.6rem" } }, /* @__PURE__ */ React.createElement("button", { disabled: !!busy, onClick: () => setOpen(false), style: { ...btn(th), background: "transparent", border: `1px solid ${th.cardBorder}`, color: th.text } }, "Close"), /* @__PURE__ */ React.createElement("button", { disabled: !!busy, onClick: () => call12("scan"), style: { ...btn(th), background: "transparent", border: `1px solid ${O}88`, color: O } }, status ? "Check again" : "Dry run"), status?.mode === "scan" && plan?.reports > 0 && /* @__PURE__ */ React.createElement("button", { disabled: !!busy, onClick: () => {
+      if (window.confirm(`Restore ${plan.photos} photos on ${plan.reports} reports?`)) call12("restore");
     }, style: { ...btn(th) } }, "Restore ", plan.photos, " photos"))))));
   }
   function DailyReportSection({ project, dailyReports: _dr2, setDailyReports, user, th, showAlert: showAlert2, editable }) {
     const dailyReports = _dr2 || [];
-    const [drView, setDrView] = useState24("list");
-    const [editReport, setEditReport] = useState24(null);
-    const [rForm, setRForm] = useState24({ ...EMPTY_DAILY_REPORT });
-    const [wxLoading, setWxLoading] = useState24(false);
-    const fileInputRefs = useRef8({});
+    const [drView, setDrView] = useState25("list");
+    const [editReport, setEditReport] = useState25(null);
+    const [rForm, setRForm] = useState25({ ...EMPTY_DAILY_REPORT });
+    const [wxLoading, setWxLoading] = useState25(false);
+    const fileInputRefs = useRef9({});
     const projReports = dailyReports.filter((r) => r.projectId === project.id).sort((a, b) => b.date.localeCompare(a.date));
     const nextId = () => {
       const ts = Date.now();
@@ -23530,7 +24078,7 @@ ${t2.slice(0, 300)}`);
       while (existing.has(id)) id++;
       return id;
     };
-    const pendingIdRef = useRef8(null);
+    const pendingIdRef = useRef9(null);
     const photoUp = useReportPhotoUploads(setRForm, () => ({
       projectId: project.id,
       projectNickname: project.nickname || project.address || project.pc || "",
@@ -23636,13 +24184,13 @@ ${t2.slice(0, 300)}`);
     const totalPhotos = (r) => (r.workLogs || []).reduce((s, w) => s + (w.photos?.length || 0), 0);
     const totalWorkers = (r) => (r.workLogs || []).reduce((s, w) => s + (parseInt(w.quantity) || 0), 0);
     const totalHrs = (r) => (r.workLogs || []).reduce((s, w) => s + (parseFloat(w.totalHours) || 0), 0);
-    const pdfImportRef = useRef8(null);
-    const [pdfImporting, setPdfImporting] = useState24(false);
-    const [forceSyncState, setForceSyncState] = useState24("idle");
-    const [forceSyncMsg, setForceSyncMsg] = useState24("");
-    const [backupState, setBackupState] = useState24("idle");
-    const [lastBackupTime, setLastBackupTime] = useState24(null);
-    useEffect20(() => {
+    const pdfImportRef = useRef9(null);
+    const [pdfImporting, setPdfImporting] = useState25(false);
+    const [forceSyncState, setForceSyncState] = useState25("idle");
+    const [forceSyncMsg, setForceSyncMsg] = useState25("");
+    const [backupState, setBackupState] = useState25("idle");
+    const [lastBackupTime, setLastBackupTime] = useState25(null);
+    useEffect21(() => {
       const date = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "");
       cloudLoad(`pcg_daily_reports_backup_${date}`).then((data) => {
         if (data?.[0] || Array.isArray(data)) {
@@ -23793,12 +24341,12 @@ ${t2.slice(0, 300)}`);
         if (pdfImportRef.current) pdfImportRef.current.value = "";
       }
     };
-    const [pdfLoading, setPdfLoading] = useState24(false);
-    const [emailModal, setEmailModal] = useState24(false);
-    const [emailTo, setEmailTo] = useState24("");
-    const [emailSubject, setEmailSubject] = useState24("");
-    const [emailSending, setEmailSending] = useState24(false);
-    const [lightbox, setLightbox] = useState24(null);
+    const [pdfLoading, setPdfLoading] = useState25(false);
+    const [emailModal, setEmailModal] = useState25(false);
+    const [emailTo, setEmailTo] = useState25("");
+    const [emailSubject, setEmailSubject] = useState25("");
+    const [emailSending, setEmailSending] = useState25(false);
+    const [lightbox, setLightbox] = useState25(null);
     const buildNativePdf = (report, projOverride) => buildReportPdf(report, projOverride || project);
     const _legacyPdfBody = async (report, project2) => {
       const _proj = project2;
@@ -24989,32 +25537,32 @@ ${t2.slice(0, 300)}`);
   }
   function AdminProjects({ projects, setProjects, stores, districts, user, th, showAlert: showAlert2, notifications, setNotifications, setTab, dailyReports: _dr, setDailyReports, deepLinkRef, chatChannels, setChatChannels, chatMessages, setChatMessages, chatReadState, setChatReadState, users: allUsers, professionals, setProfessionals }) {
     const dailyReports = _dr || [];
-    const [view, setView] = useState24("table");
-    const tableFrameRef = useRef8(null);
+    const [view, setView] = useState25("table");
+    const tableFrameRef = useRef9(null);
     const isMobile = useIsMobile();
     const tableFrameH = useFrameHeight(tableFrameRef, 320, 16, view + (isMobile ? "|m" : "|d"));
-    const [selectedProject, setSelectedProject] = useState24(null);
-    const [detailTab, setDetailTab] = useState24("checklist");
-    const [addMode, setAddMode] = useState24(false);
-    const [editId, setEditId] = useState24(null);
-    const [form, setForm] = useState24({ ...EMPTY_PROJECT });
-    const [filterType, setFilterType] = useState24("All");
-    const [filterPhase, setFilterPhase] = useState24("All");
-    const [search, setSearch] = useState24("");
-    const [manualAddr, setManualAddr] = useState24(false);
-    const [sortCol, setSortCol] = useState24("priority");
-    const [sortDir, setSortDir] = useState24("asc");
-    const [reorderLocked, setReorderLocked] = useState24(true);
-    const [dragIdx, setDragIdx] = useState24(null);
-    const [dragOverIdx, setDragOverIdx] = useState24(null);
-    const [zoningOverlay, setZoningOverlay] = useState24(null);
-    const [zoningLoading, setZoningLoading] = useState24(false);
-    const [zoningData, setZoningData] = useState24(null);
-    const [permitUploading, setPermitUploading] = useState24(null);
-    const [permitDetailData, setPermitDetailData] = useState24(null);
-    const [docViewerData, setDocViewerData] = useState24(null);
-    const [docBlobUrl, setDocBlobUrl] = useState24(null);
-    useEffect20(() => {
+    const [selectedProject, setSelectedProject] = useState25(null);
+    const [detailTab, setDetailTab] = useState25("checklist");
+    const [addMode, setAddMode] = useState25(false);
+    const [editId, setEditId] = useState25(null);
+    const [form, setForm] = useState25({ ...EMPTY_PROJECT });
+    const [filterType, setFilterType] = useState25("All");
+    const [filterPhase, setFilterPhase] = useState25("All");
+    const [search, setSearch] = useState25("");
+    const [manualAddr, setManualAddr] = useState25(false);
+    const [sortCol, setSortCol] = useState25("priority");
+    const [sortDir, setSortDir] = useState25("asc");
+    const [reorderLocked, setReorderLocked] = useState25(true);
+    const [dragIdx, setDragIdx] = useState25(null);
+    const [dragOverIdx, setDragOverIdx] = useState25(null);
+    const [zoningOverlay, setZoningOverlay] = useState25(null);
+    const [zoningLoading, setZoningLoading] = useState25(false);
+    const [zoningData, setZoningData] = useState25(null);
+    const [permitUploading, setPermitUploading] = useState25(null);
+    const [permitDetailData, setPermitDetailData] = useState25(null);
+    const [docViewerData, setDocViewerData] = useState25(null);
+    const [docBlobUrl, setDocBlobUrl] = useState25(null);
+    useEffect21(() => {
       if (!docViewerData?.data || docViewerData.type && docViewerData.type.startsWith("image/")) {
         setDocBlobUrl(null);
         return;
@@ -25032,15 +25580,15 @@ ${t2.slice(0, 300)}`);
         setDocBlobUrl(null);
       }
     }, [docViewerData]);
-    const [planUploading, setPlanUploading] = useState24(null);
-    const [projCityData, setProjCityData] = useState24(null);
-    const [projCityLoading, setProjCityLoading] = useState24(false);
+    const [planUploading, setPlanUploading] = useState25(null);
+    const [projCityData, setProjCityData] = useState25(null);
+    const [projCityLoading, setProjCityLoading] = useState25(false);
     const pros = professionals || DEFAULT_PROFESSIONALS;
-    useEffect20(() => {
+    useEffect21(() => {
       setProjCityData(null);
       setZoningData(null);
     }, [selectedProject?.id]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (deepLinkRef?.current) {
         const proj = projects.find((p) => p.id === deepLinkRef.current);
         if (proj) {
@@ -25368,7 +25916,7 @@ ${t2.slice(0, 300)}`);
         })(), isZoning && isPhilly && (() => {
           const cd = projCityData;
           const fmtCurr = (n) => n != null ? "$" + Number(n).toLocaleString() : "\u2014";
-          const fmtDate2 = (d) => d ? new Date(d).toLocaleDateString() : "\u2014";
+          const fmtDate3 = (d) => d ? new Date(d).toLocaleDateString() : "\u2014";
           return /* @__PURE__ */ React.createElement("div", { style: { padding: "0.625rem 0.75rem", borderRadius: "0.5rem", background: "#0ea5e911", border: "1px solid #0ea5e933", marginBottom: "0.75rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8125rem", fontWeight: 600, color: "#0ea5e9" } }, "\u{1F4CA} Philadelphia City Data"), /* @__PURE__ */ React.createElement("button", { onClick: async () => {
             setProjCityLoading(true);
             setProjCityData(null);
@@ -25386,7 +25934,7 @@ ${t2.slice(0, 300)}`);
             const activeLic = (cd.licenses || []).filter((l) => l.licensestatus === "Active");
             const crimeTop = Object.entries(cd.crime?.byType || {}).sort((a, b) => b[1] - a[1]).slice(0, 5);
             const sr311Top = Object.entries(cd.complaints311?.byType || {}).sort((a, b) => b[1] - a[1]).slice(0, 5);
-            return /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.5rem", display: "flex", flexDirection: "column", gap: "0.4rem" } }, pr && /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.35rem" } }, [["Market Value", fmtCurr(pr.market_value)], ["Year Built", pr.year_built], ["Building", pr.building_code_description], ["Stories", pr.number_stories], ["Area", pr.total_area ? Number(pr.total_area).toLocaleString() + " sqft" : null], ["Owner", pr.owner_1]].map(([l, v]) => v ? /* @__PURE__ */ React.createElement("div", { key: l, style: { padding: "0.35rem 0.5rem", borderRadius: "0.375rem", background: th.card2 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.5625rem", fontWeight: 600, color: th.muted, textTransform: "uppercase" } }, l), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 600, color: th.text } }, v)) : null)), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.4rem 0.5rem", borderRadius: "0.375rem", background: openViol.length > 0 ? "#ef444411" : "#22c55e11", border: `1px solid ${openViol.length > 0 ? "#ef444433" : "#22c55e33"}` } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: openViol.length > 0 ? "#ef4444" : "#22c55e" } }, "L&I Violations: ", (cd.violations || []).length, " total, ", openViol.length, " open"), openViol.slice(0, 4).map((v, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: "0.6875rem", color: th.text, marginTop: "0.15rem" } }, "\u2022 ", v.violationcodetitle || v.violationcode, " (", fmtDate2(v.violationdate), ")"))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.4rem 0.5rem", borderRadius: "0.375rem", background: "#f59e0b11", border: "1px solid #f59e0b33" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#f59e0b" } }, "Business Licenses: ", (cd.licenses || []).length, " found, ", activeLic.length, " active"), (cd.licenses || []).slice(0, 4).map((l, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: "0.6875rem", color: th.text, marginTop: "0.15rem" } }, "\u2022 ", l.licensetype, " \u2014 ", /* @__PURE__ */ React.createElement("span", { style: { color: l.licensestatus === "Active" ? "#22c55e" : "#ef4444", fontWeight: 600 } }, l.licensestatus), l.expirationdate && /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, " (exp ", fmtDate2(l.expirationdate), ")")))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.35rem" } }, /* @__PURE__ */ React.createElement("div", { style: { padding: "0.4rem 0.5rem", borderRadius: "0.375rem", background: "#8b5cf611", border: "1px solid #8b5cf633" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#8b5cf6" } }, "311 Nearby (6mo): ", cd.complaints311?.total || 0), sr311Top.slice(0, 3).map(([t, c]) => /* @__PURE__ */ React.createElement("div", { key: t, style: { fontSize: "0.625rem", color: th.muted } }, t, ": ", c))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.4rem 0.5rem", borderRadius: "0.375rem", background: "#f4433611", border: "1px solid #f4433633" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#f44336" } }, "Crime Nearby (90d): ", cd.crime?.total || 0), crimeTop.slice(0, 3).map(([t, c]) => /* @__PURE__ */ React.createElement("div", { key: t, style: { fontSize: "0.625rem", color: th.muted } }, t, ": ", c)))), (cd.appeals || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { padding: "0.4rem 0.5rem", borderRadius: "0.375rem", background: th.card2 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#0ea5e9" } }, "Zoning Appeals (", cd.appeals.length, ")"), cd.appeals.slice(0, 3).map((a, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: "0.6875rem", color: th.text, marginTop: "0.15rem" } }, "\u2022 ", a.descriptionofproject || "Appeal #" + a.appealno, " \u2014 ", a.decision || a.applicstatus, " (", fmtDate2(a.processeddate), ")"))));
+            return /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.5rem", display: "flex", flexDirection: "column", gap: "0.4rem" } }, pr && /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.35rem" } }, [["Market Value", fmtCurr(pr.market_value)], ["Year Built", pr.year_built], ["Building", pr.building_code_description], ["Stories", pr.number_stories], ["Area", pr.total_area ? Number(pr.total_area).toLocaleString() + " sqft" : null], ["Owner", pr.owner_1]].map(([l, v]) => v ? /* @__PURE__ */ React.createElement("div", { key: l, style: { padding: "0.35rem 0.5rem", borderRadius: "0.375rem", background: th.card2 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.5625rem", fontWeight: 600, color: th.muted, textTransform: "uppercase" } }, l), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 600, color: th.text } }, v)) : null)), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.4rem 0.5rem", borderRadius: "0.375rem", background: openViol.length > 0 ? "#ef444411" : "#22c55e11", border: `1px solid ${openViol.length > 0 ? "#ef444433" : "#22c55e33"}` } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: openViol.length > 0 ? "#ef4444" : "#22c55e" } }, "L&I Violations: ", (cd.violations || []).length, " total, ", openViol.length, " open"), openViol.slice(0, 4).map((v, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: "0.6875rem", color: th.text, marginTop: "0.15rem" } }, "\u2022 ", v.violationcodetitle || v.violationcode, " (", fmtDate3(v.violationdate), ")"))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.4rem 0.5rem", borderRadius: "0.375rem", background: "#f59e0b11", border: "1px solid #f59e0b33" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#f59e0b" } }, "Business Licenses: ", (cd.licenses || []).length, " found, ", activeLic.length, " active"), (cd.licenses || []).slice(0, 4).map((l, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: "0.6875rem", color: th.text, marginTop: "0.15rem" } }, "\u2022 ", l.licensetype, " \u2014 ", /* @__PURE__ */ React.createElement("span", { style: { color: l.licensestatus === "Active" ? "#22c55e" : "#ef4444", fontWeight: 600 } }, l.licensestatus), l.expirationdate && /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, " (exp ", fmtDate3(l.expirationdate), ")")))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.35rem" } }, /* @__PURE__ */ React.createElement("div", { style: { padding: "0.4rem 0.5rem", borderRadius: "0.375rem", background: "#8b5cf611", border: "1px solid #8b5cf633" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#8b5cf6" } }, "311 Nearby (6mo): ", cd.complaints311?.total || 0), sr311Top.slice(0, 3).map(([t, c]) => /* @__PURE__ */ React.createElement("div", { key: t, style: { fontSize: "0.625rem", color: th.muted } }, t, ": ", c))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.4rem 0.5rem", borderRadius: "0.375rem", background: "#f4433611", border: "1px solid #f4433633" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#f44336" } }, "Crime Nearby (90d): ", cd.crime?.total || 0), crimeTop.slice(0, 3).map(([t, c]) => /* @__PURE__ */ React.createElement("div", { key: t, style: { fontSize: "0.625rem", color: th.muted } }, t, ": ", c)))), (cd.appeals || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { padding: "0.4rem 0.5rem", borderRadius: "0.375rem", background: th.card2 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", fontWeight: 700, color: "#0ea5e9" } }, "Zoning Appeals (", cd.appeals.length, ")"), cd.appeals.slice(0, 3).map((a, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: "0.6875rem", color: th.text, marginTop: "0.15rem" } }, "\u2022 ", a.descriptionofproject || "Appeal #" + a.appealno, " \u2014 ", a.decision || a.applicstatus, " (", fmtDate3(a.processeddate), ")"))));
           })(), cd?.error && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", color: "#ef4444", marginTop: "0.35rem" } }, "Error: ", cd.error), !cd && !projCityLoading && /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.35rem", fontSize: "0.6875rem", color: th.muted, fontStyle: "italic" } }, "Loads property assessment, L&I violations, business licenses, 311 activity, crime, and zoning appeals from Philadelphia open data."));
         })(), !skipped && /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: "0.5rem" } }, phase.items.map((item) => {
           const val = p[item.key];
@@ -26656,12 +27204,12 @@ ${t2.slice(0, 300)}`);
   var accIco = (k, c, s = 18) => /* @__PURE__ */ React.createElement(HubIcon, { d: ACCESS_ICONS[k], color: c, size: s });
   var initialsOf = (name) => String(name || "?").split(/\s+/).filter(Boolean).map((w) => w[0]).join("").toUpperCase().slice(0, 2) || "?";
   function PnlAccessPanel({ th, user, users, showAlert: showAlert2 }) {
-    const [allowed, setAllowed] = useState24(null);
-    const [query, setQuery] = useState24("");
-    const [adding, setAdding] = useState24(false);
-    const [addQuery, setAddQuery] = useState24("");
-    const [saving, setSaving] = useState24(false);
-    useEffect20(() => {
+    const [allowed, setAllowed] = useState25(null);
+    const [query, setQuery] = useState25("");
+    const [adding, setAdding] = useState25(false);
+    const [addQuery, setAddQuery] = useState25("");
+    const [saving, setSaving] = useState25(false);
+    useEffect21(() => {
       cloudLoad("pcg_pnl_access_v1").then((d) => setAllowed(Array.isArray(d?.allowed) ? d.allowed : [...DEFAULT_PNL_ALLOWED])).catch(() => setAllowed([...DEFAULT_PNL_ALLOWED]));
     }, []);
     const persist = async (next) => {
@@ -26764,9 +27312,9 @@ ${t2.slice(0, 300)}`);
     });
     const KIOSK = /* @__PURE__ */ new Set(["kiosk_pulse", "kiosk_upload"]);
     const ov = accessOverrides || {};
-    const [expandedHubs, setExpandedHubs] = useState24(/* @__PURE__ */ new Set());
-    const [openRoles, setOpenRoles] = useState24(/* @__PURE__ */ new Set());
-    const [showMore, setShowMore] = useState24(false);
+    const [expandedHubs, setExpandedHubs] = useState25(/* @__PURE__ */ new Set());
+    const [openRoles, setOpenRoles] = useState25(/* @__PURE__ */ new Set());
+    const [showMore, setShowMore] = useState25(false);
     const toggleHubExpanded = (hubId) => setExpandedHubs((prev) => {
       const next = new Set(prev);
       if (next.has(hubId)) next.delete(hubId);
@@ -26894,8 +27442,8 @@ ${t2.slice(0, 300)}`);
     );
   }
   function WeeklyReportSendNow({ th, showAlert: showAlert2 }) {
-    const [state, setState] = useState24("idle");
-    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const [state, setState] = useState25("idle");
+    const iso2 = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const today = /* @__PURE__ */ new Date();
     const daysSinceSat = (today.getDay() + 1) % 7 || 7;
     const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() - daysSinceSat);
@@ -26909,7 +27457,7 @@ ${t2.slice(0, 300)}`);
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json", ...authHeader() },
-          body: JSON.stringify({ weekStart: iso(start), weekEnd: iso(end) })
+          body: JSON.stringify({ weekStart: iso2(start), weekEnd: iso2(end) })
         });
         if (res.status === 202 || res.ok) {
           setState("sent");
@@ -26943,22 +27491,22 @@ ${t2.slice(0, 300)}`);
   var irIco = (k, c, s = 16) => /* @__PURE__ */ React.createElement(HubIcon, { d: IR_ICONS[k] || NOTIFY_ICONS[k], color: c, size: s });
   function InterviewRemindersPanel({ th, showAlert: showAlert2, users }) {
     const O2 = "#FF671F";
-    const [data, setData] = useState24(null);
-    const [err, setErr] = useState24(null);
-    const [running, setRunning] = useState24(false);
-    const [ivQ, setIvQ] = useState24("");
-    const [ivStatus, setIvStatus] = useState24("all");
-    const [ivRange, setIvRange] = useState24("today");
-    const [ivShowAll, setIvShowAll] = useState24(false);
-    const [peopleOpen, setPeopleOpen] = useState24(true);
-    const [activityOpen, setActivityOpen] = useState24(false);
-    const [peopleQ, setPeopleQ] = useState24("");
-    const [peopleRole, setPeopleRole] = useState24("all");
-    const [picked, setPicked] = useState24([]);
-    const [savingMuted, setSavingMuted] = useState24(false);
-    const [savingSource, setSavingSource] = useState24(false);
-    const [pxCheck, setPxCheck] = useState24(null);
-    const load = useCallback(async () => {
+    const [data, setData] = useState25(null);
+    const [err, setErr] = useState25(null);
+    const [running, setRunning] = useState25(false);
+    const [ivQ, setIvQ] = useState25("");
+    const [ivStatus, setIvStatus] = useState25("all");
+    const [ivRange, setIvRange] = useState25("today");
+    const [ivShowAll, setIvShowAll] = useState25(false);
+    const [peopleOpen, setPeopleOpen] = useState25(true);
+    const [activityOpen, setActivityOpen] = useState25(false);
+    const [peopleQ, setPeopleQ] = useState25("");
+    const [peopleRole, setPeopleRole] = useState25("all");
+    const [picked, setPicked] = useState25([]);
+    const [savingMuted, setSavingMuted] = useState25(false);
+    const [savingSource, setSavingSource] = useState25(false);
+    const [pxCheck, setPxCheck] = useState25(null);
+    const load = useCallback2(async () => {
       try {
         const res = await fetch("/.netlify/functions/interview-reminders", { credentials: "include", headers: { ...authHeader() } });
         const j = await res.json();
@@ -26969,7 +27517,7 @@ ${t2.slice(0, 300)}`);
         setErr(e.message);
       }
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       load();
     }, [load]);
     const ivSourceNow = data?.config?.source === "paradox" ? "paradox" : "email";
@@ -27035,12 +27583,12 @@ ${t2.slice(0, 300)}`);
     };
     const storeName = (pc) => [...LIVE_OPEN_STORES || [], ...STORES_SEED].find((s) => String(s.pc) === String(pc))?.name || `PC# ${pc}`;
     const etDay = (ms) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-    const fmtWhen = (iso) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" }) + " \xB7 " + new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
-    const fmtTime2 = (iso) => iso ? new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) : "\u2014";
-    const fmtAgo = (iso) => {
-      if (!iso) return "never";
-      const d = new Date(iso);
-      return etDay(d.getTime()) === etDay(Date.now()) ? fmtTime2(iso) : d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    const fmtWhen = (iso2) => new Date(iso2).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" }) + " \xB7 " + new Date(iso2).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+    const fmtTime2 = (iso2) => iso2 ? new Date(iso2).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) : "\u2014";
+    const fmtAgo = (iso2) => {
+      if (!iso2) return "never";
+      const d = new Date(iso2);
+      return etDay(d.getTime()) === etDay(Date.now()) ? fmtTime2(iso2) : d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     };
     const st = data?.status;
     const mode = data?.mode;
@@ -27143,14 +27691,14 @@ ${t2.slice(0, 300)}`);
     ), activityOpen && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column" } }, (st?.sent || []).length === 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.82rem", color: th.muted } }, "No reminders sent yet."), (st?.sent || []).slice(0, 25).map((s, i, arr) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: "0.8rem", color: th.muted, padding: "0.5rem 0", borderBottom: i === arr.length - 1 ? "none" : `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 600 } }, fmtAgo(s.at)), " \xB7 ", s.kind === "hour" ? "1-hour reminder" : "1-day reminder", " \xB7 ", s.store, " \xB7 ", s.candidate || "candidate", " \xB7 ", s.wouldGoTo ? `test mode (would go to ${s.wouldGoTo})` : `to ${s.to}`, " \xB7 ", /* @__PURE__ */ React.createElement("span", { style: { color: s.smsSent ? "#16a34a" : "#dc2626" } }, s.smsSent ? "text sent" : "no text"), s.emails ? " \xB7 email sent" : "")))));
   }
   function NewHiresPanel({ th, showAlert: showAlert2, users }) {
-    const [data, setData] = useState24(null);
-    const [err, setErr] = useState24(null);
-    const [running, setRunning] = useState24(false);
-    const [testing, setTesting] = useState24(null);
-    const [draft, setDraft] = useState24(null);
-    const [savingCfg, setSavingCfg] = useState24(false);
-    const [pickQ, setPickQ] = useState24("");
-    const load = useCallback(async () => {
+    const [data, setData] = useState25(null);
+    const [err, setErr] = useState25(null);
+    const [running, setRunning] = useState25(false);
+    const [testing, setTesting] = useState25(null);
+    const [draft, setDraft] = useState25(null);
+    const [savingCfg, setSavingCfg] = useState25(false);
+    const [pickQ, setPickQ] = useState25("");
+    const load = useCallback2(async () => {
       try {
         const res = await fetch("/.netlify/functions/interview-reminders", { credentials: "include", headers: { ...authHeader() } });
         const j = await res.json();
@@ -27161,7 +27709,7 @@ ${t2.slice(0, 300)}`);
         setErr(e.message);
       }
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       load();
     }, [load]);
     const runNow = async () => {
@@ -27197,7 +27745,7 @@ ${t2.slice(0, 300)}`);
       }
       setTesting(null);
     };
-    useEffect20(() => {
+    useEffect21(() => {
       if (data?.hiresConfig && draft === null) setDraft({ live: !!data.hiresConfig.live, recipients: data.hiresConfig.recipients || [], source: data.hiresConfig.source || "email" });
     }, [data, draft]);
     const savedCfg = data?.hiresConfig || { live: false, recipients: [], source: "email" };
@@ -27235,7 +27783,7 @@ ${t2.slice(0, 300)}`);
     };
     const mode = data?.hiresMode;
     const storeName = (pc) => [...LIVE_OPEN_STORES || [], ...STORES_SEED].find((s) => String(s.pc) === String(pc))?.name || `PC# ${pc}`;
-    const fmtWhen = (iso) => iso ? new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "\u2014";
+    const fmtWhen = (iso2) => iso2 ? new Date(iso2).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "\u2014";
     const team = (users || []).filter((u) => u.active !== false && (u.userType === "executive" || u.userType === "it") && u.email).sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
     const modeInfo = {
       live: ["LIVE", "#16a34a", /* @__PURE__ */ React.createElement(React.Fragment, null, "Each new hire is sent to the people chosen below, by email and/or text.")],
@@ -27445,16 +27993,16 @@ ${t2.slice(0, 300)}`);
     ), children);
   }
   function ManualNotifyListPanel({ th, user, users, showAlert: showAlert2, blobKey, description, smsLabel, seedUserTypes, tagKey = "mail", onCountChange }) {
-    const [emails, setEmails] = useState24(null);
-    const [phones, setPhones] = useState24(null);
-    const [emailOwners, setEmailOwners] = useState24(null);
-    const [phoneOwners, setPhoneOwners] = useState24(null);
-    const [newEmail, setNewEmail] = useState24("");
-    const [newPhone, setNewPhone] = useState24("");
-    const [nameQuery, setNameQuery] = useState24("");
-    const [showSuggestions, setShowSuggestions] = useState24(false);
-    const [saving, setSaving] = useState24(false);
-    useEffect20(() => {
+    const [emails, setEmails] = useState25(null);
+    const [phones, setPhones] = useState25(null);
+    const [emailOwners, setEmailOwners] = useState25(null);
+    const [phoneOwners, setPhoneOwners] = useState25(null);
+    const [newEmail, setNewEmail] = useState25("");
+    const [newPhone, setNewPhone] = useState25("");
+    const [nameQuery, setNameQuery] = useState25("");
+    const [showSuggestions, setShowSuggestions] = useState25(false);
+    const [saving, setSaving] = useState25(false);
+    useEffect21(() => {
       cloudLoad(blobKey).then((d) => {
         if (!d?.updatedAt && seedUserTypes && (users || []).length) {
           const seed = (users || []).filter((u) => u.active !== false && u.email && seedUserTypes.includes(u.userType));
@@ -27576,7 +28124,7 @@ ${t2.slice(0, 300)}`);
       setNameQuery("");
       setShowSuggestions(false);
     };
-    useEffect20(() => {
+    useEffect21(() => {
       if (!users || emails === null || phones === null) return;
       let changed = false;
       const nextEmails = (emails || []).map((e, i) => {
@@ -27601,7 +28149,7 @@ ${t2.slice(0, 300)}`);
       });
       if (changed) persist(nextEmails, nextPhones, emailOwners, phoneOwners);
     }, [users, emails, phones, emailOwners, phoneOwners]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (emails !== null && onCountChange) onCountChange(emails.length);
     }, [emails]);
     if (emails === null) return /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, "Loading recipients\u2026");
@@ -27661,25 +28209,25 @@ ${t2.slice(0, 300)}`);
     ), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: "0.6rem", marginBottom: "1rem" } }, (emails || []).length === 0 && /* @__PURE__ */ React.createElement("div", { style: { padding: "1rem", textAlign: "center", color: th.muted, fontSize: "0.8125rem", border: `1px dashed ${th.cardBorder}`, borderRadius: "0.5rem" } }, "No emails configured."), (emails || []).map((email, idx) => /* @__PURE__ */ React.createElement(NotifyRecipientRow, { key: idx, th, value: email, users, tagKey, tagText: NOTIFY_TAGS[tagKey] || "Notifications", onRemove: () => removeEmail(idx), disabled: saving }))), smsLabel && /* @__PURE__ */ React.createElement("div", { style: { marginTop: "1.25rem", paddingTop: "1.25rem", borderTop: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" } }, nIco("phone", th.muted, 17), /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 700, fontSize: "0.95rem", color: th.text } }, smsLabel), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.75rem", color: th.muted, fontWeight: 500 } }, "(", (phones || []).length, ")")), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: "0.5rem", marginBottom: "1rem" } }, (phones || []).length === 0 && /* @__PURE__ */ React.createElement("div", { style: { padding: "1rem", textAlign: "center", color: th.muted, fontSize: "0.8125rem", border: `1px dashed ${th.cardBorder}`, borderRadius: "0.5rem" } }, "No SMS numbers configured."), (phones || []).map((phone, idx) => /* @__PURE__ */ React.createElement(NotifyRecipientRow, { key: idx, th, value: phone, display: formatPhone(phone), users, tagKey: "phone", tagText: "SMS", onRemove: () => removePhone(idx), disabled: saving })))));
   }
   function AdminSettings({ globalNotifyEmails, setGlobalNotifyEmails, ticketNotifyEmails, setTicketNotifyEmails, ticketNotifyPhones, setTicketNotifyPhones, ticketNotifyEmailOwners, setTicketNotifyEmailOwners, ticketNotifyPhoneOwners, setTicketNotifyPhoneOwners, th, showAlert: showAlert2, user, users, setUsers, announcements, setAnnouncements, professionals, setProfessionals, embedSection }) {
-    const [newEmail, setNewEmail] = useState24("");
-    const [newTicketEmail, setNewTicketEmail] = useState24("");
-    const [newTicketPhone, setNewTicketPhone] = useState24("");
-    const [ticketNameQuery, setTicketNameQuery] = useState24("");
-    const [ticketShowSuggestions, setTicketShowSuggestions] = useState24(false);
-    const [notifyLog, setNotifyLog] = useState24(null);
-    const [logLoading, setLogLoading] = useState24(false);
-    const [logOpen, setLogOpen] = useState24(false);
-    const [pushSubs, setPushSubs] = useState24(null);
-    const [notifyInfoOpen, setNotifyInfoOpen] = useState24(false);
-    const [notifSubTab, setNotifSubTab] = useState24("project");
-    const [nfPhone, setNfPhone] = useState24(() => {
+    const [newEmail, setNewEmail] = useState25("");
+    const [newTicketEmail, setNewTicketEmail] = useState25("");
+    const [newTicketPhone, setNewTicketPhone] = useState25("");
+    const [ticketNameQuery, setTicketNameQuery] = useState25("");
+    const [ticketShowSuggestions, setTicketShowSuggestions] = useState25(false);
+    const [notifyLog, setNotifyLog] = useState25(null);
+    const [logLoading, setLogLoading] = useState25(false);
+    const [logOpen, setLogOpen] = useState25(false);
+    const [pushSubs, setPushSubs] = useState25(null);
+    const [notifyInfoOpen, setNotifyInfoOpen] = useState25(false);
+    const [notifSubTab, setNotifSubTab] = useState25("project");
+    const [nfPhone, setNfPhone] = useState25(() => {
       try {
         return window.matchMedia("(max-width: 640px)").matches;
       } catch {
         return false;
       }
     });
-    useEffect20(() => {
+    useEffect21(() => {
       let mq;
       try {
         mq = window.matchMedia("(max-width: 640px)");
@@ -27692,12 +28240,12 @@ ${t2.slice(0, 300)}`);
         mq.removeEventListener ? mq.removeEventListener("change", on) : mq.removeListener(on);
       };
     }, []);
-    const [nfDetail, setNfDetail] = useState24(false);
-    const [nfQuery, setNfQuery] = useState24("");
-    const [nfOpen, setNfOpen] = useState24({ ops: true });
+    const [nfDetail, setNfDetail] = useState25(false);
+    const [nfQuery, setNfQuery] = useState25("");
+    const [nfOpen, setNfOpen] = useState25({ ops: true });
     const NOTIFY_BLOB_KEYS = { fleet: "pcg_fleet_notify_v1", foodLicense: "pcg_food_license_notify_v1", systemHealth: "pcg_system_health_notify_v1", minorTimecard: "pcg_minor_timecard_notify_v1", weeklyHoursSchedule: "pcg_weekly_hours_schedule_notify_v1", transferNotice: "pcg_transfer_notice_notify_v1", payIncrease: "pcg_pay_increase_notify_v1", payIncreaseApprovers: "pcg_pay_increase_approvers_v1", violationNotice: "pcg_violation_notice_notify_v1", timeOffRequest: "pcg_time_off_notify_v1", violationApprovers: "pcg_violation_approvers_v1", resignationLetter: "pcg_resignation_notify_v1", missingHoursApprovers: "pcg_missing_hours_approvers_v1", payIncreaseOffice: "pcg_pay_increase_office_step_v1", payIncreasePaycor: "pcg_pay_increase_paycor_notify_v1", transferApprovers: "pcg_transfer_approvers_v1", leaderTermAsk: "pcg_leader_termination_notify_v1", crewTimeOffOffice: "pcg_crew_time_off_office_v1", leaderTermIt: "pcg_leader_termination_it_v1", timeOffApprovers: "pcg_time_off_approvers_v1", w4Approvers: "pcg_w4_approvers_v1", w4Done: "pcg_w4_done_v1", w9Senders: "pcg_w9_senders_v1", w9Done: "pcg_w9_done_v1" };
-    const [notifCounts, setNotifCounts] = useState24({});
-    useEffect20(() => {
+    const [notifCounts, setNotifCounts] = useState25({});
+    useEffect21(() => {
       Object.entries(NOTIFY_BLOB_KEYS).forEach(([id, key]) => {
         cloudLoad(key).then((d) => {
           let n = Array.isArray(d?.emails) ? d.emails.length : 0;
@@ -27708,11 +28256,11 @@ ${t2.slice(0, 300)}`);
       });
     }, [(users || []).length > 0]);
     const setNotifCount = (id) => (n) => setNotifCounts((c) => c[id] === n ? c : { ...c, [id]: n });
-    const [userNotifsOpen, setUserNotifsOpen] = useState24(false);
-    const [reportSettings, setReportSettings] = useState24(null);
-    const [reportLoading, setReportLoading] = useState24(false);
-    const [reportOpen, setReportOpen] = useState24(false);
-    const [newReportCC, setNewReportCC] = useState24("");
+    const [userNotifsOpen, setUserNotifsOpen] = useState25(false);
+    const [reportSettings, setReportSettings] = useState25(null);
+    const [reportLoading, setReportLoading] = useState25(false);
+    const [reportOpen, setReportOpen] = useState25(false);
+    const [newReportCC, setNewReportCC] = useState25("");
     const loadReportSettings = async () => {
       setReportLoading(true);
       try {
@@ -27769,7 +28317,7 @@ ${t2.slice(0, 300)}`);
       setNewEmail("");
       showAlert2("success", "Email added to global notify list");
     };
-    const [projectShowSuggestions, setProjectShowSuggestions] = useState24(false);
+    const [projectShowSuggestions, setProjectShowSuggestions] = useState25(false);
     const projectTypedEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim()) ? newEmail.trim() : null;
     const projectNameMatches = (users || []).filter((u) => newEmail.trim().length > 0 && !projectTypedEmail && (u.name || "").toLowerCase().includes(newEmail.trim().toLowerCase()) && u.email).slice(0, 8);
     const removeEmail = (idx) => {
@@ -27861,7 +28409,7 @@ ${t2.slice(0, 300)}`);
       setTicketNameQuery("");
       setTicketShowSuggestions(false);
     };
-    useEffect20(() => {
+    useEffect21(() => {
       if (!users) return;
       (ticketNotifyEmailOwners || []).forEach((ownerId, i) => {
         if (ownerId == null) return;
@@ -28681,15 +29229,15 @@ ${t2.slice(0, 300)}`);
   }
   var IR_GOLD = "#c9a43e";
   var irEsc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  var irLongDate = (iso) => {
-    if (!iso) return "";
-    const d = /* @__PURE__ */ new Date(`${String(iso).slice(0, 10)}T12:00:00`);
-    return isNaN(d) ? String(iso) : d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  var irLongDate = (iso2) => {
+    if (!iso2) return "";
+    const d = /* @__PURE__ */ new Date(`${String(iso2).slice(0, 10)}T12:00:00`);
+    return isNaN(d) ? String(iso2) : d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   };
-  var irShortDate = (iso) => {
-    if (!iso) return "";
-    const m = String(iso).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    return m ? `${m[2]}/${m[3]}/${m[1]}` : String(iso);
+  var irShortDate = (iso2) => {
+    if (!iso2) return "";
+    const m = String(iso2).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? `${m[2]}/${m[3]}/${m[1]}` : String(iso2);
   };
   var irIsMinor = (dob, onIso) => {
     const b = /* @__PURE__ */ new Date(`${String(dob || "").slice(0, 10)}T12:00:00`);
@@ -29191,7 +29739,7 @@ ${t2.slice(0, 300)}`);
     const fieldInp = { ...inp(th), paddingLeft: "2.5rem", width: "100%", boxSizing: "border-box" };
     const labelEl = (text, required) => /* @__PURE__ */ React.createElement("label", { style: { display: "block", fontSize: "0.8rem", fontWeight: 600, color: th.text, marginBottom: "0.35rem" } }, text, required && /* @__PURE__ */ React.createElement("span", { style: { color: "#ef4444" } }, " *"));
     const withIcon = (k, control) => /* @__PURE__ */ React.createElement("div", { style: { position: "relative" } }, /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", left: "0.8rem", top: "50%", transform: "translateY(-50%)", display: "flex", pointerEvents: "none", zIndex: 1 } }, irIcon(k)), control);
-    const sectionCard = (num2, title, sub, body) => /* @__PURE__ */ React.createElement("div", { style: { ...card(th), borderRadius: "0.9rem", padding: "1.25rem 1.4rem", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "flex-start", gap: "0.75rem", marginBottom: "1.1rem" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 30, height: 30, borderRadius: "50%", background: O, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: "0.9rem", flexShrink: 0 } }, num2), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.05rem", color: th.text } }, title), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", color: th.muted, marginTop: "0.1rem" } }, sub))), body);
+    const sectionCard = (num3, title, sub, body) => /* @__PURE__ */ React.createElement("div", { style: { ...card(th), borderRadius: "0.9rem", padding: "1.25rem 1.4rem", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "flex-start", gap: "0.75rem", marginBottom: "1.1rem" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 30, height: 30, borderRadius: "50%", background: O, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: "0.9rem", flexShrink: 0 } }, num3), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.05rem", color: th.text } }, title), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", color: th.muted, marginTop: "0.1rem" } }, sub))), body);
     const subCard = (iconKey, title, sub, body, tinted) => /* @__PURE__ */ React.createElement("div", { style: { border: `1px solid ${tinted ? O + "33" : th.cardBorder}`, background: tinted ? O + "0a" : "transparent", borderRadius: "0.75rem", padding: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "flex-start", gap: "0.55rem", marginBottom: "0.8rem" } }, /* @__PURE__ */ React.createElement("span", { style: { display: "flex", marginTop: 1 } }, irIcon(iconKey, O)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: "0.88rem", color: th.text } }, title), sub && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted } }, sub))), body);
     const grid2 = (cols) => ({ display: "grid", gridTemplateColumns: isNarrow ? "1fr" : `repeat(${cols}, minmax(0, 1fr))`, gap: "0.9rem 1rem" });
     const ghostBtn = { ...btn(th, { background: th.card, color: O, border: `1px solid ${O}66`, padding: "0.5rem 0.95rem", fontSize: "0.8rem" }), display: "inline-flex", alignItems: "center", gap: "0.4rem" };
@@ -29397,9 +29945,9 @@ ${t2.slice(0, 300)}`);
     resolved: { label: "Resolved", color: "#22c55e", icon: BTN.check }
   };
   var MTC_ROLE_LABEL = { manager: "Manager", dm: "DM", office_staff: "Office", exec_backstop: "Exec" };
-  var mtcShortDate = (iso) => {
-    if (!iso) return "";
-    const d = new Date(String(iso).length === 10 ? `${iso}T12:00:00` : iso);
+  var mtcShortDate = (iso2) => {
+    if (!iso2) return "";
+    const d = new Date(String(iso2).length === 10 ? `${iso2}T12:00:00` : iso2);
     return isNaN(d) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
   function MinorTimecardComplianceTab({ user, th, showAlert: showAlert2 }) {
@@ -29565,12 +30113,12 @@ ${t2.slice(0, 300)}`);
     if (lastType === "meal_end") return ["meal_start", "clock_out"];
     return ["clock_in"];
   }
-  var officeClockTime = (iso) => {
-    const d = new Date(iso);
+  var officeClockTime = (iso2) => {
+    const d = new Date(iso2);
     return isNaN(d) ? "\u2014" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   };
-  var officeClockToLocalInput = (iso) => {
-    const d = new Date(iso);
+  var officeClockToLocalInput = (iso2) => {
+    const d = new Date(iso2);
     if (isNaN(d)) return "";
     const pad = (n) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -29720,10 +30268,10 @@ ${t2.slice(0, 300)}`);
       () => isCurrentView ? currentWeeks : viewPunches ? weekTotals(officeClockDailyHours(viewPunches), shownEnd) : [],
       [isCurrentView, currentWeeks, viewPunches, shownEnd]
     );
-    const shortDay = (iso) => officeClockParseDate(iso).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+    const shortDay = (iso2) => officeClockParseDate(iso2).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
     const canGoBack = !!shownEnd && (!periodInfo?.firstPeriodEnd || addDays4(shownEnd, -14) >= periodInfo.firstPeriodEnd);
-    const dayLabel2 = (iso) => {
-      const d = officeClockParseDate(iso);
+    const dayLabel2 = (iso2) => {
+      const d = officeClockParseDate(iso2);
       return d.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
     };
     return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.6rem", marginBottom: "0.2rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.6rem" } }, ICONS.officeClock(th.text), /* @__PURE__ */ React.createElement("h1", { style: pageTitle(th, { fontSize: "1.3rem", margin: 0 }) }, "Time Clock"))), /* @__PURE__ */ React.createElement("p", { style: { color: th.muted, fontSize: "0.82rem", marginTop: 0, marginBottom: "1rem" } }, "Clock in/out and track your hours \u2014 today, this week, and past pay periods."), linked === null && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", textAlign: "center", color: th.muted, fontSize: "0.85rem" } }, "Loading\u2026"), linked === false && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", textAlign: "center", color: th.muted, fontSize: "0.88rem" } }, "You're not set up for time clock yet \u2014 contact IT."), linked === true && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { ...accentCard(th, statusMeta.color), padding: "1rem", marginBottom: "0.9rem", display: "flex", alignItems: "center", gap: "0.9rem" } }, /* @__PURE__ */ React.createElement("div", { style: { width: 44, height: 44, borderRadius: "50%", background: `${statusMeta.color}22`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 } }, statusMeta.icon(statusMeta.color)), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { ...microLabel(th), marginBottom: "0.1rem" } }, "Current Status"), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.15rem", color: th.text } }, statusMeta.label), lastPunch && status !== "out" && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.76rem" } }, "Since ", officeClockTime(lastPunch.capturedAt))), /* @__PURE__ */ React.createElement(
@@ -30840,23 +31388,23 @@ ${t2.slice(0, 300)}`);
   var TASK_TYPES = ["shift", "general"];
   var NEW_TASK = { name: "", task_type: "shift", category: "", label: "Food Safety", input_type: "checklist", frequency: "daily", shift_time: "", recur_days: null, target: null, min_val: null, max_val: null, unit: "", allow_signoff: false, is_master: false, active: true };
   function AdminTaskManager({ th, user, stores, showAlert: showAlert2 }) {
-    const [templates, setTemplates] = useState24(null);
-    const [loading, setLoading] = useState24(false);
-    const [q, setQ] = useState24("");
-    const [catFilter, setCatFilter] = useState24("all");
-    const [activeFilter, setActiveFilter] = useState24("all");
-    const [editing, setEditing] = useState24(null);
-    const [locFor, setLocFor] = useState24(null);
-    const [locPcs, setLocPcs] = useState24([]);
-    const [itemsFor, setItemsFor] = useState24(null);
-    const [templateItems, setTemplateItems] = useState24([]);
-    const [templateEquip, setTemplateEquip] = useState24([]);
-    const [busy, setBusy] = useState24(false);
-    const api4 = useCallback(async (action, payload = {}) => {
+    const [templates, setTemplates] = useState25(null);
+    const [loading, setLoading] = useState25(false);
+    const [q, setQ] = useState25("");
+    const [catFilter, setCatFilter] = useState25("all");
+    const [activeFilter, setActiveFilter] = useState25("all");
+    const [editing, setEditing] = useState25(null);
+    const [locFor, setLocFor] = useState25(null);
+    const [locPcs, setLocPcs] = useState25([]);
+    const [itemsFor, setItemsFor] = useState25(null);
+    const [templateItems, setTemplateItems] = useState25([]);
+    const [templateEquip, setTemplateEquip] = useState25([]);
+    const [busy, setBusy] = useState25(false);
+    const api4 = useCallback2(async (action, payload = {}) => {
       const r = await fetch("/.netlify/functions/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...payload }) });
       return r.json();
     }, []);
-    const load = useCallback(async () => {
+    const load = useCallback2(async () => {
       setLoading(true);
       try {
         const r = await api4("admin_templates");
@@ -30865,10 +31413,10 @@ ${t2.slice(0, 300)}`);
         setLoading(false);
       }
     }, [api4]);
-    useEffect20(() => {
+    useEffect21(() => {
       load();
     }, [load]);
-    const frameRef = useRef8(null);
+    const frameRef = useRef9(null);
     const frameH = useFrameHeight(frameRef);
     const categories = Array.from(new Set((templates || []).map((t) => t.category).filter(Boolean))).sort();
     const filtered = (templates || []).filter((t) => {
@@ -30946,7 +31494,7 @@ ${t2.slice(0, 300)}`);
       (byDistrict[d] = byDistrict[d] || []).push(s);
     });
     const field = (label, node) => /* @__PURE__ */ React.createElement("label", { style: { display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.72rem", fontWeight: 700, color: th.muted } }, label, node);
-    const num2 = (v, set) => /* @__PURE__ */ React.createElement("input", { type: "number", value: v ?? "", onChange: (e) => set(e.target.value === "" ? null : Number(e.target.value)), style: { ...inp(th), fontSize: "0.85rem" } });
+    const num3 = (v, set) => /* @__PURE__ */ React.createElement("input", { type: "number", value: v ?? "", onChange: (e) => set(e.target.value === "" ? null : Number(e.target.value)), style: { ...inp(th), fontSize: "0.85rem" } });
     const sel = (v, set, opts) => /* @__PURE__ */ React.createElement("select", { value: v ?? "", onChange: (e) => set(e.target.value), style: { ...inp(th), fontSize: "0.85rem" } }, opts.map((o) => /* @__PURE__ */ React.createElement("option", { key: o.value ?? o, value: o.value ?? o }, o.label ?? (o === "" ? "\u2014" : o))));
     const modalWrap = (accent, onClose, children) => /* @__PURE__ */ React.createElement(
       "div",
@@ -30975,7 +31523,7 @@ ${t2.slice(0, 300)}`);
       { label: "Active", value: activeT, icon: "\u2705", accent: "#2f9e44" },
       { label: "Inactive", value: totalT - activeT, icon: "\u23F8\uFE0F", accent: th.muted },
       { label: "Categories", value: categories.length, icon: "\u{1F5C2}\uFE0F", accent: "#a78bfa" }
-    ].map((k) => /* @__PURE__ */ React.createElement("div", { key: k.label, style: { display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.32rem 0.7rem", borderRadius: 999, background: (k.accent || O) + "14", border: `1px solid ${k.accent || O}33` } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.82rem" } }, k.icon), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "0.98rem", color: k.accent || th.text } }, k.value), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted, fontWeight: 600 } }, k.label)))), editing && modalWrap(O, () => setEditing(null), /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, marginBottom: "0.75rem", fontSize: "1rem" } }, editing.id ? "Edit Task" : "New Task"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: "0.75rem" } }, field("Name", /* @__PURE__ */ React.createElement("input", { value: editing.name, onChange: (e) => setEditing({ ...editing, name: e.target.value }), style: { ...inp(th), fontSize: "0.85rem" } })), field("Category", /* @__PURE__ */ React.createElement("input", { value: editing.category || "", onChange: (e) => setEditing({ ...editing, category: e.target.value }), list: "task-cats", style: { ...inp(th), fontSize: "0.85rem" } })), field("Label", sel(editing.label, (v) => setEditing({ ...editing, label: v }), TASK_LABELS)), field("Task type", sel(editing.task_type, (v) => setEditing({ ...editing, task_type: v }), TASK_TYPES)), field("Input type", sel(editing.input_type, (v) => setEditing({ ...editing, input_type: v }), TASK_INPUTS)), field("Frequency", sel(editing.frequency, (v) => setEditing({ ...editing, frequency: v }), TASK_FREQS)), field("Shift time", sel(editing.shift_time, (v) => setEditing({ ...editing, shift_time: v }), TASK_SHIFTS)), editing.frequency === "general" && field("Recur every N days", num2(editing.recur_days, (v) => setEditing({ ...editing, recur_days: v }))), (editing.input_type === "temperature" || editing.input_type === "weight" || editing.input_type === "count") && /* @__PURE__ */ React.createElement(React.Fragment, null, field("Target", num2(editing.target, (v) => setEditing({ ...editing, target: v }))), field("Min", num2(editing.min_val, (v) => setEditing({ ...editing, min_val: v }))), field("Max", num2(editing.max_val, (v) => setEditing({ ...editing, max_val: v }))), field("Unit", /* @__PURE__ */ React.createElement("input", { value: editing.unit || "", onChange: (e) => setEditing({ ...editing, unit: e.target.value }), placeholder: "\xB0F / oz / ppm", style: { ...inp(th), fontSize: "0.85rem" } })))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "1.25rem", margin: "0.85rem 0", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("label", { style: { display: "flex", gap: "0.4rem", alignItems: "center", fontSize: "0.82rem", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: !!editing.allow_signoff, onChange: (e) => setEditing({ ...editing, allow_signoff: e.target.checked }) }), " Allow Manager & PCQI Sign-Off"), /* @__PURE__ */ React.createElement("label", { style: { display: "flex", gap: "0.4rem", alignItems: "center", fontSize: "0.82rem", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: !!editing.is_master, onChange: (e) => setEditing({ ...editing, is_master: e.target.checked }) }), " Master task"), /* @__PURE__ */ React.createElement("label", { style: { display: "flex", gap: "0.4rem", alignItems: "center", fontSize: "0.82rem", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: editing.active !== false, onChange: (e) => setEditing({ ...editing, active: e.target.checked }) }), " Active")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => save(editing), disabled: busy, style: { ...btn(th), fontSize: "0.85rem", padding: "0.5rem 1.2rem" } }, busy ? "Saving\u2026" : "Save"), /* @__PURE__ */ React.createElement("button", { onClick: () => setEditing(null), style: { ...btn(th, { background: "transparent", color: th.text, border: `1px solid ${th.muted}55` }), fontSize: "0.85rem", padding: "0.5rem 1rem" } }, "Cancel")))), /* @__PURE__ */ React.createElement("datalist", { id: "task-cats" }, categories.map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }))), locFor && modalWrap("#38bdf8", () => setLocFor(null), /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.6rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800 } }, "Assign locations \u2014 ", locFor.name, " ", /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontWeight: 400 } }, "(", locPcs.length, " selected)")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.4rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setLocPcs(scoped.map((s) => String(s.pc))), style: { ...pill("#38bdf8", { cursor: "pointer", fontSize: "0.72rem" }) } }, "All 45"), /* @__PURE__ */ React.createElement("button", { onClick: () => setLocPcs([]), style: { ...pill(th.muted, { cursor: "pointer", fontSize: "0.72rem" }) } }, "Clear"))), /* @__PURE__ */ React.createElement("div", { style: { maxHeight: 300, overflowY: "auto", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: "0.75rem" } }, Object.keys(byDistrict).sort().map((d) => /* @__PURE__ */ React.createElement("div", { key: d, style: { ...card(th), padding: "0.6rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", fontWeight: 800, color: th.muted, marginBottom: "0.35rem" } }, districtLabel(d)), byDistrict[d].map((s) => {
+    ].map((k) => /* @__PURE__ */ React.createElement("div", { key: k.label, style: { display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.32rem 0.7rem", borderRadius: 999, background: (k.accent || O) + "14", border: `1px solid ${k.accent || O}33` } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.82rem" } }, k.icon), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "0.98rem", color: k.accent || th.text } }, k.value), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted, fontWeight: 600 } }, k.label)))), editing && modalWrap(O, () => setEditing(null), /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, marginBottom: "0.75rem", fontSize: "1rem" } }, editing.id ? "Edit Task" : "New Task"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: "0.75rem" } }, field("Name", /* @__PURE__ */ React.createElement("input", { value: editing.name, onChange: (e) => setEditing({ ...editing, name: e.target.value }), style: { ...inp(th), fontSize: "0.85rem" } })), field("Category", /* @__PURE__ */ React.createElement("input", { value: editing.category || "", onChange: (e) => setEditing({ ...editing, category: e.target.value }), list: "task-cats", style: { ...inp(th), fontSize: "0.85rem" } })), field("Label", sel(editing.label, (v) => setEditing({ ...editing, label: v }), TASK_LABELS)), field("Task type", sel(editing.task_type, (v) => setEditing({ ...editing, task_type: v }), TASK_TYPES)), field("Input type", sel(editing.input_type, (v) => setEditing({ ...editing, input_type: v }), TASK_INPUTS)), field("Frequency", sel(editing.frequency, (v) => setEditing({ ...editing, frequency: v }), TASK_FREQS)), field("Shift time", sel(editing.shift_time, (v) => setEditing({ ...editing, shift_time: v }), TASK_SHIFTS)), editing.frequency === "general" && field("Recur every N days", num3(editing.recur_days, (v) => setEditing({ ...editing, recur_days: v }))), (editing.input_type === "temperature" || editing.input_type === "weight" || editing.input_type === "count") && /* @__PURE__ */ React.createElement(React.Fragment, null, field("Target", num3(editing.target, (v) => setEditing({ ...editing, target: v }))), field("Min", num3(editing.min_val, (v) => setEditing({ ...editing, min_val: v }))), field("Max", num3(editing.max_val, (v) => setEditing({ ...editing, max_val: v }))), field("Unit", /* @__PURE__ */ React.createElement("input", { value: editing.unit || "", onChange: (e) => setEditing({ ...editing, unit: e.target.value }), placeholder: "\xB0F / oz / ppm", style: { ...inp(th), fontSize: "0.85rem" } })))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "1.25rem", margin: "0.85rem 0", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("label", { style: { display: "flex", gap: "0.4rem", alignItems: "center", fontSize: "0.82rem", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: !!editing.allow_signoff, onChange: (e) => setEditing({ ...editing, allow_signoff: e.target.checked }) }), " Allow Manager & PCQI Sign-Off"), /* @__PURE__ */ React.createElement("label", { style: { display: "flex", gap: "0.4rem", alignItems: "center", fontSize: "0.82rem", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: !!editing.is_master, onChange: (e) => setEditing({ ...editing, is_master: e.target.checked }) }), " Master task"), /* @__PURE__ */ React.createElement("label", { style: { display: "flex", gap: "0.4rem", alignItems: "center", fontSize: "0.82rem", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: editing.active !== false, onChange: (e) => setEditing({ ...editing, active: e.target.checked }) }), " Active")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => save(editing), disabled: busy, style: { ...btn(th), fontSize: "0.85rem", padding: "0.5rem 1.2rem" } }, busy ? "Saving\u2026" : "Save"), /* @__PURE__ */ React.createElement("button", { onClick: () => setEditing(null), style: { ...btn(th, { background: "transparent", color: th.text, border: `1px solid ${th.muted}55` }), fontSize: "0.85rem", padding: "0.5rem 1rem" } }, "Cancel")))), /* @__PURE__ */ React.createElement("datalist", { id: "task-cats" }, categories.map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }))), locFor && modalWrap("#38bdf8", () => setLocFor(null), /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.6rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800 } }, "Assign locations \u2014 ", locFor.name, " ", /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontWeight: 400 } }, "(", locPcs.length, " selected)")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.4rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setLocPcs(scoped.map((s) => String(s.pc))), style: { ...pill("#38bdf8", { cursor: "pointer", fontSize: "0.72rem" }) } }, "All 45"), /* @__PURE__ */ React.createElement("button", { onClick: () => setLocPcs([]), style: { ...pill(th.muted, { cursor: "pointer", fontSize: "0.72rem" }) } }, "Clear"))), /* @__PURE__ */ React.createElement("div", { style: { maxHeight: 300, overflowY: "auto", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: "0.75rem" } }, Object.keys(byDistrict).sort().map((d) => /* @__PURE__ */ React.createElement("div", { key: d, style: { ...card(th), padding: "0.6rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", fontWeight: 800, color: th.muted, marginBottom: "0.35rem" } }, districtLabel(d)), byDistrict[d].map((s) => {
       const pc = String(s.pc);
       const on = locPcs.includes(pc);
       return /* @__PURE__ */ React.createElement("label", { key: pc, style: { display: "flex", gap: "0.4rem", alignItems: "center", fontSize: "0.8rem", padding: "0.15rem 0", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: on, onChange: () => setLocPcs((prev) => on ? prev.filter((x) => x !== pc) : [...prev, pc]) }), s.name, " ", /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "\xB7 ", pc));
@@ -31189,16 +31737,16 @@ ${t2.slice(0, 300)}`);
     })));
   }
   function AdminSensors({ th, user, stores }) {
-    const [shellyDevices, setShellyDevices] = useState24(null);
+    const [shellyDevices, setShellyDevices] = useState25(null);
     const loadShellyTemp = () => {
       setShellyDevices(null);
       fetch("/.netlify/functions/shelly").then((r) => r.json()).then((d) => setShellyDevices(d && !d.error ? d.devices : "error")).catch(() => setShellyDevices("error"));
     };
-    useEffect20(() => {
+    useEffect21(() => {
       loadShellyTemp();
     }, []);
-    const [shellyDeviceMap, setShellyDeviceMap] = useState24({});
-    useEffect20(() => {
+    const [shellyDeviceMap, setShellyDeviceMap] = useState25({});
+    useEffect21(() => {
       cloudLoad("pcg_shelly_device_map_v1").then((d) => setShellyDeviceMap(d && typeof d === "object" ? d : {})).catch(() => {
       });
     }, []);
@@ -31286,7 +31834,7 @@ ${t2.slice(0, 300)}`);
     const [acks, setAcks] = React.useState(null);
     const [loading, setLoading] = React.useState(false);
     const [error, setError] = React.useState(null);
-    const reqRef = useRef8(0);
+    const reqRef = useRef9(0);
     const list = [...announcements || []].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     const selected = list.find((a) => a.id === selId) || list[0] || null;
     const loadAcks = async (annId) => {
@@ -31487,15 +32035,15 @@ ${t2.slice(0, 300)}`);
     })))), displayed.length > PAGE && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", marginTop: "0.75rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowAll((s) => !s), style: { ...btn(th, { padding: "0.3rem 1rem", fontSize: "0.75rem" }) } }, showAll ? `Show recent ${PAGE}` : `Show all ${displayed.length} events`)), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, marginTop: "0.5rem", textAlign: "right" } }, "Showing ", visibleRows.length, " of ", displayed.length, " event", displayed.length !== 1 ? "s" : ""))));
   }
   function AnnouncementsPage({ announcements, setAnnouncements, user, th, showAlert: showAlert2, users }) {
-    const [editingId, setEditingId] = useState24(null);
-    const [editForm, setEditForm] = useState24({ title: "", message: "" });
-    const [addMode, setAddMode] = useState24(false);
-    const [newTitle, setNewTitle] = useState24("");
-    const [newMsg, setNewMsg] = useState24("");
-    const [newTargets, setNewTargets] = useState24([]);
-    const [newUserTargets, setNewUserTargets] = useState24([]);
-    const [newForceAll, setNewForceAll] = useState24(false);
-    const [expandedRole, setExpandedRole] = useState24(null);
+    const [editingId, setEditingId] = useState25(null);
+    const [editForm, setEditForm] = useState25({ title: "", message: "" });
+    const [addMode, setAddMode] = useState25(false);
+    const [newTitle, setNewTitle] = useState25("");
+    const [newMsg, setNewMsg] = useState25("");
+    const [newTargets, setNewTargets] = useState25([]);
+    const [newUserTargets, setNewUserTargets] = useState25([]);
+    const [newForceAll, setNewForceAll] = useState25(false);
+    const [expandedRole, setExpandedRole] = useState25(null);
     const TARGETABLE_ROLES = ["dm", "executive", "construction", "office_staff"];
     const canManage = user?.username === "mike.bahm" || isFullAdmin(user);
     const ANN_ROLES = [
@@ -32068,7 +32616,7 @@ ${t2.slice(0, 300)}`);
     const priorityColor = (p) => p === "High" ? "#ef4444" : p === "Medium" ? "#f59e0b" : "#22c55e";
     const statusColor = (s) => s === "Open" ? "#3b82f6" : s === "In Progress" ? O : "#6b7280";
     const statusBg = (s) => s === "Open" ? "#3b82f622" : s === "In Progress" ? O + "22" : "#6b728022";
-    const fmtDate2 = (d) => {
+    const fmtDate3 = (d) => {
       if (!d) return "";
       try {
         return new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -32309,10 +32857,10 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
         if (next === "Closed") requestClose(t.id);
         else updateStatus(t.id, next);
       }, style: { fontSize: "0.68rem", fontWeight: 700, color: statusColor(t.status), background: statusBg(t.status), padding: "0.15rem 0.5rem", borderRadius: "0.75rem", border: "none", cursor: "pointer" } }, t.status, " \u203A"), t.dueDate && t.status !== "Closed" && /* @__PURE__ */ new Date(t.dueDate + "T23:59:59") < /* @__PURE__ */ new Date() && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.62rem", fontWeight: 700, color: "#ef4444", background: "#ef444418", padding: "0.1rem 0.4rem", borderRadius: "0.75rem" } }, "Overdue")), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.68rem", color: th.muted } }, t.ticketOwner)));
-    }))), selectedTicket && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { padding: "1.25rem 1.5rem 0", borderBottom: `1px solid ${th.cardBorder}` } }, isMobile && /* @__PURE__ */ React.createElement("button", { onClick: () => setSelectedId(null), style: { background: "none", border: "none", color: O, fontSize: "0.82rem", fontWeight: 700, cursor: "pointer", padding: "0 0 0.75rem 0", display: "flex", alignItems: "center", gap: "0.3rem" } }, "\u2190 Back to tickets"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.625rem" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.375rem" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.65rem", fontWeight: 700, color: O, background: O + "18", border: `1px solid ${O}44`, borderRadius: "0.4rem", padding: "0.15rem 0.5rem", letterSpacing: 0.3, flexShrink: 0 } }, selectedTicket.number), /* @__PURE__ */ React.createElement("h2", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.05rem", color: th.text, lineHeight: 1.3, margin: 0 } }, selectedTicket.title)), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", marginBottom: "0.2rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: O, fontWeight: 700 } }, "PC# ", selectedTicket.storePC), /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, " \xB7 ", selectedTicket.storeName)), selectedTicket.address && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted, marginBottom: "0.3rem" } }, selectedTicket.address), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.875rem", flexWrap: "wrap", marginBottom: "0.375rem" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.78rem", fontWeight: 600, color: th.text } }, selectedTicket.category), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.75rem", fontWeight: 700, color: priorityColor(selectedTicket.priority), marginLeft: "auto" } }, selectedTicket.priority)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", paddingBottom: "0.75rem" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", fontWeight: 700, color: statusColor(selectedTicket.status), background: statusBg(selectedTicket.status), padding: "0.2rem 0.6rem", borderRadius: "0.75rem" } }, selectedTicket.status), selectedTicket.dueDate && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", fontWeight: 600, color: selectedTicket.status !== "Closed" && /* @__PURE__ */ new Date(selectedTicket.dueDate + "T23:59:59") < /* @__PURE__ */ new Date() ? "#ef4444" : th.muted } }, "\xB7 Due ", /* @__PURE__ */ React.createElement("strong", { style: { color: selectedTicket.status !== "Closed" && /* @__PURE__ */ new Date(selectedTicket.dueDate + "T23:59:59") < /* @__PURE__ */ new Date() ? "#ef4444" : th.text } }, fmtDate2(selectedTicket.dueDate)), selectedTicket.status !== "Closed" && /* @__PURE__ */ new Date(selectedTicket.dueDate + "T23:59:59") < /* @__PURE__ */ new Date() && /* @__PURE__ */ React.createElement("span", { style: { marginLeft: 4, background: "#ef4444", color: "#fff", borderRadius: "0.5rem", padding: "0 5px", fontSize: "0.62rem" } }, "OVERDUE")), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "\xB7 Owner ", /* @__PURE__ */ React.createElement("strong", { style: { color: th.text } }, selectedTicket.ticketOwner)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "\xB7 By ", /* @__PURE__ */ React.createElement("strong", { style: { color: th.text } }, selectedTicket.createdBy)), selectedTicket.createdAt && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "\xB7 Created ", /* @__PURE__ */ React.createElement("strong", { style: { color: th.text } }, new Date(selectedTicket.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), " ", new Date(selectedTicket.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }))), selectedTicket.startedBy && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "\xB7 Started by ", /* @__PURE__ */ React.createElement("strong", { style: { color: th.text } }, selectedTicket.startedBy)), selectedTicket.closedBy && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "\xB7 Closed by ", /* @__PURE__ */ React.createElement("strong", { style: { color: th.text } }, selectedTicket.closedBy)))), /* @__PURE__ */ React.createElement("button", { onClick: () => setSelectedId(null), style: { background: "none", border: "none", color: th.muted, fontSize: "1.25rem", cursor: "pointer", padding: 4, lineHeight: 1, flexShrink: 0 } }, "\xD7")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", flexWrap: "wrap", paddingBottom: "0.875rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setDetailTab("activity"), style: { ...btn(th, { padding: "0.35rem 0.875rem", fontSize: "0.78rem", background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}` }) } }, "\u{1F4AC} Comment"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    }))), selectedTicket && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { padding: "1.25rem 1.5rem 0", borderBottom: `1px solid ${th.cardBorder}` } }, isMobile && /* @__PURE__ */ React.createElement("button", { onClick: () => setSelectedId(null), style: { background: "none", border: "none", color: O, fontSize: "0.82rem", fontWeight: 700, cursor: "pointer", padding: "0 0 0.75rem 0", display: "flex", alignItems: "center", gap: "0.3rem" } }, "\u2190 Back to tickets"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.625rem" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.375rem" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.65rem", fontWeight: 700, color: O, background: O + "18", border: `1px solid ${O}44`, borderRadius: "0.4rem", padding: "0.15rem 0.5rem", letterSpacing: 0.3, flexShrink: 0 } }, selectedTicket.number), /* @__PURE__ */ React.createElement("h2", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.05rem", color: th.text, lineHeight: 1.3, margin: 0 } }, selectedTicket.title)), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", marginBottom: "0.2rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: O, fontWeight: 700 } }, "PC# ", selectedTicket.storePC), /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, " \xB7 ", selectedTicket.storeName)), selectedTicket.address && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted, marginBottom: "0.3rem" } }, selectedTicket.address), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.875rem", flexWrap: "wrap", marginBottom: "0.375rem" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.78rem", fontWeight: 600, color: th.text } }, selectedTicket.category), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.75rem", fontWeight: 700, color: priorityColor(selectedTicket.priority), marginLeft: "auto" } }, selectedTicket.priority)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", paddingBottom: "0.75rem" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", fontWeight: 700, color: statusColor(selectedTicket.status), background: statusBg(selectedTicket.status), padding: "0.2rem 0.6rem", borderRadius: "0.75rem" } }, selectedTicket.status), selectedTicket.dueDate && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", fontWeight: 600, color: selectedTicket.status !== "Closed" && /* @__PURE__ */ new Date(selectedTicket.dueDate + "T23:59:59") < /* @__PURE__ */ new Date() ? "#ef4444" : th.muted } }, "\xB7 Due ", /* @__PURE__ */ React.createElement("strong", { style: { color: selectedTicket.status !== "Closed" && /* @__PURE__ */ new Date(selectedTicket.dueDate + "T23:59:59") < /* @__PURE__ */ new Date() ? "#ef4444" : th.text } }, fmtDate3(selectedTicket.dueDate)), selectedTicket.status !== "Closed" && /* @__PURE__ */ new Date(selectedTicket.dueDate + "T23:59:59") < /* @__PURE__ */ new Date() && /* @__PURE__ */ React.createElement("span", { style: { marginLeft: 4, background: "#ef4444", color: "#fff", borderRadius: "0.5rem", padding: "0 5px", fontSize: "0.62rem" } }, "OVERDUE")), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "\xB7 Owner ", /* @__PURE__ */ React.createElement("strong", { style: { color: th.text } }, selectedTicket.ticketOwner)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "\xB7 By ", /* @__PURE__ */ React.createElement("strong", { style: { color: th.text } }, selectedTicket.createdBy)), selectedTicket.createdAt && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "\xB7 Created ", /* @__PURE__ */ React.createElement("strong", { style: { color: th.text } }, new Date(selectedTicket.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), " ", new Date(selectedTicket.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }))), selectedTicket.startedBy && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "\xB7 Started by ", /* @__PURE__ */ React.createElement("strong", { style: { color: th.text } }, selectedTicket.startedBy)), selectedTicket.closedBy && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "\xB7 Closed by ", /* @__PURE__ */ React.createElement("strong", { style: { color: th.text } }, selectedTicket.closedBy)))), /* @__PURE__ */ React.createElement("button", { onClick: () => setSelectedId(null), style: { background: "none", border: "none", color: th.muted, fontSize: "1.25rem", cursor: "pointer", padding: 4, lineHeight: 1, flexShrink: 0 } }, "\xD7")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", flexWrap: "wrap", paddingBottom: "0.875rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setDetailTab("activity"), style: { ...btn(th, { padding: "0.35rem 0.875rem", fontSize: "0.78rem", background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}` }) } }, "\u{1F4AC} Comment"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
       setExpenseForm({ description: "", amount: "", category: "Parts", noExpense: false });
       setShowExpenseModal(true);
-    }, style: { ...btn(th, { padding: "0.35rem 0.875rem", fontSize: "0.78rem", background: "#22c55e18", color: "#16a34a", border: "1px solid #22c55e44" }) } }, "\u{1F4B0} Add Expenses"), selectedTicket.status === "Open" && /* @__PURE__ */ React.createElement("button", { onClick: () => updateStatus(selectedTicket.id, "In Progress"), style: { ...btn(th, { padding: "0.35rem 0.875rem", fontSize: "0.78rem" }) } }, "\u25B6 Start"), selectedTicket.status !== "Closed" && /* @__PURE__ */ React.createElement("button", { onClick: () => requestClose(selectedTicket.id), style: { ...btn(th, { padding: "0.35rem 0.875rem", fontSize: "0.78rem", background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}` }) } }, "\u2713 Close"), selectedTicket.status === "Closed" && /* @__PURE__ */ React.createElement("button", { onClick: () => updateStatus(selectedTicket.id, "Open"), style: { ...btn(th, { padding: "0.35rem 0.875rem", fontSize: "0.78rem", background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}` }) } }, "\u21A9 Reopen"), isAdmin && /* @__PURE__ */ React.createElement("button", { onClick: () => deleteTicket(selectedTicket.id), style: { ...btn(th, { padding: "0.35rem 0.875rem", fontSize: "0.78rem", background: "#ef444422", color: "#ef4444", border: "none" }) } }, "\u{1F5D1} Delete")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", marginBottom: "-1px" } }, ["details", "activity"].map((t) => /* @__PURE__ */ React.createElement("button", { key: t, onClick: () => setDetailTab(t), style: { padding: "0.5rem 1.25rem", border: "none", background: "none", cursor: "pointer", fontSize: "0.875rem", fontWeight: 600, color: detailTab === t ? O : th.muted, borderBottom: detailTab === t ? `2px solid ${O}` : "2px solid transparent", textTransform: "capitalize", transition: "all .15s" } }, t.charAt(0).toUpperCase() + t.slice(1))))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, overflowY: "auto", padding: "1.25rem 1.5rem" } }, detailTab === "details" && /* @__PURE__ */ React.createElement("div", null, (selectedTicket.selectedIssues || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: "0.5rem" } }, "Reported Issues"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.375rem" } }, selectedTicket.selectedIssues.map((issue) => /* @__PURE__ */ React.createElement("span", { key: issue, style: { padding: "0.3rem 0.7rem", borderRadius: "2rem", background: O + "18", color: O, fontSize: "0.78rem", fontWeight: 600, border: `1px solid ${O}44` } }, issue)))), selectedTicket.notes || !selectedTicket.selectedIssues?.length && selectedTicket.description ? /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: "0.5rem" } }, "Notes"), /* @__PURE__ */ React.createElement("p", { style: { fontSize: "0.875rem", color: th.text, lineHeight: 1.65, margin: 0 } }, selectedTicket.notes || selectedTicket.description)) : !selectedTicket.selectedIssues?.length && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("p", { style: { fontSize: "0.875rem", color: th.muted, fontStyle: "italic", margin: 0 } }, "No description provided.")), (selectedTicket.attachments || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "1.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: "0.75rem" } }, "Attachments (", selectedTicket.attachments.length, ")"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.625rem" } }, selectedTicket.attachments.map((a, i) => /* @__PURE__ */ React.createElement(TicketAttachment, { key: a.fileKey || i, att: a, th, onZoom: setLightbox })))), /* @__PURE__ */ React.createElement("div", { style: { ...card(th, { padding: "1rem" }), marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: "0.75rem" } }, "Ticket Info"), [["Created", "createdAt"], ["Last Updated", "updatedAt"]].map(([label, key]) => /* @__PURE__ */ React.createElement("div", { key, style: { display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.4rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, label), /* @__PURE__ */ React.createElement("span", { style: { color: th.text } }, fmtDate2(selectedTicket[key])))), selectedTicket.startedBy && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.4rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Started by"), /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 600 } }, selectedTicket.startedBy)), selectedTicket.closedBy && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.4rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Closed by"), /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 600 } }, selectedTicket.closedBy)), selectedTicket.completionNote && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "0.6rem", padding: "0.6rem 0.75rem", background: th.card2, border: `1px solid ${th.cardBorder}`, borderRadius: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.65rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: "0.25rem" } }, "Resolution"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.text, lineHeight: 1.4 } }, selectedTicket.completionNote)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.4rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Comments"), /* @__PURE__ */ React.createElement("span", { style: { color: th.text } }, (selectedTicket.comments || []).length)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.8rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Attachments"), /* @__PURE__ */ React.createElement("span", { style: { color: th.text } }, (selectedTicket.attachments || []).length))), /* @__PURE__ */ React.createElement("div", { style: { ...card(th, { padding: "1rem" }), marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.8 } }, "Expenses"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    }, style: { ...btn(th, { padding: "0.35rem 0.875rem", fontSize: "0.78rem", background: "#22c55e18", color: "#16a34a", border: "1px solid #22c55e44" }) } }, "\u{1F4B0} Add Expenses"), selectedTicket.status === "Open" && /* @__PURE__ */ React.createElement("button", { onClick: () => updateStatus(selectedTicket.id, "In Progress"), style: { ...btn(th, { padding: "0.35rem 0.875rem", fontSize: "0.78rem" }) } }, "\u25B6 Start"), selectedTicket.status !== "Closed" && /* @__PURE__ */ React.createElement("button", { onClick: () => requestClose(selectedTicket.id), style: { ...btn(th, { padding: "0.35rem 0.875rem", fontSize: "0.78rem", background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}` }) } }, "\u2713 Close"), selectedTicket.status === "Closed" && /* @__PURE__ */ React.createElement("button", { onClick: () => updateStatus(selectedTicket.id, "Open"), style: { ...btn(th, { padding: "0.35rem 0.875rem", fontSize: "0.78rem", background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}` }) } }, "\u21A9 Reopen"), isAdmin && /* @__PURE__ */ React.createElement("button", { onClick: () => deleteTicket(selectedTicket.id), style: { ...btn(th, { padding: "0.35rem 0.875rem", fontSize: "0.78rem", background: "#ef444422", color: "#ef4444", border: "none" }) } }, "\u{1F5D1} Delete")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", marginBottom: "-1px" } }, ["details", "activity"].map((t) => /* @__PURE__ */ React.createElement("button", { key: t, onClick: () => setDetailTab(t), style: { padding: "0.5rem 1.25rem", border: "none", background: "none", cursor: "pointer", fontSize: "0.875rem", fontWeight: 600, color: detailTab === t ? O : th.muted, borderBottom: detailTab === t ? `2px solid ${O}` : "2px solid transparent", textTransform: "capitalize", transition: "all .15s" } }, t.charAt(0).toUpperCase() + t.slice(1))))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, overflowY: "auto", padding: "1.25rem 1.5rem" } }, detailTab === "details" && /* @__PURE__ */ React.createElement("div", null, (selectedTicket.selectedIssues || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: "0.5rem" } }, "Reported Issues"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.375rem" } }, selectedTicket.selectedIssues.map((issue) => /* @__PURE__ */ React.createElement("span", { key: issue, style: { padding: "0.3rem 0.7rem", borderRadius: "2rem", background: O + "18", color: O, fontSize: "0.78rem", fontWeight: 600, border: `1px solid ${O}44` } }, issue)))), selectedTicket.notes || !selectedTicket.selectedIssues?.length && selectedTicket.description ? /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: "0.5rem" } }, "Notes"), /* @__PURE__ */ React.createElement("p", { style: { fontSize: "0.875rem", color: th.text, lineHeight: 1.65, margin: 0 } }, selectedTicket.notes || selectedTicket.description)) : !selectedTicket.selectedIssues?.length && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("p", { style: { fontSize: "0.875rem", color: th.muted, fontStyle: "italic", margin: 0 } }, "No description provided.")), (selectedTicket.attachments || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "1.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: "0.75rem" } }, "Attachments (", selectedTicket.attachments.length, ")"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.625rem" } }, selectedTicket.attachments.map((a, i) => /* @__PURE__ */ React.createElement(TicketAttachment, { key: a.fileKey || i, att: a, th, onZoom: setLightbox })))), /* @__PURE__ */ React.createElement("div", { style: { ...card(th, { padding: "1rem" }), marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: "0.75rem" } }, "Ticket Info"), [["Created", "createdAt"], ["Last Updated", "updatedAt"]].map(([label, key]) => /* @__PURE__ */ React.createElement("div", { key, style: { display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.4rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, label), /* @__PURE__ */ React.createElement("span", { style: { color: th.text } }, fmtDate3(selectedTicket[key])))), selectedTicket.startedBy && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.4rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Started by"), /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 600 } }, selectedTicket.startedBy)), selectedTicket.closedBy && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.4rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Closed by"), /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 600 } }, selectedTicket.closedBy)), selectedTicket.completionNote && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "0.6rem", padding: "0.6rem 0.75rem", background: th.card2, border: `1px solid ${th.cardBorder}`, borderRadius: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.65rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: "0.25rem" } }, "Resolution"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.text, lineHeight: 1.4 } }, selectedTicket.completionNote)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.4rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Comments"), /* @__PURE__ */ React.createElement("span", { style: { color: th.text } }, (selectedTicket.comments || []).length)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.8rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Attachments"), /* @__PURE__ */ React.createElement("span", { style: { color: th.text } }, (selectedTicket.attachments || []).length))), /* @__PURE__ */ React.createElement("div", { style: { ...card(th, { padding: "1rem" }), marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.8 } }, "Expenses"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
       setExpenseForm({ description: "", amount: "", category: "Parts", noExpense: false });
       setShowExpenseModal(true);
     }, style: { background: "#22c55e18", border: "1px solid #22c55e44", borderRadius: 6, color: "#16a34a", fontSize: "0.7rem", fontWeight: 700, padding: "2px 8px", cursor: "pointer" } }, "+ Add")), !(selectedTicket.expenses || []).length ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", color: th.muted, fontStyle: "italic" } }, "No expenses logged yet.") : (selectedTicket.expenses || []).map((ex, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { padding: "0.5rem 0", borderBottom: `1px solid ${th.cardBorder}` } }, ex.noExpense ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted, fontStyle: "italic" } }, "No expense \u2014 ", ex.addedBy) : /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", alignItems: "flex-start" } }, /* @__PURE__ */ React.createElement(ReceiptThumb, { receiptKey: ex.receiptKey, size: 42 }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.82rem", fontWeight: 600, color: th.text } }, ex.description), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted } }, ex.category, " \xB7 ", ex.addedBy, " \xB7 ", new Date(ex.addedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })), ex.approvalStatus && /* @__PURE__ */ React.createElement("span", { style: {
@@ -32717,8 +33265,8 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
     } }, SAFE_VAR_LABEL[st] || st, variance != null ? ` ${fmtSafeMoney(variance)}` : "");
   }
   function SignaturePad({ th, onCapture, label }) {
-    const ref = useRef8(null);
-    const drawing = useRef8(false);
+    const ref = useRef9(null);
+    const drawing = useRef9(false);
     const pos = (e) => {
       const r = ref.current.getBoundingClientRect();
       const t = e.touches ? e.touches[0] : e;
@@ -32769,8 +33317,8 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
     ), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 4 } }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: save, style: { ...btn(th), minHeight: 40 } }, "Save signature"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: clear, style: { ...btn(th, { background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}` }), minHeight: 40 } }, "Clear")));
   }
   function SafeAuditsPane({ user, th, stores, showAlert: showAlert2, setTab }) {
-    const [view, setView] = useState24("list");
-    const [sel, setSel] = useState24(null);
+    const [view, setView] = useState25("list");
+    const [sel, setSel] = useState25(null);
     const openConduct = (id, storePC) => {
       setSel({ id, storePC });
       setView("conduct");
@@ -32815,20 +33363,20 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
   }
   function SafeAuditList({ user, th, stores, showAlert: showAlert2, onConduct, onViewReport }) {
     const isMobile = useIsMobile();
-    const [audits, setAudits] = useState24(null);
-    const [err, setErr] = useState24(false);
-    const [picking, setPicking] = useState24(false);
-    const [pickStore, setPickStore] = useState24("");
-    const [starting, setStarting] = useState24(false);
+    const [audits, setAudits] = useState25(null);
+    const [err, setErr] = useState25(false);
+    const [picking, setPicking] = useState25(false);
+    const [pickStore, setPickStore] = useState25("");
+    const [starting, setStarting] = useState25(false);
     const canConduct = safeCanConduct(user);
-    const load = useCallback(() => {
+    const load = useCallback2(() => {
       setErr(false);
       safeAuditsApi("list").then((j) => setAudits(Array.isArray(j.audits) ? j.audits : [])).catch(() => {
         setAudits([]);
         setErr(true);
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       load();
     }, [load]);
     const storeName = (pc) => stores?.find((s) => String(s.pc) === String(pc))?.name || pc;
@@ -32907,14 +33455,14 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
     const storeName = store?.name || storePC;
     const storeDistrict = store?.district ?? null;
     const localKey = "pcg_safe_draft_" + auditId;
-    const [loading, setLoading] = useState24(true);
-    const [loadErr, setLoadErr] = useState24(false);
-    const [setting, setSetting] = useState24(null);
-    const [savingExpected, setSavingExpected] = useState24(false);
-    const [submitting, setSubmitting] = useState24(false);
-    const [submitted, setSubmitted] = useState24(null);
-    const didHydrate = useRef8(false);
-    const [f, setF] = useState24({
+    const [loading, setLoading] = useState25(true);
+    const [loadErr, setLoadErr] = useState25(false);
+    const [setting, setSetting] = useState25(null);
+    const [savingExpected, setSavingExpected] = useState25(false);
+    const [submitting, setSubmitting] = useState25(false);
+    const [submitted, setSubmitted] = useState25(null);
+    const didHydrate = useRef9(false);
+    const [f, setF] = useState25({
       reason: "",
       safeCode: "",
       codeLastChanged: "",
@@ -32935,7 +33483,7 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
       notes: ""
     });
     const set = (patch) => setF((prev) => ({ ...prev, ...patch }));
-    useEffect20(() => {
+    useEffect21(() => {
       let cancelled = false;
       (async () => {
         setLoading(true);
@@ -32997,8 +33545,8 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
     }, [auditId]);
     const expectedForCalc = setting?.locked && !setting?.canEdit ? Number(setting.expected) : f.expectedPettyCash === "" ? null : Number(f.expectedPettyCash);
     const receiptsForCalc = f.hasReceipts ? Number(f.receiptsTotal) || 0 : 0;
-    const totals = safeComputeTotals(f.billCounts, f.coinCounts);
-    const variance = expectedForCalc != null ? safeComputeVariance({ countedTotal: totals.countedTotal, receiptsTotal: receiptsForCalc, expected: expectedForCalc }) : null;
+    const totals2 = safeComputeTotals(f.billCounts, f.coinCounts);
+    const variance = expectedForCalc != null ? safeComputeVariance({ countedTotal: totals2.countedTotal, receiptsTotal: receiptsForCalc, expected: expectedForCalc }) : null;
     const draftBody = () => ({
       id: auditId,
       storePC,
@@ -33022,7 +33570,7 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
       managerAckName: f.managerAckName,
       notes: f.notes
     });
-    useEffect20(() => {
+    useEffect21(() => {
       if (loading || submitted) return;
       if (!didHydrate.current) {
         didHydrate.current = true;
@@ -33173,7 +33721,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
           placeholder: "0"
         }
       ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.78rem", color: th.text, marginLeft: "auto", fontWeight: 600 } }, fmtSafeMoney(cnt * d.value)));
-    })))), /* @__PURE__ */ React.createElement("div", { style: { borderTop: `1px solid ${th.cardBorder}`, marginTop: "0.75rem", paddingTop: "0.6rem", display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.85rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", color: th.muted } }, /* @__PURE__ */ React.createElement("span", null, "Bills total"), /* @__PURE__ */ React.createElement("span", null, fmtSafeMoney(totals.billsTotal))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", color: th.muted } }, /* @__PURE__ */ React.createElement("span", null, "Coins total"), /* @__PURE__ */ React.createElement("span", null, fmtSafeMoney(totals.coinsTotal))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", color: th.text, fontWeight: 800 } }, /* @__PURE__ */ React.createElement("span", null, "Counted total"), /* @__PURE__ */ React.createElement("span", null, fmtSafeMoney(totals.countedTotal))), variance && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.35rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Variance vs expected (", fmtSafeMoney(expectedForCalc), ")"), /* @__PURE__ */ React.createElement(SafeVarBadge, { status: variance.status, variance: variance.variance, th })))), /* @__PURE__ */ React.createElement(SafeSection, { th, title: "Counterfeit" }, /* @__PURE__ */ React.createElement(SafeField, { th, label: "Any fake bills?" }, /* @__PURE__ */ React.createElement(SafeYesNo, { th, value: f.hasCounterfeit, onChange: (v) => set({ hasCounterfeit: v }) })), f.hasCounterfeit && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SafeField, { th, label: "Total counterfeit amount" }, /* @__PURE__ */ React.createElement(
+    })))), /* @__PURE__ */ React.createElement("div", { style: { borderTop: `1px solid ${th.cardBorder}`, marginTop: "0.75rem", paddingTop: "0.6rem", display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.85rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", color: th.muted } }, /* @__PURE__ */ React.createElement("span", null, "Bills total"), /* @__PURE__ */ React.createElement("span", null, fmtSafeMoney(totals2.billsTotal))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", color: th.muted } }, /* @__PURE__ */ React.createElement("span", null, "Coins total"), /* @__PURE__ */ React.createElement("span", null, fmtSafeMoney(totals2.coinsTotal))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", color: th.text, fontWeight: 800 } }, /* @__PURE__ */ React.createElement("span", null, "Counted total"), /* @__PURE__ */ React.createElement("span", null, fmtSafeMoney(totals2.countedTotal))), variance && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.35rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Variance vs expected (", fmtSafeMoney(expectedForCalc), ")"), /* @__PURE__ */ React.createElement(SafeVarBadge, { status: variance.status, variance: variance.variance, th })))), /* @__PURE__ */ React.createElement(SafeSection, { th, title: "Counterfeit" }, /* @__PURE__ */ React.createElement(SafeField, { th, label: "Any fake bills?" }, /* @__PURE__ */ React.createElement(SafeYesNo, { th, value: f.hasCounterfeit, onChange: (v) => set({ hasCounterfeit: v }) })), f.hasCounterfeit && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SafeField, { th, label: "Total counterfeit amount" }, /* @__PURE__ */ React.createElement(
       "input",
       {
         type: "number",
@@ -33199,9 +33747,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     )));
   }
   function SafeSigImage({ sigKey, th, label }) {
-    const [src, setSrc] = useState24(null);
-    const [loading, setLoading] = useState24(!!sigKey);
-    useEffect20(() => {
+    const [src, setSrc] = useState25(null);
+    const [loading, setLoading] = useState25(!!sigKey);
+    useEffect21(() => {
       let cancelled = false;
       if (!sigKey) {
         setSrc(null);
@@ -33851,12 +34399,12 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const store = stores?.find((s) => String(s.pc) === String(storePC));
     const storeName = store?.name || storePC;
     const storeAddress = store ? [store.address, store.city, store.state, store.zip].filter(Boolean).join(", ") : "";
-    const [audit, setAudit] = useState24(null);
-    const [err, setErr] = useState24(false);
-    const [lightbox, setLightbox] = useState24(null);
-    const [exporting, setExporting] = useState24(false);
-    const printRef = useRef8(null);
-    useEffect20(() => {
+    const [audit, setAudit] = useState25(null);
+    const [err, setErr] = useState25(false);
+    const [lightbox, setLightbox] = useState25(null);
+    const [exporting, setExporting] = useState25(false);
+    const printRef = useRef9(null);
+    useEffect21(() => {
       let cancelled = false;
       setAudit(null);
       setErr(false);
@@ -33912,16 +34460,16 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return /* @__PURE__ */ React.createElement("div", { style: { maxWidth: 860, margin: "0 auto", paddingBottom: "2rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.6rem", marginBottom: "1rem", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("button", { onClick: onBack, style: { ...btn(th, { background: "transparent", color: th.muted, border: "none", padding: "0.25rem 0.25rem" }) } }, "\u2190 Back to safe audits"), /* @__PURE__ */ React.createElement("button", { onClick: exportPdf, disabled: exporting, style: { ...btn(th), minHeight: 44, opacity: exporting ? 0.6 : 1 } }, exporting ? "Exporting\u2026" : "\u2913 Export PDF")), /* @__PURE__ */ React.createElement("div", { ref: printRef }, /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.25rem 1.5rem", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "1.5rem", alignItems: "flex-start", justifyContent: "space-between" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: pageTitle(th) }, storeName, " ", storePC ? `(${storePC})` : ""), storeAddress && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.82rem", marginTop: "0.15rem" } }, storeAddress), /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.85rem", marginTop: "0.5rem" } }, "Auditor: ", audit.auditorName || "\u2014", audit.auditorRole ? ` (${audit.auditorRole})` : ""), /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.8rem", marginTop: "0.25rem" } }, "Started ", audit.startedAt ? new Date(audit.startedAt).toLocaleString() : "\u2014", " \xB7 Submitted ", audit.submittedAt ? new Date(audit.submittedAt).toLocaleString() : "\u2014", durationLabel ? ` \xB7 Duration ${durationLabel}` : "")), /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center" } }, /* @__PURE__ */ React.createElement(SafeVarBadge, { status: audit.varianceStatus, variance: audit.variance, th }), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, marginTop: "0.4rem" } }, "Accounted ", fmtSafeMoney(audit.accountedTotal), " vs Expected ", fmtSafeMoney(audit.expectedPettyCash))))), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.1rem 1.25rem", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { ...sectionTitle(th), marginBottom: "0.75rem" } }, "General Information"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "0.85rem" } }, /* @__PURE__ */ React.createElement(InfoCell, { label: "Reason for audit", value: audit.reason || "\u2014", th }), /* @__PURE__ */ React.createElement(InfoCell, { label: "Current safe code", value: audit.safeCode || "\u2014", th }), /* @__PURE__ */ React.createElement(InfoCell, { label: "Code last changed", value: audit.codeLastChanged || "\u2014", th }))), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.1rem 1.25rem", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { ...sectionTitle(th), marginBottom: "0.75rem" } }, "Store Information"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "0.85rem" } }, /* @__PURE__ */ React.createElement(InfoCell, { label: "Store manager", value: audit.storeManagerName || "\u2014", th }), /* @__PURE__ */ React.createElement(InfoCell, { label: "District", value: audit.district != null ? districtLabel(audit.district) : "\u2014", th }))), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.1rem 1.25rem", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { ...sectionTitle(th), marginBottom: "0.75rem" } }, "Petty Cash Information"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "0.85rem", marginBottom: "0.9rem" } }, /* @__PURE__ */ React.createElement(InfoCell, { label: "Expected petty cash", value: fmtSafeMoney(audit.expectedPettyCash), th }), /* @__PURE__ */ React.createElement(InfoCell, { label: "Receipts in safe", value: audit.hasReceipts ? "Yes" : "No", th }), audit.hasReceipts && /* @__PURE__ */ React.createElement(InfoCell, { label: "Receipts total", value: fmtSafeMoney(audit.receiptsTotal), th })), audit.hasReceipts && audit.receiptPhotoKeys?.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "0.9rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted, marginBottom: "0.4rem" } }, "Receipt photos (", audit.receiptPhotoKeys.length, ")"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.4rem" } }, audit.receiptPhotoKeys.map((k) => /* @__PURE__ */ React.createElement(AuditPhotoThumb, { key: k, photoKey: k, th, onZoom: setLightbox })))), /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: { ...thCell(th), textAlign: "left" } }, "Denomination"), /* @__PURE__ */ React.createElement("th", { style: { ...thCell(th), textAlign: "right" } }, "Count"), /* @__PURE__ */ React.createElement("th", { style: { ...thCell(th), textAlign: "right" } }, "Value"))), /* @__PURE__ */ React.createElement("tbody", null, SAFE_BILLS.map((d) => denomRow(d, "billCounts")), /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { colSpan: 2, style: { ...tdCell(th), fontWeight: 800, color: th.text, borderTop: `1px solid ${th.cardBorder}` } }, "Total of Bills"), /* @__PURE__ */ React.createElement("td", { style: { ...tdCell(th), textAlign: "right", fontWeight: 800, color: th.text, borderTop: `1px solid ${th.cardBorder}` } }, fmtSafeMoney(audit.billsTotal))), SAFE_COINS.map((d) => denomRow(d, "coinCounts")), /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { colSpan: 2, style: { ...tdCell(th), fontWeight: 800, color: th.text, borderTop: `1px solid ${th.cardBorder}` } }, "Total of Coins"), /* @__PURE__ */ React.createElement("td", { style: { ...tdCell(th), textAlign: "right", fontWeight: 800, color: th.text, borderTop: `1px solid ${th.cardBorder}` } }, fmtSafeMoney(audit.coinsTotal))), /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { colSpan: 2, style: { ...tdCell(th), fontWeight: 900, color: O, borderTop: `2px solid ${th.cardBorder}`, fontSize: "0.92rem" } }, "Counted Total"), /* @__PURE__ */ React.createElement("td", { style: { ...tdCell(th), textAlign: "right", fontWeight: 900, color: O, borderTop: `2px solid ${th.cardBorder}`, fontSize: "0.92rem" } }, fmtSafeMoney(audit.countedTotal)))))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "1.5rem", alignItems: "center", justifyContent: "space-between", marginTop: "0.9rem", paddingTop: "0.75rem", borderTop: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.85rem", color: th.text, fontWeight: 700 } }, "Accounted total (counted + receipts): ", fmtSafeMoney(audit.accountedTotal)), /* @__PURE__ */ React.createElement(SafeVarBadge, { status: audit.varianceStatus, variance: audit.variance, th })), /* @__PURE__ */ React.createElement("div", { style: { marginTop: "1rem", paddingTop: "0.9rem", borderTop: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "0.85rem", marginBottom: audit.hasCounterfeit ? "0.75rem" : 0 } }, /* @__PURE__ */ React.createElement(InfoCell, { label: "Counterfeit cash found", value: audit.hasCounterfeit ? "Yes" : "No", color: audit.hasCounterfeit ? "#ef4444" : void 0, th }), audit.hasCounterfeit && /* @__PURE__ */ React.createElement(InfoCell, { label: "Counterfeit total", value: fmtSafeMoney(audit.counterfeitTotal), color: "#ef4444", th })), audit.hasCounterfeit && audit.counterfeitPhotoKeys?.length > 0 && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted, marginBottom: "0.4rem" } }, "Counterfeit photos (", audit.counterfeitPhotoKeys.length, ")"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.4rem" } }, audit.counterfeitPhotoKeys.map((k) => /* @__PURE__ */ React.createElement(AuditPhotoThumb, { key: k, photoKey: k, th, onZoom: setLightbox })))))), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.1rem 1.25rem", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { ...sectionTitle(th), marginBottom: "0.75rem" } }, "Signatures"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "1.5rem" } }, /* @__PURE__ */ React.createElement(SafeSigImage, { sigKey: audit.conductorSigKey, th, label: `Conductor \u2014 ${audit.auditorName || "\u2014"}` }), /* @__PURE__ */ React.createElement(SafeSigImage, { sigKey: audit.managerSigKey, th, label: `Store manager / witness${audit.managerAckName ? ` \u2014 ${audit.managerAckName}` : ""}` }))), audit.notes && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.1rem 1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { ...sectionTitle(th), marginBottom: "0.5rem" } }, "Notes"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.85rem", color: th.text, whiteSpace: "pre-wrap" } }, audit.notes))), lightbox && /* @__PURE__ */ React.createElement(SimpleLightbox, { src: lightbox, onClose: () => setLightbox(null) }));
   }
   function SystemHealth({ th, user }) {
-    const [snap, setSnap] = useState24(null);
-    const [loading, setLoading] = useState24(true);
-    const [refreshing, setRefreshing] = useState24(false);
-    const load = useCallback(async () => {
+    const [snap, setSnap] = useState25(null);
+    const [loading, setLoading] = useState25(true);
+    const [refreshing, setRefreshing] = useState25(false);
+    const load = useCallback2(async () => {
       setLoading(true);
       const d = await cloudLoad("pcg_system_health_v1");
       setSnap(d || null);
       setLoading(false);
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       load();
     }, [load]);
     const refreshNow = async () => {
@@ -33961,7 +34509,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   function AuditsTab({ user, th, stores, showAlert: showAlert2, setTab }) {
     const canFieldOps = auditCanView(user);
     const canSafe = safeCanView(user);
-    const [mode, setMode] = useState24(canFieldOps ? "field" : "safe");
+    const [mode, setMode] = useState25(canFieldOps ? "field" : "safe");
     const both = canFieldOps && canSafe;
     const effectiveMode = canFieldOps ? mode : "safe";
     const seg = both ? /* @__PURE__ */ React.createElement("div", { style: { maxWidth: 1100, margin: "0 auto 1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "inline-flex", padding: 3, gap: 3, borderRadius: 999, background: th.card2, border: `1px solid ${th.cardBorder}` } }, [["field", "Field Ops"], ["safe", "Safe"]].map(([m, lbl]) => /* @__PURE__ */ React.createElement(
@@ -33976,13 +34524,13 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return /* @__PURE__ */ React.createElement(React.Fragment, null, seg, effectiveMode === "safe" ? /* @__PURE__ */ React.createElement(SafeAuditsPane, { user, th, stores, showAlert: showAlert2, setTab }) : /* @__PURE__ */ React.createElement(FieldOpsAudits, { user, th, stores, showAlert: showAlert2, setTab }));
   }
   function FieldOpsAudits({ user, th, stores, showAlert: showAlert2, setTab }) {
-    const [view, setView] = useState24(null);
-    const [conduct, setConduct] = useState24(null);
+    const [view, setView] = useState25(null);
+    const [conduct, setConduct] = useState25(null);
     const canConduct = auditCanAudit(user);
     const canSeeCapBoard = auditCanView(user);
     const canSeeDashboard = canSeeCapBoard;
     const dashboardIsDefault = auditCanAudit(user);
-    useEffect20(() => {
+    useEffect21(() => {
       let cancelled = false;
       if (!dashboardIsDefault) {
         setView("list");
@@ -34077,19 +34625,19 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   }
   function AuditList({ user, th, stores, showAlert: showAlert2, canConduct, canSeeCapBoard, canSeeDashboard, onConduct, onViewReport, onOpenCapBoard, onOpenDashboard }) {
     const isMobile = useIsMobile();
-    const [audits, setAudits] = useState24(null);
-    const [err, setErr] = useState24(false);
-    const [picking, setPicking] = useState24(false);
-    const [pickStore, setPickStore] = useState24("");
-    const [starting, setStarting] = useState24(false);
-    const load = useCallback(() => {
+    const [audits, setAudits] = useState25(null);
+    const [err, setErr] = useState25(false);
+    const [picking, setPicking] = useState25(false);
+    const [pickStore, setPickStore] = useState25("");
+    const [starting, setStarting] = useState25(false);
+    const load = useCallback2(() => {
       setErr(false);
       auditsApi("list").then((j) => setAudits(Array.isArray(j.audits) ? j.audits : [])).catch(() => {
         setAudits([]);
         setErr(true);
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       load();
     }, [load]);
     const storeName = (pc) => stores?.find((s) => String(s.pc) === String(pc))?.name || pc;
@@ -34153,18 +34701,18 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return /* @__PURE__ */ React.createElement("div", { style: { maxWidth: 1100, margin: "0 auto" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { ...pageTitle(th), display: "flex", alignItems: "center", gap: "0.6rem" } }, ICONS.audits(O), " Field Audits"), /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.85rem", marginTop: "0.25rem" } }, "Store operations audits \u2014 conduct on-site, scored automatically, critical failures cap the result.")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.6rem" } }, canSeeDashboard && /* @__PURE__ */ React.createElement("button", { onClick: onOpenDashboard, style: { ...btn(th, { background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}` }), minHeight: 44 } }, "Dashboard"), canSeeCapBoard && /* @__PURE__ */ React.createElement("button", { onClick: onOpenCapBoard, style: { ...btn(th, { background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}` }), minHeight: 44 } }, "CAP Board"), canConduct && /* @__PURE__ */ React.createElement("button", { onClick: () => setPicking(true), style: { ...btn(th), minHeight: 44 } }, "+ New Audit"))), err && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "0.75rem 1rem", marginBottom: "1rem", color: "#ef4444", fontSize: "0.85rem" } }, "Couldn't load audits. ", /* @__PURE__ */ React.createElement("button", { onClick: load, style: { ...btn(th, { background: "transparent", color: O, border: "none", padding: 0 }), textDecoration: "underline" } }, "Retry")), audits === null ? /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "2rem", textAlign: "center", color: th.muted } }, "Loading audits\u2026") : audits.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "2rem", textAlign: "center", color: th.muted } }, "No audits yet.", canConduct ? " Start one with \u201C+ New Audit\u201D." : "") : isMobile ? /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: "0.6rem" } }, audits.map((a) => /* @__PURE__ */ React.createElement("div", { key: a.id, onClick: () => openRow(a), style: { ...card(th), padding: "0.85rem 1rem", cursor: "pointer" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, color: th.text } }, storeName(a.storePC)), /* @__PURE__ */ React.createElement(ScoreChip, { a })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.4rem", fontSize: "0.78rem", color: th.muted } }, /* @__PURE__ */ React.createElement("span", null, a.auditorName || "\u2014", a.submittedAt ? " \xB7 " + new Date(a.submittedAt).toLocaleDateString() : ""), /* @__PURE__ */ React.createElement(StatusPill, { status: a.status }))))) : /* @__PURE__ */ React.createElement("div", { style: { ...card(th), overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, ["Store", "Date", "Auditor", "Score", "Status"].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { ...thCell(th), textAlign: "left" } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, audits.map((a) => /* @__PURE__ */ React.createElement("tr", { key: a.id, onClick: () => openRow(a), style: { cursor: "pointer", borderTop: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("td", { style: { ...tdCell(th), fontWeight: 700, color: th.text } }, storeName(a.storePC)), /* @__PURE__ */ React.createElement("td", { style: { ...tdCell(th), color: th.muted } }, a.submittedAt ? new Date(a.submittedAt).toLocaleDateString() : "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { ...tdCell(th), color: th.muted } }, a.auditorName || "\u2014"), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, /* @__PURE__ */ React.createElement(ScoreChip, { a })), /* @__PURE__ */ React.createElement("td", { style: tdCell(th) }, /* @__PURE__ */ React.createElement(StatusPill, { status: a.status }))))))), picking && /* @__PURE__ */ React.createElement("div", { onClick: () => !starting && setPicking(false), style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1e3, padding: "1rem" } }, /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: { ...card(th), padding: "1.5rem", width: "100%", maxWidth: 420 } }, /* @__PURE__ */ React.createElement("div", { style: { ...sectionTitle(th), marginBottom: "0.75rem" } }, "New Audit \u2014 pick a store"), /* @__PURE__ */ React.createElement("select", { value: pickStore, onChange: (e) => setPickStore(e.target.value), style: { ...inp(th), width: "100%", minHeight: 44 } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Select a store\u2026"), [...stores || []].sort((a, b) => (a.name || "").localeCompare(b.name || "")).map((s) => /* @__PURE__ */ React.createElement("option", { key: s.pc, value: s.pc }, s.name, " (", s.pc, ")"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "flex-end", gap: "0.6rem", marginTop: "1.25rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setPicking(false), disabled: starting, style: { ...btn(th, { background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}` }), minHeight: 44 } }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: startAudit, disabled: starting || !pickStore, style: { ...btn(th), minHeight: 44, opacity: starting || !pickStore ? 0.6 : 1 } }, starting ? "Starting\u2026" : "Start Audit")))));
   }
   function AuditConduct({ user, th, stores, showAlert: showAlert2, auditId, storePC, onExit, onViewReport }) {
-    const [template, setTemplate] = useState24(null);
-    const [results, setResults] = useState24({});
-    const [secIdx, setSecIdx] = useState24(0);
-    const [loading, setLoading] = useState24(true);
-    const [loadErr, setLoadErr] = useState24(false);
-    const [submitting, setSubmitting] = useState24(false);
-    const [submitted, setSubmitted] = useState24(null);
-    const [gpsStatus, setGpsStatus] = useState24("");
-    const didHydrate = useRef8(false);
+    const [template, setTemplate] = useState25(null);
+    const [results, setResults] = useState25({});
+    const [secIdx, setSecIdx] = useState25(0);
+    const [loading, setLoading] = useState25(true);
+    const [loadErr, setLoadErr] = useState25(false);
+    const [submitting, setSubmitting] = useState25(false);
+    const [submitted, setSubmitted] = useState25(null);
+    const [gpsStatus, setGpsStatus] = useState25("");
+    const didHydrate = useRef9(false);
     const localKey = "pcg_audit_draft_" + auditId;
     const storeName = stores?.find((s) => String(s.pc) === String(storePC))?.name || storePC;
-    useEffect20(() => {
+    useEffect21(() => {
       let cancelled = false;
       (async () => {
         setLoading(true);
@@ -34197,7 +34745,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         cancelled = true;
       };
     }, [auditId]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (loading || submitted) return;
       if (!didHydrate.current) {
         didHydrate.current = true;
@@ -34416,9 +34964,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   };
   var capStatusMeta = (s) => CAP_STATUS_META[s] || { label: s || "\u2014", color: "#6b7280" };
   function AuditPhotoThumb({ photoKey, th, onZoom, size = 64 }) {
-    const [src, setSrc] = useState24(null);
-    const [loading, setLoading] = useState24(true);
-    useEffect20(() => {
+    const [src, setSrc] = useState25(null);
+    const [loading, setLoading] = useState25(true);
+    useEffect21(() => {
       let cancelled = false;
       setLoading(true);
       cloudLoadFile(photoKey).then((f) => {
@@ -34443,10 +34991,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return /* @__PURE__ */ React.createElement("div", { onClick: onClose, style: { position: "fixed", inset: 0, zIndex: 99999, background: "rgba(0,0,0,0.88)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1.5rem", cursor: "zoom-out" } }, /* @__PURE__ */ React.createElement("img", { src, alt: "Full size", onClick: (e) => e.stopPropagation(), style: { maxWidth: "100%", maxHeight: "100%", borderRadius: "0.75rem", objectFit: "contain", boxShadow: "0 24px 80px rgba(0,0,0,0.6)" } }), /* @__PURE__ */ React.createElement("button", { onClick: onClose, style: { position: "absolute", top: 20, right: 24, background: "rgba(255,255,255,0.15)", border: "none", borderRadius: "50%", width: 40, height: 40, color: "#fff", fontSize: "1.25rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" } }, "\u2715"));
   }
   function CapResolveForm({ th, user, cap, showAlert: showAlert2, onDone, onCancel }) {
-    const [note, setNote] = useState24("");
-    const [photoKeys, setPhotoKeys] = useState24([]);
-    const [uploading, setUploading] = useState24(false);
-    const [saving, setSaving] = useState24(false);
+    const [note, setNote] = useState25("");
+    const [photoKeys, setPhotoKeys] = useState25([]);
+    const [uploading, setUploading] = useState25(false);
+    const [saving, setSaving] = useState25(false);
     const addPhotos = async (fileList) => {
       const files = Array.from(fileList || []);
       if (!files.length) return;
@@ -34513,15 +35061,15 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     )));
   }
   function AuditReport({ user, th, stores, showAlert: showAlert2, auditId, storePC, onBack }) {
-    const [audit, setAudit] = useState24(null);
-    const [items, setItems] = useState24([]);
-    const [caps, setCaps] = useState24([]);
-    const [loading, setLoading] = useState24(true);
-    const [err, setErr] = useState24(false);
-    const [lightbox, setLightbox] = useState24(null);
-    const [exporting, setExporting] = useState24(false);
-    const printRef = useRef8(null);
-    const load = useCallback(() => {
+    const [audit, setAudit] = useState25(null);
+    const [items, setItems] = useState25([]);
+    const [caps, setCaps] = useState25([]);
+    const [loading, setLoading] = useState25(true);
+    const [err, setErr] = useState25(false);
+    const [lightbox, setLightbox] = useState25(null);
+    const [exporting, setExporting] = useState25(false);
+    const printRef = useRef9(null);
+    const load = useCallback2(() => {
       setLoading(true);
       setErr(false);
       auditsApi("get", { id: auditId }).then((j) => {
@@ -34530,7 +35078,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setCaps(Array.isArray(j.caps) ? j.caps : []);
       }).catch(() => setErr(true)).finally(() => setLoading(false));
     }, [auditId]);
-    useEffect20(() => {
+    useEffect21(() => {
       load();
     }, [load]);
     const store = (stores || []).find((s) => String(s.pc) === String(storePC));
@@ -34606,25 +35154,25 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   }
   function CapBoard({ user, th, stores, showAlert: showAlert2, onBack }) {
     const isMobile = useIsMobile();
-    const [rows, setRows] = useState24(null);
-    const [err, setErr] = useState24(false);
-    const [statusFilter, setStatusFilter] = useState24("all");
-    const [districtFilter, setDistrictFilter] = useState24("all");
-    const [ownerFilter, setOwnerFilter] = useState24("all");
-    const [expanded, setExpanded] = useState24(null);
-    const [rejectFor, setRejectFor] = useState24(null);
-    const [rejectNote, setRejectNote] = useState24("");
-    const [busyId, setBusyId] = useState24(null);
-    const [lightbox, setLightbox] = useState24(null);
+    const [rows, setRows] = useState25(null);
+    const [err, setErr] = useState25(false);
+    const [statusFilter, setStatusFilter] = useState25("all");
+    const [districtFilter, setDistrictFilter] = useState25("all");
+    const [ownerFilter, setOwnerFilter] = useState25("all");
+    const [expanded, setExpanded] = useState25(null);
+    const [rejectFor, setRejectFor] = useState25(null);
+    const [rejectNote, setRejectNote] = useState25("");
+    const [busyId, setBusyId] = useState25(null);
+    const [lightbox, setLightbox] = useState25(null);
     const canAudit = auditCanAudit(user);
-    const load = useCallback(() => {
+    const load = useCallback2(() => {
       setErr(false);
       auditsApi("dashboard").then((j) => setRows(Array.isArray(j.capBoard) ? j.capBoard : [])).catch(() => {
         setRows([]);
         setErr(true);
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       load();
     }, [load]);
     const storeInfo = (pc) => (stores || []).find((s) => String(s.pc) === String(pc));
@@ -34740,19 +35288,19 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   }
   var DISTRICT_TREND_COLORS = ["#3b82f6", "#f59e0b", "#a855f7", "#10b981", "#ef4444", "#14b8a6", "#eab308", "#ec4899"];
   function AuditDashboard({ user, th, stores, showAlert: showAlert2, onOpenReport, onGoList, onGoCaps }) {
-    const [data, setData] = useState24(null);
-    const [err, setErr] = useState24(false);
+    const [data, setData] = useState25(null);
+    const [err, setErr] = useState25(false);
     const isFull = auditCanView(user) && user?.userType !== "dm";
     const isDm = user?.userType === "dm";
     const canSeeManagerRanking = auditCanAudit(user);
-    const load = useCallback(() => {
+    const load = useCallback2(() => {
       setErr(false);
       auditsApi("dashboard").then(setData).catch(() => {
         setData({});
         setErr(true);
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       load();
     }, [load]);
     const visibleStores = React.useMemo(() => {
@@ -34818,7 +35366,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       for (const m of trend) Object.keys(m.byDistrict || {}).forEach((d) => set.add(d));
       return [...set].sort((a, b) => Number(a) - Number(b));
     }, [trend, isFull]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (chartRef.current) {
         chartRef.current.destroy();
         chartRef.current = null;
@@ -34909,10 +35457,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   }
   function ManagerCapCard({ user, th, stores, showAlert: showAlert2 }) {
     const store = getManagerStore(stores, user);
-    const [caps, setCaps] = useState24(null);
-    const [err, setErr] = useState24(false);
-    const [expanded, setExpanded] = useState24(null);
-    const load = useCallback(() => {
+    const [caps, setCaps] = useState25(null);
+    const [err, setErr] = useState25(false);
+    const [expanded, setExpanded] = useState25(null);
+    const load = useCallback2(() => {
       if (!store?.pc) {
         setCaps([]);
         return;
@@ -34932,7 +35480,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setErr(true);
       });
     }, [store?.pc]);
-    useEffect20(() => {
+    useEffect21(() => {
       load();
     }, [load]);
     if (!store?.pc) return null;
@@ -35033,7 +35581,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       { id: "network-complaints", label: "Complaints", icon: (c) => ICONS.bell(c) },
       { id: "ops-hub", label: "Operations", icon: (c) => ICONS.schedule(c), noPinToggle: true },
       { id: "team-hub", label: "Team & Sites", icon: (c) => ICONS.briefcase(c), noPinToggle: true },
-      { id: "system-hub", label: "System", icon: (c) => ICONS.folder(c), noPinToggle: true }
+      { id: "system-hub", label: "System", icon: (c) => ICONS.folder(c), noPinToggle: true },
+      // v23.58: Property Management (leases we pay + leases that pay us) — exec / IT only.
+      { id: "property", label: "Property Management", icon: (c) => ICONS.locations(c) }
     ];
     if (ut === "office_staff") return [
       ...BASE_TABS,
@@ -35189,9 +35739,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return visible;
   };
   function ManagerOrionBrief({ pc, storeName, th }) {
-    const [brief, setBrief] = useState24(null);
-    const [loading, setLoading] = useState24(true);
-    const [err, setErr] = useState24(false);
+    const [brief, setBrief] = useState25(null);
+    const [loading, setLoading] = useState25(true);
+    const [err, setErr] = useState25(false);
     const load = (refresh) => {
       if (!pc) {
         setLoading(false);
@@ -35211,7 +35761,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setLoading(false);
       });
     };
-    useEffect20(() => {
+    useEffect21(() => {
       load(false);
     }, [pc]);
     return /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1rem 1.1rem", borderLeft: "3px solid #b197fc" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.75rem", paddingBottom: "0.6rem", borderBottom: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.45rem", minWidth: 0 } }, /* @__PURE__ */ React.createElement(OrionIcon, { size: 18 }), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "0.85rem", color: th.text, whiteSpace: "nowrap" } }, "Orion \xB7 Store Brief"), storeName && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.6rem", color: th.muted, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, "\xB7 ", storeName)), /* @__PURE__ */ React.createElement(
@@ -35226,9 +35776,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     )), loading ? /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.74rem", padding: "0.4rem 0" } }, "Reading your store\u2026") : err ? /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.74rem", padding: "0.4rem 0" } }, "Brief unavailable right now \u2014 try again shortly.") : brief && brief.content ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.text, lineHeight: 1.55 } }, renderAnalystMarkdown(brief.content, th)) : /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.74rem", padding: "0.4rem 0" } }, "No brief yet \u2014 not enough data for this store."));
   }
   function ForecastPrePlanCard({ pc, storeName, th }) {
-    const [plan, setPlan] = useState24(null);
-    const [loading, setLoading] = useState24(true);
-    const [err, setErr] = useState24(false);
+    const [plan, setPlan] = useState25(null);
+    const [loading, setLoading] = useState25(true);
+    const [err, setErr] = useState25(false);
     const load = (refresh) => {
       if (!pc) {
         setLoading(false);
@@ -35248,7 +35798,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setLoading(false);
       });
     };
-    useEffect20(() => {
+    useEffect21(() => {
       load(false);
     }, [pc]);
     const fc = plan && plan.forecast;
@@ -35268,14 +35818,14 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     ))), loading ? /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.74rem", padding: "0.4rem 0" } }, "Building your game plan\u2026") : err ? /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.74rem", padding: "0.4rem 0" } }, "Pre-plan unavailable right now \u2014 try again shortly.") : !fc ? /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.74rem", padding: "0.4rem 0" } }, "Not enough history yet \u2014 the model is still collecting data.") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: "0.5rem", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Raleway'", fontWeight: 900, fontSize: "1.8rem", color: th.text, lineHeight: 1 } }, f(fc.dayTotal)), /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.66rem" } }, "projected \xB7 range ", f(fc.low), "\u2013", f(fc.high), fc.holidayName ? ` \xB7 \u{1F389} ${fc.holidayName}` : "")), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "0.4rem", marginTop: "0.7rem" } }, [["AM rush", fc.dayparts.amRush], ["Mid-morn", fc.dayparts.midMorning], ["Lunch", fc.dayparts.lunch], ["Afternoon", fc.dayparts.afternoon]].map(([k, v]) => /* @__PURE__ */ React.createElement("div", { key: k, style: { textAlign: "center", background: th.card2, borderRadius: 7, padding: "0.4rem 0.2rem" } }, /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.5rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.4 } }, k), /* @__PURE__ */ React.createElement("div", { style: { color: th.text, fontWeight: 800, fontSize: "0.72rem", marginTop: "0.15rem" } }, f(v))))), par && (par.donut || par.munchkin) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", marginTop: "0.55rem", fontSize: "0.62rem", color: th.muted } }, par.donut && /* @__PURE__ */ React.createElement("span", null, "\u{1F369} Donut par ", /* @__PURE__ */ React.createElement("strong", { style: { color: th.text } }, par.donut.par)), par.munchkin && /* @__PURE__ */ React.createElement("span", null, "\xB7 Munchkin par ", /* @__PURE__ */ React.createElement("strong", { style: { color: th.text } }, par.munchkin.par))), plan && plan.content && /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.75rem", paddingTop: "0.65rem", borderTop: `1px solid ${th.cardBorder}`, fontSize: "0.78rem", color: th.text, lineHeight: 1.55 } }, renderAnalystMarkdown(plan.content, th))));
   }
   function StoreForecastTab({ pc, date, actualHourly, th }) {
-    const [mode, setMode] = useState24("day");
-    const [data, setData] = useState24(null);
-    const [loading, setLoading] = useState24(true);
-    const [err, setErr] = useState24(false);
-    const [week, setWeek] = useState24(null);
-    const [weekLoading, setWeekLoading] = useState24(false);
-    const [weekErr, setWeekErr] = useState24(false);
-    useEffect20(() => {
+    const [mode, setMode] = useState25("day");
+    const [data, setData] = useState25(null);
+    const [loading, setLoading] = useState25(true);
+    const [err, setErr] = useState25(false);
+    const [week, setWeek] = useState25(null);
+    const [weekLoading, setWeekLoading] = useState25(false);
+    const [weekErr, setWeekErr] = useState25(false);
+    useEffect21(() => {
       if (!pc) {
         setLoading(false);
         return;
@@ -35302,17 +35852,17 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         cancelled = true;
       };
     }, [pc, date]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (mode !== "week" || !pc) return;
       let cancelled = false;
       setWeekLoading(true);
       setWeekErr(false);
-      const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const iso2 = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       const todayLocal = /* @__PURE__ */ new Date();
       const sunday = new Date(todayLocal);
       sunday.setDate(sunday.getDate() - sunday.getDay());
-      const weekStart = iso(sunday);
-      const today = iso(todayLocal);
+      const weekStart = iso2(sunday);
+      const today = iso2(todayLocal);
       fetch("/.netlify/functions/analyst", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -35472,9 +36022,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return promise;
   }
   function ManagerEmbeddableView({ user, stores, th, dark, toggleDark, salesWeeks, cashDeposits, onFullPortal, onTickets, onTasks, onPulse, onLabor, onLogout, onCrewTimeOff }) {
-    const [crew, setCrew] = useState24(null);
-    const [showQr, setShowQr] = useState24(false);
-    useEffect20(() => {
+    const [crew, setCrew] = useState25(null);
+    const [showQr, setShowQr] = useState25(false);
+    useEffect21(() => {
       const get = () => fetch("/.netlify/functions/crew-time-off?summary=1", { credentials: "include", cache: "no-store", headers: { ...authHeader() } }).then((r) => r.ok ? r.json() : null).then((b) => {
         if (b) setCrew(b);
       }).catch(() => {
@@ -35514,39 +36064,39 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       d.setDate(d.getDate() - 364);
       return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     })();
-    const [sales, setSales] = useState24(null);
-    const [tappedHour, setTappedHour] = useState24(null);
-    const [salesYesterday, setSalesYesterday] = useState24(null);
-    const [salesLastYear, setSalesLastYear] = useState24(null);
-    const [labor, setLabor] = useState24(null);
-    const [hourly, setHourly] = useState24(null);
-    const [workers, setWorkers] = useState24([]);
-    const [lwDaySales, setLwDaySales] = useState24(null);
-    const [carouselPage, setCarouselPage] = useState24(0);
-    const touchStartX = useRef8(null);
-    const carouselInnerRef = useRef8(null);
-    const fetchTokenRef = useRef8(0);
-    const [loading, setLoading] = useState24(true);
-    const [refreshing, setRefreshing] = useState24(false);
-    const [lastRefresh, setLastRefresh] = useState24(null);
-    const [showStoreInfo, setShowStoreInfo] = useState24(false);
-    const [showUserMenu, setShowUserMenu] = useState24(false);
-    const [dayOffset, setDayOffset] = useState24(0);
-    const [storeBlob, setStoreBlob] = useState24(null);
-    const [histHourly, setHistHourly] = useState24(null);
-    const [liveHistCache, setLiveHistCache] = useState24({});
-    const [histLoading, setHistLoading] = useState24(false);
-    const [storeTickets, setStoreTickets] = useState24([]);
-    const [taskSummary, setTaskSummary] = useState24(null);
-    const [mgrCaps, setMgrCaps] = useState24(null);
-    const [mgrCapsErr, setMgrCapsErr] = useState24(false);
-    const [expandedCap, setExpandedCap] = useState24(null);
-    const toggleBtnRef = useRef8(null);
-    const [voiceState, setVoiceState] = useState24("idle");
-    const [voiceTranscript, setVoiceTranscript] = useState24("");
-    const [voiceReply, setVoiceReply] = useState24("");
-    const recogRef = useRef8(null);
-    const handleToggle = useCallback(() => {
+    const [sales, setSales] = useState25(null);
+    const [tappedHour, setTappedHour] = useState25(null);
+    const [salesYesterday, setSalesYesterday] = useState25(null);
+    const [salesLastYear, setSalesLastYear] = useState25(null);
+    const [labor, setLabor] = useState25(null);
+    const [hourly, setHourly] = useState25(null);
+    const [workers, setWorkers] = useState25([]);
+    const [lwDaySales, setLwDaySales] = useState25(null);
+    const [carouselPage, setCarouselPage] = useState25(0);
+    const touchStartX = useRef9(null);
+    const carouselInnerRef = useRef9(null);
+    const fetchTokenRef = useRef9(0);
+    const [loading, setLoading] = useState25(true);
+    const [refreshing, setRefreshing] = useState25(false);
+    const [lastRefresh, setLastRefresh] = useState25(null);
+    const [showStoreInfo, setShowStoreInfo] = useState25(false);
+    const [showUserMenu, setShowUserMenu] = useState25(false);
+    const [dayOffset, setDayOffset] = useState25(0);
+    const [storeBlob, setStoreBlob] = useState25(null);
+    const [histHourly, setHistHourly] = useState25(null);
+    const [liveHistCache, setLiveHistCache] = useState25({});
+    const [histLoading, setHistLoading] = useState25(false);
+    const [storeTickets, setStoreTickets] = useState25([]);
+    const [taskSummary, setTaskSummary] = useState25(null);
+    const [mgrCaps, setMgrCaps] = useState25(null);
+    const [mgrCapsErr, setMgrCapsErr] = useState25(false);
+    const [expandedCap, setExpandedCap] = useState25(null);
+    const toggleBtnRef = useRef9(null);
+    const [voiceState, setVoiceState] = useState25("idle");
+    const [voiceTranscript, setVoiceTranscript] = useState25("");
+    const [voiceReply, setVoiceReply] = useState25("");
+    const recogRef = useRef9(null);
+    const handleToggle = useCallback2(() => {
       const btn2 = toggleBtnRef.current;
       if (btn2) {
         const rect = btn2.getBoundingClientRect();
@@ -35620,7 +36170,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       };
       recog.start();
     };
-    const fetchAll = useCallback(async (withLaborRefresh = false) => {
+    const fetchAll = useCallback2(async (withLaborRefresh = false) => {
       if (!pc) {
         setLoading(false);
         return;
@@ -35702,17 +36252,17 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }).catch(() => {
       });
     }, [pc, todayStr]);
-    useEffect20(() => {
+    useEffect21(() => {
       fetchAll();
       return () => {
         fetchTokenRef.current++;
       };
     }, [fetchAll]);
-    useEffect20(() => {
+    useEffect21(() => {
       const t = setInterval(fetchAll, 10 * 60 * 1e3);
       return () => clearInterval(t);
     }, [fetchAll]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (dayOffset === 0) {
         setHistHourly(null);
         return;
@@ -35759,7 +36309,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         cancelled = true;
       };
     }, [dayOffset, pc]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!pc) return;
       try {
         const raw = localStorage.getItem("pcg_tickets_v1");
@@ -36105,7 +36655,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.57";
+  var APP_VERSION = "v23.58";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
@@ -36181,22 +36731,22 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     reader.readAsText(file);
   }
   function ChatSection({ user, users, projects, channels, setChannels, messages, setMessages, readState, setReadState, th, showAlert: showAlert2, initialChannelId, pendingOrionQuestion, clearPendingOrion, stores, onDrillIn }) {
-    const [chatView, setChatView] = useState24(initialChannelId ? "thread" : "list");
-    const [activeChannelId, setActiveChannelId] = useState24(initialChannelId || null);
-    const [msgText, setMsgText] = useState24("");
-    const [searchTerm, setSearchTerm] = useState24("");
-    const [pendingAttachments, setPendingAttachments] = useState24([]);
-    const [mentionQuery, setMentionQuery] = useState24(null);
-    const [groupName, setGroupName] = useState24("");
-    const [groupMembers, setGroupMembers] = useState24([]);
-    const [dmSearch, setDmSearch] = useState24("");
-    const [orionThinking, setOrionThinking] = useState24(false);
-    const [replyToThread, setReplyToThread] = useState24(null);
-    const [expandedThreads, setExpandedThreads] = useState24(/* @__PURE__ */ new Set());
-    const [orionFeedback, setOrionFeedback] = useState24({});
-    const [editMembers, setEditMembers] = useState24(null);
-    const [chatMenuOpen, setChatMenuOpen] = useState24(false);
-    const [chatConfirm, setChatConfirm] = useState24(null);
+    const [chatView, setChatView] = useState25(initialChannelId ? "thread" : "list");
+    const [activeChannelId, setActiveChannelId] = useState25(initialChannelId || null);
+    const [msgText, setMsgText] = useState25("");
+    const [searchTerm, setSearchTerm] = useState25("");
+    const [pendingAttachments, setPendingAttachments] = useState25([]);
+    const [mentionQuery, setMentionQuery] = useState25(null);
+    const [groupName, setGroupName] = useState25("");
+    const [groupMembers, setGroupMembers] = useState25([]);
+    const [dmSearch, setDmSearch] = useState25("");
+    const [orionThinking, setOrionThinking] = useState25(false);
+    const [replyToThread, setReplyToThread] = useState25(null);
+    const [expandedThreads, setExpandedThreads] = useState25(/* @__PURE__ */ new Set());
+    const [orionFeedback, setOrionFeedback] = useState25({});
+    const [editMembers, setEditMembers] = useState25(null);
+    const [chatMenuOpen, setChatMenuOpen] = useState25(false);
+    const [chatConfirm, setChatConfirm] = useState25(null);
     const sendOrionFeedback = (messageId, rating) => {
       if (!messageId) return;
       setOrionFeedback((prev) => ({ ...prev, [messageId]: rating }));
@@ -36207,7 +36757,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }).catch(() => {
       });
     };
-    useEffect20(() => {
+    useEffect21(() => {
       if (!pendingOrionQuestion) return;
       const analystChId = `analyst_${user.id}`;
       setActiveChannelId(analystChId);
@@ -36236,15 +36786,15 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }, [pendingOrionQuestion]);
     const isAnalystUser = user && (user.userType === "executive" || user.userType === "it" || user.userType === "dm" || user.userType === "manager");
     const personalAnalystId = `analyst_${user.id}`;
-    useEffect20(() => {
+    useEffect21(() => {
       if (!isAnalystUser) return;
       setChannels((prev) => {
         if (prev.some((c) => c.id === personalAnalystId)) return prev;
         return [{ id: personalAnalystId, type: "analyst", name: "Orion \u2014 My Analyst", members: [user.id], createdAt: "2026-01-01T00:00:00.000Z" }, ...prev];
       });
     }, [user?.id]);
-    const sanitizedRef = useRef8(false);
-    useEffect20(() => {
+    const sanitizedRef = useRef9(false);
+    useEffect21(() => {
       if (sanitizedRef.current || !channels || channels.length === 0) return;
       if (!users || users.length === 0) return;
       const removedIds = /* @__PURE__ */ new Set();
@@ -36415,10 +36965,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
       setOrionThinking(false);
     };
-    const [logFilters, setLogFilters] = useState24({ channel: "all", user: "all", keyword: "", dateFrom: "", dateTo: "" });
-    const messagesEndRef = useRef8(null);
-    const inputRef = useRef8(null);
-    const fileRef = useRef8(null);
+    const [logFilters, setLogFilters] = useState25({ channel: "all", user: "all", keyword: "", dateFrom: "", dateTo: "" });
+    const messagesEndRef = useRef9(null);
+    const inputRef = useRef9(null);
+    const fileRef = useRef9(null);
     const isAdmin = isChatAdmin(user);
     const activeUsers = users.filter((u) => u.active);
     const resolveMention = (mention) => {
@@ -36751,12 +37301,12 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const mentionSuggestions = mentionQuery ? activeUsers.filter(
       (u) => u.id !== user.id && (u.username.toLowerCase().includes(mentionQuery.query) || u.name.toLowerCase().includes(mentionQuery.query))
     ).slice(0, 6) : [];
-    useEffect20(() => {
+    useEffect21(() => {
       if (initialChannelId && activeChannelId === initialChannelId) {
         setReadState((prev) => ({ ...prev, [`${user.id}_${initialChannelId}`]: (/* @__PURE__ */ new Date()).toISOString() }));
       }
     }, [initialChannelId]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (chatView === "thread") messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages, chatView, activeChannelId]);
     const getSeenBy = (msg) => {
@@ -36770,7 +37320,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     };
     const activeChannel = channels.find((ch) => ch.id === activeChannelId);
     const threadMessages = activeChannelId ? messages.filter((m) => m.channelId === activeChannelId).sort((a, b) => a.timestamp.localeCompare(b.timestamp)) : [];
-    useEffect20(() => {
+    useEffect21(() => {
       setReplyToThread(null);
       setChatMenuOpen(false);
     }, [activeChannelId]);
@@ -37199,9 +37749,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return /* @__PURE__ */ React.createElement("div", { onClick: () => setChatView("list"), style: { color: th.muted, cursor: "pointer" } }, "\u2190 Back to Chat");
   }
   function KioskUpload({ th, salesWeeks, setSalesWeeks }) {
-    const [uploading, setUploading] = useState24(false);
-    const [uploadMsg, setUploadMsg] = useState24(null);
-    const fileRef = useRef8(null);
+    const [uploading, setUploading] = useState25(false);
+    const [uploadMsg, setUploadMsg] = useState25(null);
+    const fileRef = useRef9(null);
     const handleUpload = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -37244,8 +37794,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     } }, uploadMsg.text), currentWeek && /* @__PURE__ */ React.createElement("div", { style: { marginTop: "1.5rem", padding: "1rem", background: th.card2, borderRadius: "0.5rem", textAlign: "left" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: "0.375rem" } }, "Currently Loaded"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.95rem", color: th.text, fontWeight: 700 } }, "Week #", currentWeek.weekNum, " \u2014 ", currentWeek.weekEnd, currentWeek.isDraft ? /* @__PURE__ */ React.createElement("span", { style: { color: "#ffa94d", fontWeight: 700, marginLeft: "0.4rem", fontSize: "0.65rem", border: "1px solid #ffa94d", borderRadius: "4px", padding: "1px 6px" } }, "DRAFT") : ""), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted, marginTop: "0.25rem" } }, currentWeek.stores.length, " stores")), salesWeeks.length > 1 && /* @__PURE__ */ React.createElement("div", { style: { marginTop: "1rem", textAlign: "left" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: "0.375rem" } }, "Previous Weeks"), salesWeeks.slice(1).map((w, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: "0.8rem", color: th.muted, padding: "0.25rem 0" } }, "Week #", w.weekNum, " \u2014 ", w.weekEnd, w.isDraft ? " (Draft)" : "", " (", w.stores.length, " stores)")))));
   }
   function BiometricEnrollPrompt({ th, onDone }) {
-    const [busy, setBusy] = useState24(false);
-    const [err, setErr] = useState24("");
+    const [busy, setBusy] = useState25(false);
+    const [err, setErr] = useState25("");
     const enable = async () => {
       setBusy(true);
       setErr("");
@@ -37268,8 +37818,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 99999, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { ...card(th), maxWidth: 380, width: "100%", padding: "1.75rem", textAlign: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { width: 56, height: 56, borderRadius: "50%", background: `${O}18`, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1rem" } }, /* @__PURE__ */ React.createElement(FaceIdIcon, { size: 28, color: O })), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.1rem", color: th.text, marginBottom: "0.5rem" } }, "Enable Face ID / Fingerprint?"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.85rem", color: th.muted, lineHeight: 1.5, marginBottom: "1.25rem" } }, "Skip typing your password next time you sign in on this device."), err && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", color: "#ef4444", marginBottom: "0.75rem" } }, err), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.625rem" } }, /* @__PURE__ */ React.createElement("button", { style: btn(th, { background: th.card3, color: th.muted, flex: 1 }), onClick: decline, disabled: busy }, "Not now"), /* @__PURE__ */ React.createElement("button", { style: btn(th, { flex: 1 }), onClick: enable, disabled: busy }, busy ? "Enabling..." : "Enable"))));
   }
   function FirstLoginSetup({ user, setUser, setUsers, th }) {
-    const [step, setStep] = useState24(1);
-    const [form, setForm] = useState24({
+    const [step, setStep] = useState25(1);
+    const [form, setForm] = useState25({
       newPassword: "",
       confirmPassword: "",
       showNew: false,
@@ -37280,7 +37830,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       smsNotify: false,
       pushNotify: false
     });
-    const [err, setErr] = useState24("");
+    const [err, setErr] = useState25("");
     const handleStep1 = () => {
       setErr("");
       if (!isSharedDeviceType(user.userType)) {
@@ -37405,8 +37955,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return j;
   }
   function MyTimeOffCard({ th }) {
-    const [data, setData] = useState24(null);
-    useEffect20(() => {
+    const [data, setData] = useState25(null);
+    useEffect21(() => {
       timeOffApi("mine").then(setData).catch(() => setData({ linked: false, balances: [] }));
     }, []);
     if (!data || !data.linked) return null;
@@ -37435,10 +37985,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     )), canLink && /* @__PURE__ */ React.createElement("button", { onClick: onLink, title: "Change the linked Paycor employee", style: { fontSize: "0.62rem", color: th.muted, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" } }, "change"));
   }
   function TimeOffLinkPicker({ th, target, onClose, onSaved, showAlert: showAlert2 }) {
-    const [q, setQ] = useState24("");
-    const [list, setList] = useState24(null);
-    const [saving, setSaving] = useState24(false);
-    useEffect20(() => {
+    const [q, setQ] = useState25("");
+    const [list, setList] = useState25(null);
+    const [saving, setSaving] = useState25(false);
+    useEffect21(() => {
       let cancelled = false;
       const t = setTimeout(() => {
         timeOffApi("candidates", { userId: target.id, q }).then((j) => {
@@ -37485,7 +38035,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     );
   }
   function ProfileModal({ user, setUser, setUsers, th, onClose }) {
-    const [profileForm, setProfileForm] = useState24({
+    const [profileForm, setProfileForm] = useState25({
       email: user.email || "",
       phone: user.phone || "",
       emailNotify: user.emailNotify !== false,
@@ -37498,12 +38048,12 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       showNew: false,
       showConfirm: false
     });
-    const [profileMsg, setProfileMsg] = useState24(null);
-    const [bioAvailable, setBioAvailable] = useState24(false);
-    const [bioCreds, setBioCreds] = useState24([]);
-    const [bioBusy, setBioBusy] = useState24(false);
+    const [profileMsg, setProfileMsg] = useState25(null);
+    const [bioAvailable, setBioAvailable] = useState25(false);
+    const [bioCreds, setBioCreds] = useState25([]);
+    const [bioBusy, setBioBusy] = useState25(false);
     const refreshBioCreds = () => webauthnList().then(setBioCreds);
-    useEffect20(() => {
+    useEffect21(() => {
       webauthnAvailable().then(setBioAvailable);
       refreshBioCreds();
     }, []);
@@ -38352,10 +38902,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
     const firstName2 = (user?.name || "").split(" ")[0];
     const today = (/* @__PURE__ */ new Date()).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-    const [weather, setWeather] = useState24(null);
-    const [showWeekWeather, setShowWeekWeather] = useState24(false);
-    const weatherRectRef = useRef8(null);
-    const weatherCloseTimer = useRef8(null);
+    const [weather, setWeather] = useState25(null);
+    const [showWeekWeather, setShowWeekWeather] = useState25(false);
+    const weatherRectRef = useRef9(null);
+    const weatherCloseTimer = useRef9(null);
     const openWeekWeather = (e) => {
       if (weatherCloseTimer.current) {
         clearTimeout(weatherCloseTimer.current);
@@ -38374,13 +38924,13 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       if (weatherCloseTimer.current) clearTimeout(weatherCloseTimer.current);
       weatherCloseTimer.current = setTimeout(() => setShowWeekWeather(false), 150);
     };
-    useEffect20(() => {
+    useEffect21(() => {
       if (!showWeekWeather) return;
       const close = () => setShowWeekWeather(false);
       window.addEventListener("scroll", close, { passive: true });
       return () => window.removeEventListener("scroll", close);
     }, [showWeekWeather]);
-    useEffect20(() => {
+    useEffect21(() => {
       (async () => {
         try {
           let lat = 40.084, lon = -75.0524;
@@ -38551,7 +39101,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     ))));
   }
   function DashboardHeadlines({ th, isMobile, dailyFeed }) {
-    const [newsTab, setNewsTab] = useState24("general");
+    const [newsTab, setNewsTab] = useState25("general");
     return /* @__PURE__ */ React.createElement(React.Fragment, null, dailyFeed?.news && Object.values(dailyFeed.news).some((arr) => Array.isArray(arr) && arr.length > 0) && (() => {
       const SOURCE_COLORS = {
         "Fox News": "#003366",
@@ -38717,8 +39267,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       return all;
     }, [stores, user, isDM, isManager]);
     const { actions, acknowledge, delegate, delegating } = useActionQueue({ stores: scopedStores, user, users, showAlert: showAlert2, enabled: opsRole });
-    const [foodSafety, setFoodSafety] = useState24(null);
-    useEffect20(() => {
+    const [foodSafety, setFoodSafety] = useState25(null);
+    useEffect21(() => {
       if (!opsRole) return;
       if (isManager && !scopedStores.length) return;
       const district = isDM ? user?.district : isManager ? scopedStores[0]?.district : null;
@@ -38752,9 +39302,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         cancelled = true;
       };
     }, [opsRole, scopedStores.length]);
-    const [cases, setCases] = useState24(null);
-    const [showAllCases, setShowAllCases] = useState24(false);
-    useEffect20(() => {
+    const [cases, setCases] = useState25(null);
+    const [showAllCases, setShowAllCases] = useState25(false);
+    useEffect21(() => {
       if (!isExecIT) return;
       fetch("/.netlify/functions/analyst", {
         method: "POST",
@@ -38764,15 +39314,15 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }, [isExecIT]);
     const CLOSED_CASE = /* @__PURE__ */ new Set(["Done", "Dismissed", "Rejected", "Closed"]);
     const openCases = (cases || []).filter((c) => !CLOSED_CASE.has(c.status)).sort((a, b) => (b.dollarOpportunity || 0) - (a.dollarOpportunity || 0));
-    const [dailyFeed, setDailyFeed] = useState24(null);
-    useEffect20(() => {
+    const [dailyFeed, setDailyFeed] = useState25(null);
+    useEffect21(() => {
       fetch("/.netlify/functions/daily-feed").then((r) => r.ok ? r.json() : null).then((d) => {
         if (d) setDailyFeed(d);
       }).catch(() => {
       });
     }, []);
-    const [showAllAttention, setShowAllAttention] = useState24(false);
-    const [showBrief, setShowBrief] = useState24(false);
+    const [showAllAttention, setShowAllAttention] = useState25(false);
+    const [showBrief, setShowBrief] = useState25(false);
     const now = /* @__PURE__ */ new Date();
     const sevRank = { High: 0, Medium: 1, Low: 2 };
     const ICON_STORE = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M3 9 4.5 4h15L21 9" }), /* @__PURE__ */ React.createElement("path", { d: "M4 9v11h16V9" }), /* @__PURE__ */ React.createElement("path", { d: "M3 9h18M9 20v-6h6v6" }));
@@ -39023,19 +39573,19 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return d.getDay() === 0;
   }
   function SalesReconciliation({ th, user, showAlert: showAlert2 }) {
-    const [busDt, setBusDt] = useState24(() => {
+    const [busDt, setBusDt] = useState25(() => {
       const d = /* @__PURE__ */ new Date();
       d.setDate(d.getDate() - 1);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     });
-    const [snapping, setSnapping] = useState24(false);
-    const [comparing, setComparing] = useState24(false);
-    const [result, setResult] = useState24(null);
-    const [history, setHistory] = useState24(null);
-    const [wtdSnapshots, setWtdSnapshots] = useState24(null);
-    const [wtdHistory, setWtdHistory] = useState24(null);
-    const [wtdDetail, setWtdDetail] = useState24(null);
-    const [view, setView] = useState24("main");
+    const [snapping, setSnapping] = useState25(false);
+    const [comparing, setComparing] = useState25(false);
+    const [result, setResult] = useState25(null);
+    const [history, setHistory] = useState25(null);
+    const [wtdSnapshots, setWtdSnapshots] = useState25(null);
+    const [wtdHistory, setWtdHistory] = useState25(null);
+    const [wtdDetail, setWtdDetail] = useState25(null);
+    const [view, setView] = useState25("main");
     const callRecon = async (action, extra = {}) => {
       const res = await fetch("/.netlify/functions/reconciliation", {
         method: "POST",
@@ -39094,18 +39644,18 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
       setComparing(false);
     };
-    useEffect20(() => {
+    useEffect21(() => {
       loadHistory();
     }, []);
     const fmtD = (v) => "$" + Math.abs(v || 0).toLocaleString(void 0, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const fmtDate2 = (d) => d ? (/* @__PURE__ */ new Date(d + "T12:00:00")).toLocaleDateString(void 0, { month: "short", day: "numeric" }) : "";
+    const fmtDate3 = (d) => d ? (/* @__PURE__ */ new Date(d + "T12:00:00")).toLocaleDateString(void 0, { month: "short", day: "numeric" }) : "";
     const thS = thCell(th, { padding: "0.5rem 0.75rem", borderBottom: `2px solid ${O}44` });
     const tdS = tdCell(th, { padding: "0.4rem 0.75rem", borderBottom: `1px solid ${th.cardBorder}` });
     if (view === "wtdDetail" && wtdDetail) {
       return /* @__PURE__ */ React.createElement("div", { className: "fade-in" }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
         setView("main");
         setWtdDetail(null);
-      }, style: { ...btn(th, { background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}`, padding: "0.4rem 1rem", fontSize: "0.8rem", marginBottom: "1rem" }) } }, "\u2190 Back"), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.1rem", color: th.text, marginBottom: "0.5rem" } }, "WTD Reconciliation \u2014 ", fmtDate2(wtdDetail.weekStart), " \u2013 ", fmtDate2(wtdDetail.weekEnd)), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted, marginBottom: "1rem" } }, "Snapshot: ", new Date(wtdDetail.snapshotTaken).toLocaleString(), " \xB7 Compared: ", new Date(wtdDetail.comparedAt).toLocaleString(), " \xB7 Gap: ", wtdDetail.hoursSinceSnapshot, " hours"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.75rem", flexWrap: "wrap", marginBottom: "1.25rem" } }, [
+      }, style: { ...btn(th, { background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}`, padding: "0.4rem 1rem", fontSize: "0.8rem", marginBottom: "1rem" }) } }, "\u2190 Back"), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.1rem", color: th.text, marginBottom: "0.5rem" } }, "WTD Reconciliation \u2014 ", fmtDate3(wtdDetail.weekStart), " \u2013 ", fmtDate3(wtdDetail.weekEnd)), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted, marginBottom: "1rem" } }, "Snapshot: ", new Date(wtdDetail.snapshotTaken).toLocaleString(), " \xB7 Compared: ", new Date(wtdDetail.comparedAt).toLocaleString(), " \xB7 Gap: ", wtdDetail.hoursSinceSnapshot, " hours"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.75rem", flexWrap: "wrap", marginBottom: "1.25rem" } }, [
         { label: "Stores Checked", value: wtdDetail.totalStores, color: th.text },
         { label: "With Differences", value: wtdDetail.storesWithDiffs, color: wtdDetail.storesWithDiffs > 0 ? "#f44336" : "#4caf50" },
         { label: "Net Difference", value: (wtdDetail.totalNetDiff >= 0 ? "+" : "-") + fmtD(wtdDetail.totalNetDiff), color: Math.abs(wtdDetail.totalNetDiff) > 10 ? "#f44336" : "#4caf50" },
@@ -39113,7 +39663,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       ].map((k) => /* @__PURE__ */ React.createElement("div", { key: k.label, style: { background: th.card2, borderRadius: "0.625rem", padding: "0.75rem 1rem", flex: "1 1 140px", minWidth: 140 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.25rem", color: k.color } }, k.value), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.65rem", color: th.muted, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, marginTop: "0.2rem" } }, k.label)))), wtdDetail.diffs.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", padding: "2rem", color: "#4caf50", fontSize: "1rem", fontWeight: 700 } }, "All stores match \u2014 no WTD discrepancies") : /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, ["Store", "District", "Snapshot WTD", "Current WTD", "Difference", "Tax Diff", "Days Changed"].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: thS }, h)))), /* @__PURE__ */ React.createElement("tbody", null, wtdDetail.diffs.map((d) => {
         const severity = Math.abs(d.netDiff) > 100 ? "#f44336" : Math.abs(d.netDiff) > 10 ? "#ff9800" : "#4caf50";
         const daysChanged = d.dayDiffs ? Object.keys(d.dayDiffs).length : 0;
-        return /* @__PURE__ */ React.createElement("tr", { key: d.pc }, /* @__PURE__ */ React.createElement("td", { style: { ...tdS, fontWeight: 700 } }, d.name), /* @__PURE__ */ React.createElement("td", { style: tdS }, "D", d.district), /* @__PURE__ */ React.createElement("td", { style: tdS }, fmtD(d.oldNet)), /* @__PURE__ */ React.createElement("td", { style: tdS }, fmtD(d.newNet)), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, color: severity, fontWeight: 700 } }, d.netDiff >= 0 ? "+" : "-", fmtD(d.netDiff)), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, color: Math.abs(d.taxDiff) > 0.5 ? "#ff9800" : th.muted } }, d.taxDiff >= 0 ? "+" : "-", fmtD(d.taxDiff)), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, fontSize: "0.7rem" } }, daysChanged > 0 ? Object.entries(d.dayDiffs).map(([dt, dd]) => `${fmtDate2(dt)}: ${dd.diff >= 0 ? "+" : ""}$${dd.diff.toFixed(2)}`).join(", ") : "\u2014"));
+        return /* @__PURE__ */ React.createElement("tr", { key: d.pc }, /* @__PURE__ */ React.createElement("td", { style: { ...tdS, fontWeight: 700 } }, d.name), /* @__PURE__ */ React.createElement("td", { style: tdS }, "D", d.district), /* @__PURE__ */ React.createElement("td", { style: tdS }, fmtD(d.oldNet)), /* @__PURE__ */ React.createElement("td", { style: tdS }, fmtD(d.newNet)), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, color: severity, fontWeight: 700 } }, d.netDiff >= 0 ? "+" : "-", fmtD(d.netDiff)), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, color: Math.abs(d.taxDiff) > 0.5 ? "#ff9800" : th.muted } }, d.taxDiff >= 0 ? "+" : "-", fmtD(d.taxDiff)), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, fontSize: "0.7rem" } }, daysChanged > 0 ? Object.entries(d.dayDiffs).map(([dt, dd]) => `${fmtDate3(dt)}: ${dd.diff >= 0 ? "+" : ""}$${dd.diff.toFixed(2)}`).join(", ") : "\u2014"));
       }))))));
     }
     if (view === "detail" && result) {
@@ -39130,7 +39680,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         return /* @__PURE__ */ React.createElement("tr", { key: d.pc }, /* @__PURE__ */ React.createElement("td", { style: { ...tdS, fontWeight: 700 } }, d.name), /* @__PURE__ */ React.createElement("td", { style: tdS }, "D", d.district), /* @__PURE__ */ React.createElement("td", { style: tdS }, fmtD(d.oldNet)), /* @__PURE__ */ React.createElement("td", { style: tdS }, fmtD(d.newNet)), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, color: severity, fontWeight: 700 } }, d.netDiff >= 0 ? "+" : "-", fmtD(d.netDiff)), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, color: Math.abs(d.taxDiff) > 0.5 ? "#ff9800" : th.muted } }, d.taxDiff >= 0 ? "+" : "-", fmtD(d.taxDiff)), /* @__PURE__ */ React.createElement("td", { style: tdS }, d.errCorCount), /* @__PURE__ */ React.createElement("td", { style: tdS }, fmtD(d.errCorTotal)));
       }))))));
     }
-    return /* @__PURE__ */ React.createElement("div", { className: "fade-in" }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.25rem", color: th.text, marginBottom: "0.25rem" } }, "Sales Reconciliation"), /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.8125rem", marginBottom: "1.5rem" } }, "Compare Pulse POS sales at two time points to catch late-sync discrepancies before royalty submission."), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: "0.875rem", color: th.text, marginBottom: "0.25rem" } }, "Weekly Automated Reconciliation"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, marginBottom: "1rem", lineHeight: 1.5 } }, "Snapshots the full Sun\u2013Sat week automatically at Sunday 12:01 AM, then compares Tuesday 12:01 AM to catch POS late-sync changes."), wtdSnapshots && wtdSnapshots.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: "0.5rem" } }, "Recent Snapshots"), wtdSnapshots.map((s) => /* @__PURE__ */ React.createElement("div", { key: s.weekStart, style: { background: th.card2, borderRadius: "0.5rem", padding: "0.6rem 1rem", marginBottom: "0.4rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 700, fontSize: "0.85rem", color: th.text } }, fmtDate2(s.weekStart), " \u2013 ", fmtDate2(s.weekEnd)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.7rem", color: th.muted, marginLeft: "0.75rem" } }, "Taken ", new Date(s.pulledAt).toLocaleString(), " \xB7 ", s.storeCount, " stores \xB7 ", fmtD(s.totalNet), " net")), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.65rem", fontWeight: 700, color: "#4caf50", background: "#4caf5020", padding: "0.15rem 0.5rem", borderRadius: "0.3rem" } }, "Snapshot Ready")))), wtdHistory && wtdHistory.length > 0 ? /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: "0.5rem" } }, "WTD Comparisons"), /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, ["Week", "Compared", "Gap", "Stores w/ Diffs", "Net Diff", "Abs Diff"].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: thS }, h)))), /* @__PURE__ */ React.createElement("tbody", null, wtdHistory.map((h) => /* @__PURE__ */ React.createElement("tr", { key: h.weekStart, style: { cursor: "pointer" }, onClick: () => loadWtdDetail(h.weekStart) }, /* @__PURE__ */ React.createElement("td", { style: { ...tdS, fontWeight: 700 } }, fmtDate2(h.weekStart), " \u2013 ", fmtDate2(h.weekEnd)), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, fontSize: "0.75rem" } }, new Date(h.comparedAt).toLocaleString()), /* @__PURE__ */ React.createElement("td", { style: tdS }, h.hoursSinceSnapshot, "h"), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, color: h.storesWithDiffs > 0 ? "#f44336" : "#4caf50", fontWeight: 700 } }, h.storesWithDiffs), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, color: Math.abs(h.totalNetDiff) > 10 ? "#f44336" : th.text } }, h.totalNetDiff >= 0 ? "+" : "", fmtD(h.totalNetDiff)), /* @__PURE__ */ React.createElement("td", { style: tdS }, fmtD(h.totalAbsDiff)))))))) : wtdSnapshots && wtdSnapshots.length > 0 ? /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", padding: "1rem", color: th.muted, fontSize: "0.8rem" } }, "Snapshot taken \u2014 comparison will run automatically Tuesday 12:01 AM.") : /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", padding: "1rem", color: th.muted, fontSize: "0.8rem" } }, "No WTD snapshots yet. The first automated snapshot runs Sunday 12:01 AM.")), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: "0.875rem", color: th.text, marginBottom: "1rem" } }, "Manual Single-Day Check"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.75rem", alignItems: "flex-end", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { style: { fontSize: "0.7rem", color: th.muted, fontWeight: 600, display: "block", marginBottom: "0.25rem", textTransform: "uppercase", letterSpacing: 0.5 } }, "Business Date"), /* @__PURE__ */ React.createElement("input", { type: "date", value: busDt, onChange: (e) => setBusDt(e.target.value), style: { ...inp(th), fontSize: "0.875rem", padding: "0.5rem 0.75rem" } })), /* @__PURE__ */ React.createElement("button", { onClick: takeSnapshot, disabled: snapping, style: btn(th, { padding: "0.5rem 1.25rem", fontSize: "0.8rem", opacity: snapping ? 0.5 : 1 }) }, snapping ? "Pulling..." : "1. Take Snapshot"), /* @__PURE__ */ React.createElement("button", { onClick: runCompare, disabled: comparing, style: btn(th, { padding: "0.5rem 1.25rem", fontSize: "0.8rem", background: "#22c55e", opacity: comparing ? 0.5 : 1 }) }, comparing ? "Comparing..." : "2. Compare Now"))), history && history.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: "0.875rem", color: th.text, marginBottom: "1rem" } }, "Single-Day History"), /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, ["Date", "Compared", "Gap", "Stores w/ Diffs", "Net Diff", "Abs Diff"].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: thS }, h)))), /* @__PURE__ */ React.createElement("tbody", null, history.map((h) => /* @__PURE__ */ React.createElement("tr", { key: h.busDt, style: { cursor: "pointer" }, onClick: async () => {
+    return /* @__PURE__ */ React.createElement("div", { className: "fade-in" }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.25rem", color: th.text, marginBottom: "0.25rem" } }, "Sales Reconciliation"), /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.8125rem", marginBottom: "1.5rem" } }, "Compare Pulse POS sales at two time points to catch late-sync discrepancies before royalty submission."), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: "0.875rem", color: th.text, marginBottom: "0.25rem" } }, "Weekly Automated Reconciliation"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, marginBottom: "1rem", lineHeight: 1.5 } }, "Snapshots the full Sun\u2013Sat week automatically at Sunday 12:01 AM, then compares Tuesday 12:01 AM to catch POS late-sync changes."), wtdSnapshots && wtdSnapshots.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: "0.5rem" } }, "Recent Snapshots"), wtdSnapshots.map((s) => /* @__PURE__ */ React.createElement("div", { key: s.weekStart, style: { background: th.card2, borderRadius: "0.5rem", padding: "0.6rem 1rem", marginBottom: "0.4rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 700, fontSize: "0.85rem", color: th.text } }, fmtDate3(s.weekStart), " \u2013 ", fmtDate3(s.weekEnd)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.7rem", color: th.muted, marginLeft: "0.75rem" } }, "Taken ", new Date(s.pulledAt).toLocaleString(), " \xB7 ", s.storeCount, " stores \xB7 ", fmtD(s.totalNet), " net")), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.65rem", fontWeight: 700, color: "#4caf50", background: "#4caf5020", padding: "0.15rem 0.5rem", borderRadius: "0.3rem" } }, "Snapshot Ready")))), wtdHistory && wtdHistory.length > 0 ? /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: "0.5rem" } }, "WTD Comparisons"), /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, ["Week", "Compared", "Gap", "Stores w/ Diffs", "Net Diff", "Abs Diff"].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: thS }, h)))), /* @__PURE__ */ React.createElement("tbody", null, wtdHistory.map((h) => /* @__PURE__ */ React.createElement("tr", { key: h.weekStart, style: { cursor: "pointer" }, onClick: () => loadWtdDetail(h.weekStart) }, /* @__PURE__ */ React.createElement("td", { style: { ...tdS, fontWeight: 700 } }, fmtDate3(h.weekStart), " \u2013 ", fmtDate3(h.weekEnd)), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, fontSize: "0.75rem" } }, new Date(h.comparedAt).toLocaleString()), /* @__PURE__ */ React.createElement("td", { style: tdS }, h.hoursSinceSnapshot, "h"), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, color: h.storesWithDiffs > 0 ? "#f44336" : "#4caf50", fontWeight: 700 } }, h.storesWithDiffs), /* @__PURE__ */ React.createElement("td", { style: { ...tdS, color: Math.abs(h.totalNetDiff) > 10 ? "#f44336" : th.text } }, h.totalNetDiff >= 0 ? "+" : "", fmtD(h.totalNetDiff)), /* @__PURE__ */ React.createElement("td", { style: tdS }, fmtD(h.totalAbsDiff)))))))) : wtdSnapshots && wtdSnapshots.length > 0 ? /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", padding: "1rem", color: th.muted, fontSize: "0.8rem" } }, "Snapshot taken \u2014 comparison will run automatically Tuesday 12:01 AM.") : /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", padding: "1rem", color: th.muted, fontSize: "0.8rem" } }, "No WTD snapshots yet. The first automated snapshot runs Sunday 12:01 AM.")), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: "0.875rem", color: th.text, marginBottom: "1rem" } }, "Manual Single-Day Check"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.75rem", alignItems: "flex-end", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { style: { fontSize: "0.7rem", color: th.muted, fontWeight: 600, display: "block", marginBottom: "0.25rem", textTransform: "uppercase", letterSpacing: 0.5 } }, "Business Date"), /* @__PURE__ */ React.createElement("input", { type: "date", value: busDt, onChange: (e) => setBusDt(e.target.value), style: { ...inp(th), fontSize: "0.875rem", padding: "0.5rem 0.75rem" } })), /* @__PURE__ */ React.createElement("button", { onClick: takeSnapshot, disabled: snapping, style: btn(th, { padding: "0.5rem 1.25rem", fontSize: "0.8rem", opacity: snapping ? 0.5 : 1 }) }, snapping ? "Pulling..." : "1. Take Snapshot"), /* @__PURE__ */ React.createElement("button", { onClick: runCompare, disabled: comparing, style: btn(th, { padding: "0.5rem 1.25rem", fontSize: "0.8rem", background: "#22c55e", opacity: comparing ? 0.5 : 1 }) }, comparing ? "Comparing..." : "2. Compare Now"))), history && history.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: "0.875rem", color: th.text, marginBottom: "1rem" } }, "Single-Day History"), /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, ["Date", "Compared", "Gap", "Stores w/ Diffs", "Net Diff", "Abs Diff"].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: thS }, h)))), /* @__PURE__ */ React.createElement("tbody", null, history.map((h) => /* @__PURE__ */ React.createElement("tr", { key: h.busDt, style: { cursor: "pointer" }, onClick: async () => {
       setComparing(true);
       try {
         const res = await fetch("/.netlify/functions/reconciliation", {
@@ -39263,10 +39813,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   }
   var SCHEDULE_DESKTOP_BREAKPOINT = 1024;
   function useIsDesktopViewport() {
-    const [isDesktop, setIsDesktop] = useState24(
+    const [isDesktop, setIsDesktop] = useState25(
       () => typeof window !== "undefined" ? window.innerWidth >= SCHEDULE_DESKTOP_BREAKPOINT : true
     );
-    useEffect20(() => {
+    useEffect21(() => {
       if (typeof window === "undefined" || !window.matchMedia) return;
       const mql = window.matchMedia(`(min-width: ${SCHEDULE_DESKTOP_BREAKPOINT}px)`);
       const onChange = (e) => setIsDesktop(e.matches);
@@ -39354,9 +39904,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       d.setUTCDate(d.getUTCDate() + i);
       return d;
     });
-    const [hoveredCell, setHoveredCell] = useState24(null);
-    const [clipboard, setClipboard] = useState24(null);
-    useEffect20(() => {
+    const [hoveredCell, setHoveredCell] = useState25(null);
+    const [clipboard, setClipboard] = useState25(null);
+    useEffect21(() => {
       const onKeyDown = (e) => {
         if (e.key === "Escape") setClipboard(null);
       };
@@ -39380,8 +39930,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const handleAddShift = (employeeId, dayOffset) => {
       onCardsChange(addShiftToEmployee(cards, employeeId, { dayOffset, startTime: "09:00", endTime: "17:00" }));
     };
-    const [editingShift, setEditingShift] = useState24(null);
-    const [editDraft, setEditDraft] = useState24({ startTime: "", endTime: "", reassignTo: "" });
+    const [editingShift, setEditingShift] = useState25(null);
+    const [editDraft, setEditDraft] = useState25({ startTime: "", endTime: "", reassignTo: "" });
     const openEdit = (employeeId, shift) => {
       setEditingShift({ employeeId, shift });
       setEditDraft({ startTime: shift.startTime, endTime: shift.endTime, reassignTo: "" });
@@ -39457,8 +40007,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 10, background: th.card, border: `1px solid ${th.cardBorder}`, borderRadius: 8, padding: "0.85rem 1.1rem", marginBottom: "1rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.6rem" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.68rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.5 } }, "Projected Weekly Labor"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "1.1rem", fontWeight: 800, color } }, "$", weeklyTotal.totalDollars.toFixed(2), " ", /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.85rem", fontWeight: 600 } }, "(", pct.toFixed(1), "%)"))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", color: th.muted } }, weeklyTotal.totalHours.toFixed(1), " total hours"), overtimeEmployees.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.76rem", color: "#f59e0b", fontWeight: 600 } }, "\u26A0 ", overtimeEmployees.length, " employee(s) over 40h this week"));
   }
   function EmployeeScheduleCard({ card: cardData, th, onApprove, onSave, otherEmployees = [], onReassign, startInEdit = false }) {
-    const [editing, setEditing] = useState24(startInEdit);
-    const [draftShifts, setDraftShifts] = useState24(cardData.shifts || []);
+    const [editing, setEditing] = useState25(startInEdit);
+    const [draftShifts, setDraftShifts] = useState25(cardData.shifts || []);
     const updateShift = (idx, field, value) => {
       setDraftShifts((prev) => prev.map((s, i) => i === idx ? { ...s, [field]: value } : s));
     };
@@ -39492,17 +40042,17 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   }
   function ScheduleBuilder({ store, th, mode }) {
     const todayStr = tipsFormatISODate(/* @__PURE__ */ new Date());
-    const [weekStart, setWeekStart] = useState24("");
-    const [loading, setLoading] = useState24(false);
-    const [error, setError] = useState24(null);
-    const [cards, setCards] = useState24(null);
-    const [cardIndex, setCardIndex] = useState24(0);
-    const [approvedCards, setApprovedCards] = useState24([]);
-    const [payRates, setPayRates] = useState24({});
-    const [openShiftGroups, setOpenShiftGroups] = useState24([]);
-    const [submitResult, setSubmitResult] = useState24(null);
-    const [showBuildPreview, setShowBuildPreview] = useState24(false);
-    const [reopenEmployeeId, setReopenEmployeeId] = useState24(null);
+    const [weekStart, setWeekStart] = useState25("");
+    const [loading, setLoading] = useState25(false);
+    const [error, setError] = useState25(null);
+    const [cards, setCards] = useState25(null);
+    const [cardIndex, setCardIndex] = useState25(0);
+    const [approvedCards, setApprovedCards] = useState25([]);
+    const [payRates, setPayRates] = useState25({});
+    const [openShiftGroups, setOpenShiftGroups] = useState25([]);
+    const [submitResult, setSubmitResult] = useState25(null);
+    const [showBuildPreview, setShowBuildPreview] = useState25(false);
+    const [reopenEmployeeId, setReopenEmployeeId] = useState25(null);
     const load = async () => {
       if (!weekStart) return;
       setLoading(true);
@@ -39760,21 +40310,21 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     })()), submitResult && !submitResult.running && /* @__PURE__ */ React.createElement("div", { style: { marginTop: "1rem" } }, submitResult.results.map((r, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: "0.78rem", color: r.status === "ok" ? "#16a34a" : "#ef4444", marginBottom: "0.3rem" } }, /* @__PURE__ */ React.createElement("strong", null, r.employeeName, ":"), " ", r.detail)))));
   }
   function LaborDrillDown({ store, stores, th, user, users, laborData, onBack }) {
-    const [activeTab, setActiveTab] = useState24("hourly");
-    const [laborHoverHr, setLaborHoverHr] = useState24(null);
-    const [punches, setPunches] = useState24([]);
-    const [employees, setEmployees] = useState24([]);
-    const [storeHistory, setStoreHistory] = useState24(null);
-    const [hourlySales, setHourlySales] = useState24({});
-    const [scheduleShifts, setScheduleShifts] = useState24([]);
-    const [livePunches, setLivePunches] = useState24({});
-    const [liveSummary, setLiveSummary] = useState24(null);
-    const [loading, setLoading] = useState24(true);
-    const [fetchError, setFetchError] = useState24(false);
-    const [empExpanded, setEmpExpanded] = useState24(false);
-    const [weekSchedule, setWeekSchedule] = useState24(null);
-    const [expandedDay, setExpandedDay] = useState24(null);
-    const [empHourAdj, setEmpHourAdj] = useState24({});
+    const [activeTab, setActiveTab] = useState25("hourly");
+    const [laborHoverHr, setLaborHoverHr] = useState25(null);
+    const [punches, setPunches] = useState25([]);
+    const [employees, setEmployees] = useState25([]);
+    const [storeHistory, setStoreHistory] = useState25(null);
+    const [hourlySales, setHourlySales] = useState25({});
+    const [scheduleShifts, setScheduleShifts] = useState25([]);
+    const [livePunches, setLivePunches] = useState25({});
+    const [liveSummary, setLiveSummary] = useState25(null);
+    const [loading, setLoading] = useState25(true);
+    const [fetchError, setFetchError] = useState25(false);
+    const [empExpanded, setEmpExpanded] = useState25(false);
+    const [weekSchedule, setWeekSchedule] = useState25(null);
+    const [expandedDay, setExpandedDay] = useState25(null);
+    const [empHourAdj, setEmpHourAdj] = useState25({});
     const storeInfo = stores.find((s) => s.pc === store.pc) || {};
     const mgrName = storeMgrName(storeInfo, users) || "Unassigned";
     const todayStr = localDateStr(/* @__PURE__ */ new Date());
@@ -39785,7 +40335,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       d.setDate(d.getDate() + diff);
       return localDateStr(d);
     })();
-    useEffect20(() => {
+    useEffect21(() => {
       async function loadAll() {
         setLoading(true);
         const legalEntityId = store.paycor || storeInfo.paycor;
@@ -39911,7 +40461,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
       loadAll();
     }, [store.pc, store.paycor]);
-    useEffect20(() => {
+    useEffect21(() => {
       setWeekSchedule(null);
       setExpandedDay(null);
       setEmpHourAdj({});
@@ -40153,7 +40703,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         } }, /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, marginBottom: 3 } }, hrLong), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: O, marginRight: 6 } }), "Sales ", /* @__PURE__ */ React.createElement("strong", null, fmtDollars(h.sales))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: clr, marginRight: 6 } }), "Labor ", /* @__PURE__ */ React.createElement("strong", null, fmtDollars(h.labor)), h.sales > 0 && /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, " \xB7 ", pct.toFixed(1), "%")))
       );
     }
-    useEffect20(() => {
+    useEffect21(() => {
       if (activeTab !== "optimizer" || weekSchedule !== null) return;
       cloudLoad("pcg_schedule_" + store.pc).then((data) => {
         setWeekSchedule(data || {});
@@ -40374,9 +40924,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   function fmtPct(n) {
     return (n || 0).toFixed(1) + "%";
   }
-  function timeAgo(iso) {
-    if (!iso) return "\u2014";
-    const ms = Date.now() - new Date(iso).getTime();
+  function timeAgo(iso2) {
+    if (!iso2) return "\u2014";
+    const ms = Date.now() - new Date(iso2).getTime();
     const mins2 = Math.floor(ms / 6e4);
     if (mins2 < 60) return mins2 + "m ago";
     const hrs = Math.floor(mins2 / 60);
@@ -40384,22 +40934,22 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return Math.floor(hrs / 24) + "d ago";
   }
   function AdminLabor({ stores, districts, th, user, drillInStore, onClearDrillIn, users }) {
-    const [laborData, setLaborData] = useState24(null);
-    const [loading, setLoading] = useState24(true);
-    const [error, setError] = useState24(null);
-    const [selectedStore, setSelectedStore] = useState24(null);
-    useEffect20(() => {
+    const [laborData, setLaborData] = useState25(null);
+    const [loading, setLoading] = useState25(true);
+    const [error, setError] = useState25(null);
+    const [selectedStore, setSelectedStore] = useState25(null);
+    useEffect21(() => {
       if (selectedStore) window.scrollTo(0, 0);
     }, [selectedStore]);
-    const [timeFilter, setTimeFilter] = useState24("today");
-    const [districtFilter, setDistrictFilter] = useState24("all");
-    const [storeQuery, setStoreQuery] = useState24("");
-    const [viewDate, setViewDate] = useState24("");
-    const [pastMode, setPastMode] = useState24("day");
-    const [dayData, setDayData] = useState24(null);
-    const [dayLoading, setDayLoading] = useState24(false);
-    const [dayError, setDayError] = useState24(null);
-    useEffect20(() => {
+    const [timeFilter, setTimeFilter] = useState25("today");
+    const [districtFilter, setDistrictFilter] = useState25("all");
+    const [storeQuery, setStoreQuery] = useState25("");
+    const [viewDate, setViewDate] = useState25("");
+    const [pastMode, setPastMode] = useState25("day");
+    const [dayData, setDayData] = useState25(null);
+    const [dayLoading, setDayLoading] = useState25(false);
+    const [dayError, setDayError] = useState25(null);
+    useEffect21(() => {
       if (!viewDate) {
         setDayData(null);
         setDayError(null);
@@ -40428,7 +40978,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         cancelled = true;
       };
     }, [viewDate, pastMode]);
-    const [forecastData, setForecastData] = useState24({});
+    const [forecastData, setForecastData] = useState25({});
     const isDM = user?.userType === "dm";
     const isManager = user?.userType === "manager";
     const next7Days = React.useMemo(() => {
@@ -40446,10 +40996,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       });
     }, []);
     const todayStr = next7Days.find((d) => d.isToday)?.dateStr;
-    useEffect20(() => {
+    useEffect21(() => {
       if (isDM && user.district) setDistrictFilter(String(user.district));
     }, [isDM, user]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (drillInStore) {
         const store = stores.find((s) => s.pc === drillInStore);
         if (store) {
@@ -40458,7 +41008,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         if (onClearDrillIn) onClearDrillIn();
       }
     }, [drillInStore]);
-    const fetchLaborData = useCallback(async () => {
+    const fetchLaborData = useCallback2(async () => {
       try {
         const data = await cloudLoad("pcg_labor_v1");
         if (data) {
@@ -40472,10 +41022,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
       setLoading(false);
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       fetchLaborData();
     }, [fetchLaborData]);
-    useEffect20(() => {
+    useEffect21(() => {
       const id = setInterval(fetchLaborData, 60 * 60 * 1e3);
       return () => clearInterval(id);
     }, [fetchLaborData]);
@@ -40483,7 +41033,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       if (!isManager) return /* @__PURE__ */ new Set();
       return new Set(stores.filter((s) => isManagersStore(s, user)).map((s) => String(s.pc)));
     }, [isManager, stores, user]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!laborData?.stores) return;
       const pcs = Object.keys(laborData.stores);
       let cancelled = false;
@@ -40720,13 +41270,13 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     })));
   }
   function PnLStoreDetail({ store, th, onClose }) {
-    const [history, setHistory] = useState24(null);
+    const [history, setHistory] = useState25(null);
     const canvasRef = React.useRef(null);
     const chartRef = React.useRef(null);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad(`pcg_pnl_store_${store.pc}`).then((d) => setHistory(d?.daily || [])).catch(() => setHistory([]));
     }, [store.pc]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!canvasRef.current || typeof Chart === "undefined" || !history?.length) return;
       if (chartRef.current) {
         chartRef.current.destroy();
@@ -40771,13 +41321,13 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
           return { key: k, ...s, marginPct: s.revenue > 0 ? s.contribution / s.revenue * 100 : 0 };
         }).sort((a, b) => b.key.localeCompare(a.key)).slice(0, 8);
       };
-      const mondayOf = (iso) => {
-        const d = new Date(iso);
+      const mondayOf = (iso2) => {
+        const d = new Date(iso2);
         const day2 = (d.getDay() + 6) % 7;
         d.setDate(d.getDate() - day2);
         return d.toISOString().slice(0, 10);
       };
-      return { weekly: bucket(mondayOf), monthly: bucket((iso) => iso.slice(0, 7)) };
+      return { weekly: bucket(mondayOf), monthly: bucket((iso2) => iso2.slice(0, 7)) };
     }, [history]);
     const waterfall = [
       { label: "Revenue", value: store.revenue, color: "#3b82f6" },
@@ -40871,58 +41421,58 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       const f = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
       return f.format(/* @__PURE__ */ new Date());
     };
-    const [view, setView] = useState24(isManager ? "tasks" : "dashboard");
+    const [view, setView] = useState25(isManager ? "tasks" : "dashboard");
     const frameRef = React.useRef(null);
     const frameH = useFrameHeight(frameRef, 420, 20, view);
-    const [storePc, setStorePc] = useState24(isManager && myStore ? String(myStore.pc) : scopeStores[0]?.pc ? String(scopeStores[0].pc) : "");
-    const [date, setDate] = useState24(todayET());
-    const [seg, setSeg] = useState24("open");
-    const [data, setData] = useState24(null);
-    const [dash, setDash] = useState24(null);
-    const [rollup, setRollup] = useState24(null);
-    const [loading, setLoading] = useState24(false);
-    const [busyId, setBusyId] = useState24(null);
-    const [openEntry, setOpenEntry] = useState24(null);
-    const [entryVal, setEntryVal] = useState24("");
-    const [keypad, setKeypad] = useState24(null);
-    const [expandedId, setExpandedId] = useState24(null);
-    const [localAnswers, setLocalAnswers] = useState24({});
-    const [cas, setCas] = useState24(null);
-    const [caFilter, setCaFilter] = useState24("open");
-    const [loadingCAs, setLoadingCAs] = useState24(false);
-    const [gpsRows, setGpsRows] = useState24(null);
-    const [gpsLoading, setGpsLoading] = useState24(false);
-    const [gpsDays, setGpsDays] = useState24(7);
-    const [gpsTab, setGpsTab] = useState24("list");
-    const gpsMapDiv = useRef8(null);
-    const gpsMapRef = useRef8(null);
-    const gpsLayerRef = useRef8(null);
-    const [auditData, setAuditData] = useState24(null);
-    const [auditLoading, setAuditLoading] = useState24(false);
-    const [auditStore, setAuditStore] = useState24("");
-    const [auditFrom, setAuditFrom] = useState24("");
-    const [auditTo, setAuditTo] = useState24("");
-    const [auditPhotos, setAuditPhotos] = useState24(false);
-    const [auditPhotoUrls, setAuditPhotoUrls] = useState24({});
-    const [auditExporting, setAuditExporting] = useState24(false);
-    const auditRef = useRef8(null);
-    const [photoLightbox, setPhotoLightbox] = useState24(null);
-    const [photoUrls, setPhotoUrls] = useState24({});
-    const [merch, setMerch] = useState24(null);
-    const [merchPage, setMerchPage] = useState24(1);
-    const [merchLoading, setMerchLoading] = useState24(false);
-    const [merchAllDates, setMerchAllDates] = useState24(false);
+    const [storePc, setStorePc] = useState25(isManager && myStore ? String(myStore.pc) : scopeStores[0]?.pc ? String(scopeStores[0].pc) : "");
+    const [date, setDate] = useState25(todayET());
+    const [seg, setSeg] = useState25("open");
+    const [data, setData] = useState25(null);
+    const [dash, setDash] = useState25(null);
+    const [rollup, setRollup] = useState25(null);
+    const [loading, setLoading] = useState25(false);
+    const [busyId, setBusyId] = useState25(null);
+    const [openEntry, setOpenEntry] = useState25(null);
+    const [entryVal, setEntryVal] = useState25("");
+    const [keypad, setKeypad] = useState25(null);
+    const [expandedId, setExpandedId] = useState25(null);
+    const [localAnswers, setLocalAnswers] = useState25({});
+    const [cas, setCas] = useState25(null);
+    const [caFilter, setCaFilter] = useState25("open");
+    const [loadingCAs, setLoadingCAs] = useState25(false);
+    const [gpsRows, setGpsRows] = useState25(null);
+    const [gpsLoading, setGpsLoading] = useState25(false);
+    const [gpsDays, setGpsDays] = useState25(7);
+    const [gpsTab, setGpsTab] = useState25("list");
+    const gpsMapDiv = useRef9(null);
+    const gpsMapRef = useRef9(null);
+    const gpsLayerRef = useRef9(null);
+    const [auditData, setAuditData] = useState25(null);
+    const [auditLoading, setAuditLoading] = useState25(false);
+    const [auditStore, setAuditStore] = useState25("");
+    const [auditFrom, setAuditFrom] = useState25("");
+    const [auditTo, setAuditTo] = useState25("");
+    const [auditPhotos, setAuditPhotos] = useState25(false);
+    const [auditPhotoUrls, setAuditPhotoUrls] = useState25({});
+    const [auditExporting, setAuditExporting] = useState25(false);
+    const auditRef = useRef9(null);
+    const [photoLightbox, setPhotoLightbox] = useState25(null);
+    const [photoUrls, setPhotoUrls] = useState25({});
+    const [merch, setMerch] = useState25(null);
+    const [merchPage, setMerchPage] = useState25(1);
+    const [merchLoading, setMerchLoading] = useState25(false);
+    const [merchAllDates, setMerchAllDates] = useState25(false);
     const MERCH_PAGE_SIZE = 8;
-    const [rangeDays, setRangeDays] = useState24(14);
-    const [reportData, setReportData] = useState24(null);
-    const [reportLoading, setReportLoading] = useState24(false);
-    const [hist, setHist] = useState24(null);
-    const [histLoading, setHistLoading] = useState24(false);
-    const [histPage, setHistPage] = useState24(1);
-    const [histStatus, setHistStatus] = useState24("all");
-    const [tempLog, setTempLog] = useState24(null);
-    const [tempLoading, setTempLoading] = useState24(false);
-    const [tempPage, setTempPage] = useState24(1);
+    const [rangeDays, setRangeDays] = useState25(14);
+    const [reportData, setReportData] = useState25(null);
+    const [reportLoading, setReportLoading] = useState25(false);
+    const [hist, setHist] = useState25(null);
+    const [histLoading, setHistLoading] = useState25(false);
+    const [histPage, setHistPage] = useState25(1);
+    const [histStatus, setHistStatus] = useState25("all");
+    const [tempLog, setTempLog] = useState25(null);
+    const [tempLoading, setTempLoading] = useState25(false);
+    const [tempPage, setTempPage] = useState25(1);
     const byName = user?.name || user?.email || "user";
     const SHIFT_WINDOWS_CLIENT = {
       "1 AM": 0,
@@ -40941,7 +41491,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hour12: false }).formatToParts(/* @__PURE__ */ new Date());
       return parseInt(parts.find((p) => p.type === "hour").value) || 0;
     };
-    const api4 = useCallback(async (action, payload = {}) => {
+    const api4 = useCallback2(async (action, payload = {}) => {
       const r = await fetch("/.netlify/functions/tasks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -40949,10 +41499,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       });
       return r.json();
     }, []);
-    const geoRef = useRef8(null);
+    const geoRef = useRef9(null);
     const GEO_OPTS = { enableHighAccuracy: false, maximumAge: 6e4, timeout: 8e3 };
     const locDefaultOn = user?.userType === "store_tablet";
-    const [shareLoc, setShareLoc] = useState24(() => {
+    const [shareLoc, setShareLoc] = useState25(() => {
       try {
         const v = localStorage.getItem("pcg_share_location");
         if (v === "1") return true;
@@ -40962,21 +41512,21 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         return locDefaultOn;
       }
     });
-    const [locAsked, setLocAsked] = useState24(() => {
+    const [locAsked, setLocAsked] = useState25(() => {
       try {
         return localStorage.getItem("pcg_share_location") != null;
       } catch {
         return true;
       }
     });
-    const [locDenied, setLocDenied] = useState24(false);
+    const [locDenied, setLocDenied] = useState25(false);
     const persistLoc = (on) => {
       try {
         localStorage.setItem("pcg_share_location", on ? "1" : "0");
       } catch {
       }
     };
-    useEffect20(() => {
+    useEffect21(() => {
       if (!navigator.permissions?.query) return;
       let perm;
       navigator.permissions.query({ name: "geolocation" }).then((p) => {
@@ -41031,7 +41581,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       if (enable) enableLocation();
       else disableLocation();
     };
-    const getLocation = useCallback(() => new Promise((resolve) => {
+    const getLocation = useCallback2(() => new Promise((resolve) => {
       if (!shareLoc || !navigator.geolocation) return resolve(null);
       const c = geoRef.current;
       if (c && Date.now() - c.at < 12e4) return resolve({ lat: c.lat, lng: c.lng, accuracy: c.accuracy });
@@ -41052,7 +41602,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       const label = onsite === true ? "\u{1F4CD} On-site" : onsite === false ? `\u{1F4CD} Off-site${dist ? " \xB7 " + dist : ""}` : "\u{1F4CD} Located";
       return /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.62rem", fontWeight: 800, color: c, background: `${c}1e`, border: `1px solid ${c}55`, borderRadius: 999, padding: "0.08rem 0.45rem", whiteSpace: "nowrap" } }, label);
     };
-    const loadStore = useCallback(async (silent = false) => {
+    const loadStore = useCallback2(async (silent = false) => {
       if (!storePc) return;
       if (!silent) setLoading(true);
       if (view === "dashboard") {
@@ -41085,14 +41635,14 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
       if (!silent) setLoading(false);
     }, [api4, storePc, date, view]);
-    const loadRollup = useCallback(async () => {
+    const loadRollup = useCallback2(async () => {
       setLoading(true);
       const r = await api4("rollup", { date, district: isDM ? user?.district : null });
       const own = user?.userType === "director" ? new Set(scopeStores.map((st) => String(st.pc))) : null;
       setRollup(r && Array.isArray(r.stores) ? own ? { ...r, stores: r.stores.filter((st) => own.has(String(st.pc))) } : r : { stores: [] });
       setLoading(false);
     }, [api4, date, isDM, user, scopeStores]);
-    const loadCAs = useCallback(async () => {
+    const loadCAs = useCallback2(async () => {
       setLoadingCAs(true);
       const r = await api4("list_corrective_actions", {
         store_pc: isManager ? myStore ? String(myStore.pc) : "" : null,
@@ -41102,7 +41652,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       setCas((r.corrective_actions || []).filter((ca) => !own || own.has(String(ca.store_pc))));
       setLoadingCAs(false);
     }, [api4, isManager, myStore, isDM, user, scopeStores]);
-    const loadGps = useCallback(async () => {
+    const loadGps = useCallback2(async () => {
       setGpsLoading(true);
       try {
         const to = todayET();
@@ -41116,7 +41666,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setGpsLoading(false);
       }
     }, [api4, gpsDays, scopeStores]);
-    const loadMerch = useCallback(async () => {
+    const loadMerch = useCallback2(async () => {
       setMerchLoading(true);
       try {
         const r = await api4("merchandising", { userId: user?.id, store_pcs: scopeStores.map((s) => String(s.pc)), date: merchAllDates ? null : date, page: merchPage, page_size: MERCH_PAGE_SIZE });
@@ -41131,33 +41681,33 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setMerchLoading(false);
       }
     }, [api4, scopeStores, merchPage, date, merchAllDates]);
-    useEffect20(() => {
+    useEffect21(() => {
       setMerchPage(1);
     }, [date, merchAllDates]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (view === "tasks" || view === "dashboard") loadStore();
     }, [view, loadStore]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (view === "stores") loadRollup();
     }, [view, loadRollup]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (view === "cas") loadCAs();
     }, [view, loadCAs]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (view === "gps") loadGps();
     }, [view, gpsDays]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (view === "merchandising") loadMerch();
     }, [view, loadMerch]);
-    const rangeFromTo = useCallback(() => {
+    const rangeFromTo = useCallback2(() => {
       const to = todayET();
       const d = /* @__PURE__ */ new Date(to + "T12:00:00");
       d.setDate(d.getDate() - (rangeDays - 1));
       const from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       return { from, to };
     }, [rangeDays]);
-    const scopePcs = useCallback(() => scopeStores.map((s) => String(s.pc)), [scopeStores]);
-    const loadReports = useCallback(async () => {
+    const scopePcs = useCallback2(() => scopeStores.map((s) => String(s.pc)), [scopeStores]);
+    const loadReports = useCallback2(async () => {
       setReportLoading(true);
       try {
         const { from, to } = rangeFromTo();
@@ -41166,7 +41716,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setReportLoading(false);
       }
     }, [api4, scopePcs, rangeFromTo, user]);
-    const loadHistory = useCallback(async () => {
+    const loadHistory = useCallback2(async () => {
       setHistLoading(true);
       try {
         const { from, to } = rangeFromTo();
@@ -41175,7 +41725,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setHistLoading(false);
       }
     }, [api4, scopePcs, rangeFromTo, histStatus, histPage, user]);
-    const loadTemp = useCallback(async () => {
+    const loadTemp = useCallback2(async () => {
       setTempLoading(true);
       try {
         const { from, to } = rangeFromTo();
@@ -41184,23 +41734,23 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setTempLoading(false);
       }
     }, [api4, scopePcs, rangeFromTo, tempPage, user]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (view === "reports") loadReports();
     }, [view, loadReports]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (view === "history") loadHistory();
     }, [view, loadHistory]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (view === "temp") loadTemp();
     }, [view, loadTemp]);
-    useEffect20(() => {
+    useEffect21(() => {
       setHistPage(1);
       setTempPage(1);
     }, [rangeDays]);
-    useEffect20(() => {
+    useEffect21(() => {
       setHistPage(1);
     }, [histStatus]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (view !== "gps" || gpsTab !== "map" || !gpsRows || !gpsMapDiv.current || !window.L) return;
       const L3 = window.L;
       if (!gpsMapRef.current) {
@@ -41232,7 +41782,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         }
       }, 150);
     }, [view, gpsTab, gpsRows, th.dark, stores]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (view === "gps" && gpsTab === "map") return;
       if (gpsMapRef.current) {
         try {
@@ -41243,7 +41793,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         gpsLayerRef.current = null;
       }
     }, [view, gpsTab]);
-    useEffect20(() => () => {
+    useEffect21(() => () => {
       if (gpsMapRef.current) {
         try {
           gpsMapRef.current.remove();
@@ -41254,7 +41804,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
     }, []);
     const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    useEffect20(() => {
+    useEffect21(() => {
       if (view !== "audit" || auditTo) return;
       const to = todayET();
       const d = /* @__PURE__ */ new Date(to + "T12:00:00");
@@ -41263,7 +41813,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       setAuditTo(to);
       if (!auditStore) setAuditStore(scopeStores[0]?.pc ? String(scopeStores[0].pc) : "");
     }, [view]);
-    const loadAudit = useCallback(async () => {
+    const loadAudit = useCallback2(async () => {
       if (!auditStore || !auditFrom || !auditTo) return;
       setAuditLoading(true);
       setAuditData(null);
@@ -41275,7 +41825,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setAuditLoading(false);
       }
     }, [api4, auditStore, auditFrom, auditTo]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!auditPhotos || !auditData) return;
       const need = (auditData.tasks || []).filter((t) => t.has_photo && auditPhotoUrls[t.id] === void 0);
       if (!need.length) return;
@@ -41305,7 +41855,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setAuditExporting(false);
       }
     };
-    useEffect20(() => {
+    useEffect21(() => {
       if (view !== "tasks" && view !== "dashboard") return;
       const id = setInterval(() => loadStore(true), 25e3);
       return () => clearInterval(id);
@@ -41854,24 +42404,24 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     })()), photoLightbox && /* @__PURE__ */ React.createElement("div", { onClick: () => setPhotoLightbox(null), style: { position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,0.88)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => setPhotoLightbox(null), style: { position: "absolute", top: 16, right: 16, background: "rgba(255,255,255,0.15)", border: "none", borderRadius: "50%", width: 40, height: 40, color: "#fff", fontSize: "1.2rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" } }, "\u2715"), /* @__PURE__ */ React.createElement("img", { src: photoLightbox, alt: "Full size photo", onClick: (e) => e.stopPropagation(), style: { maxWidth: "100%", maxHeight: "90vh", borderRadius: 12, objectFit: "contain", boxShadow: "0 8px 40px rgba(0,0,0,0.6)" } }))))));
   }
   function ImpactRadar({ th, user, dark, salesWeeks }) {
-    const [eventAddr, setEventAddr] = useState24("2310 W Passyunk Ave, Philadelphia, PA 19145");
-    const [eventLatLng, setEventLatLng] = useState24(null);
-    const [eventDate, setEventDate] = useState24("2025-12-28");
-    const [weeksBefore, setWeeksBefore] = useState24(13);
-    const [weeksAfter, setWeeksAfter] = useState24("");
-    const [coords, setCoords] = useState24(null);
-    const [ranked, setRanked] = useState24([]);
-    const [impactedPc, setImpactedPc] = useState24(null);
-    const [controlPcs, setControlPcs] = useState24([]);
-    const [status, setStatus] = useState24("");
-    const [busy, setBusy] = useState24(false);
-    const [results, setResults] = useState24(null);
-    const chartCanvas = useRef8(null);
-    const chartRef = useRef8(null);
-    const mapDiv = useRef8(null);
-    const mapRef = useRef8(null);
-    const [radiusMi, setRadiusMi] = useState24(1);
-    const histCache = useRef8(/* @__PURE__ */ new Map());
+    const [eventAddr, setEventAddr] = useState25("2310 W Passyunk Ave, Philadelphia, PA 19145");
+    const [eventLatLng, setEventLatLng] = useState25(null);
+    const [eventDate, setEventDate] = useState25("2025-12-28");
+    const [weeksBefore, setWeeksBefore] = useState25(13);
+    const [weeksAfter, setWeeksAfter] = useState25("");
+    const [coords, setCoords] = useState25(null);
+    const [ranked, setRanked] = useState25([]);
+    const [impactedPc, setImpactedPc] = useState25(null);
+    const [controlPcs, setControlPcs] = useState25([]);
+    const [status, setStatus] = useState25("");
+    const [busy, setBusy] = useState25(false);
+    const [results, setResults] = useState25(null);
+    const chartCanvas = useRef9(null);
+    const chartRef = useRef9(null);
+    const mapDiv = useRef9(null);
+    const mapRef = useRef9(null);
+    const [radiusMi, setRadiusMi] = useState25(1);
+    const histCache = useRef9(/* @__PURE__ */ new Map());
     async function compute() {
       if (!impactedPc) return;
       setBusy(true);
@@ -42028,7 +42578,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       doc.text("Source: Dunkin\u2019 Pulse POS net sales. Distances are geocoded centroid estimates (US Census).", margin, 10.7);
       doc.save(`impact-${imp.name.replace(/\s+/g, "-")}-${eventDate}.pdf`);
     }
-    useEffect20(() => {
+    useEffect21(() => {
       (async () => {
         let c = await cloudLoad(COORDS_BLOB);
         if (!c || Object.keys(c).length < STORES_SEED.length) {
@@ -42075,7 +42625,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
       setBusy(false);
     }
-    useEffect20(() => {
+    useEffect21(() => {
       if (!eventLatLng || !coords) return;
       const rows = openStoreList().filter((s) => coords[s.pc]).map((s) => ({
         pc: s.pc,
@@ -42089,7 +42639,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setControlPcs(pickControls(rows, rows[0].pc, 3).map((s) => s.pc));
       }
     }, [eventLatLng, coords]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!results || !chartCanvas.current || !window.Chart) return;
       if (chartRef.current) {
         chartRef.current.destroy();
@@ -42125,7 +42675,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         }
       };
     }, [results, dark]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!eventLatLng || !mapDiv.current || !window.L) return;
       if (!mapRef.current) {
         mapRef.current = window.L.map(mapDiv.current).setView([eventLatLng.lat, eventLatLng.lng], 13);
@@ -42165,7 +42715,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
       map.setView([eventLatLng.lat, eventLatLng.lng], 13);
     }, [eventLatLng, coords, ranked, results, radiusMi, impactedPc]);
-    useEffect20(() => () => {
+    useEffect21(() => () => {
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
@@ -42179,22 +42729,22 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     })(), /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { style: { textAlign: "left", color: th.muted, fontSize: 12 } }, /* @__PURE__ */ React.createElement("th", { style: { padding: 6 } }, "Store"), /* @__PURE__ */ React.createElement("th", null, "Distance"), /* @__PURE__ */ React.createElement("th", null, "Before $/wk"), /* @__PURE__ */ React.createElement("th", null, "After $/wk"), /* @__PURE__ */ React.createElement("th", null, "%\u0394"), /* @__PURE__ */ React.createElement("th", null, "Weeks"))), /* @__PURE__ */ React.createElement("tbody", null, [results.impacted, ...results.controls].map((row, i) => /* @__PURE__ */ React.createElement("tr", { key: row.pc, style: { borderTop: `1px solid ${th.sidebarBorder}`, fontWeight: i === 0 ? 700 : 400 } }, /* @__PURE__ */ React.createElement("td", { style: { padding: 6 } }, row.name, i === 0 ? " (impacted)" : ""), /* @__PURE__ */ React.createElement("td", null, row.distance != null ? `${row.distance.toFixed(1)} mi` : "\u2014"), /* @__PURE__ */ React.createElement("td", null, fmtDollars(row.avgBefore)), /* @__PURE__ */ React.createElement("td", null, fmtDollars(row.avgAfter)), /* @__PURE__ */ React.createElement("td", { style: { color: row.deltaPct < -15 ? "#dc2626" : row.deltaPct < -7 ? "#d97706" : th.text } }, fmtPct(row.deltaPct)), /* @__PURE__ */ React.createElement("td", { style: { color: row.weeksBeforeUsed < weeksBefore ? "#d97706" : th.muted } }, row.weeksBeforeUsed, "/", row.weeksAfterUsed, row.weeksBeforeUsed < weeksBefore ? " \u26A0" : ""))))), /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: 11, marginTop: 8 } }, "Source: ", results.impacted.source === "scorecard" ? `uploaded weekly scorecards (${results.impacted.weeksAvailable} wks available for the impacted store)` : `Pulse net sales via labor blobs (~13-week retention; ${results.impacted.weeksAvailable} wks available)`, ". \u26A0 = fewer weeks than requested.")));
   }
   function AdminNdcp({ th, user }) {
-    const [orders, setOrders] = useState24(null);
-    const [err, setErr] = useState24(null);
-    const [q, setQ] = useState24("");
-    const [storeFilter, setStoreFilter] = useState24("");
-    const [sel, setSel] = useState24(null);
-    const [detail, setDetail] = useState24(null);
-    const [detailLoading, setDetailLoading] = useState24(false);
+    const [orders, setOrders] = useState25(null);
+    const [err, setErr] = useState25(null);
+    const [q, setQ] = useState25("");
+    const [storeFilter, setStoreFilter] = useState25("");
+    const [sel, setSel] = useState25(null);
+    const [detail, setDetail] = useState25(null);
+    const [detailLoading, setDetailLoading] = useState25(false);
     const todayISO = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
     const ago3 = (days) => new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
-    const [from, setFrom] = useState24(ago3(13 * 7));
-    const [to, setTo] = useState24(todayISO);
-    const [view, setView] = useState24("weekly");
-    const [summary, setSummary] = useState24(null);
-    const [labor, setLabor] = useState24(null);
-    const [expandWeek, setExpandWeek] = useState24(null);
-    const [expandDist, setExpandDist] = useState24(null);
+    const [from, setFrom] = useState25(ago3(13 * 7));
+    const [to, setTo] = useState25(todayISO);
+    const [view, setView] = useState25("weekly");
+    const [summary, setSummary] = useState25(null);
+    const [labor, setLabor] = useState25(null);
+    const [expandWeek, setExpandWeek] = useState25(null);
+    const [expandDist, setExpandDist] = useState25(null);
     const dcpPct = (spend, sales) => {
       if (spend == null || sales == null) return null;
       const sp = +spend, sl = +sales;
@@ -42206,7 +42756,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     }).then((r) => r.json());
-    useEffect20(() => {
+    useEffect21(() => {
       setOrders(null);
       setErr(null);
       const f = (action, extra = {}) => api4({ action, from, to, ...extra });
@@ -42221,16 +42771,16 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setOrders([]);
       });
     }, [from, to]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_labor_v1").then(setLabor).catch(() => {
       });
     }, []);
-    const fmtDate2 = (o) => {
+    const fmtDate3 = (o) => {
       if (o && o.date_ordered) return String(o.date_ordered).trim();
       const ymd = String(o?.email_date || "").slice(0, 10).split("-");
       return ymd.length === 3 ? `${ymd[1]}/${ymd[2]}/${ymd[0]}` : "\u2014";
     };
-    const num2 = (v) => v == null ? 0 : Number(v);
+    const num3 = (v) => v == null ? 0 : Number(v);
     const openDetail = (orderNumber) => {
       setSel(orderNumber);
       setDetail(null);
@@ -42252,8 +42802,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       if (!ql) return true;
       return String(o.order_number || "").toLowerCase().includes(ql) || String(storeName(o) || "").toLowerCase().includes(ql) || String(o.account || "").toLowerCase().includes(ql);
     });
-    const totalSpend = filtered.reduce((s, o) => s + num2(o.total_order), 0);
-    const revisedCount = filtered.filter((o) => num2(o.revisions) > 0).length;
+    const totalSpend = filtered.reduce((s, o) => s + num3(o.total_order), 0);
+    const revisedCount = filtered.filter((o) => num3(o.revisions) > 0).length;
     const dates = list.map((o) => String(o.email_date || "").slice(0, 10)).filter(Boolean).sort();
     const dateRange = dates.length ? `${dates[0]} \u2192 ${dates[dates.length - 1]}` : "\u2014";
     const O2 = "#FF671F";
@@ -42307,7 +42857,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
           style: { display: "flex", justifyContent: "space-between", padding: "0.35rem 0", borderTop: `1px solid ${th.sidebarBorder || "#3a3a3a"}`, cursor: "pointer", fontSize: "0.83rem" }
         },
         /* @__PURE__ */ React.createElement("span", { style: { color: th.text } }, storeName(o), " ", /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.72rem" } }, "#", o.order_number)),
-        /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 600 } }, fmtDollars(num2(o.total_order)))
+        /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 600 } }, fmtDollars(num3(o.total_order)))
       ))));
     })), view === "districts" && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 12 } }, !summary || !Object.keys(summary.byDistrict || {}).length ? /* @__PURE__ */ React.createElement("div", { style: { ...cardBox, textAlign: "center", color: th.muted } }, "No district data in range.") : Object.entries(summary.byDistrict).sort((a, b) => Number(a[0]) - Number(b[0])).map(([d, dist]) => {
       const open = expandDist === d;
@@ -42321,7 +42871,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 700 } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, marginRight: 6 } }, open ? "\u25BE" : "\u25B8"), districtLabel(d)),
         /* @__PURE__ */ React.createElement("span", { style: { display: "flex", gap: 18, alignItems: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.82rem" } }, dist.orders, " orders"), /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 800, minWidth: 90, textAlign: "right" } }, fmtDollars(dist.spend)))
       ), open && /* @__PURE__ */ React.createElement("div", { style: { borderTop: `1px solid ${th.sidebarBorder || "#3a3a3a"}` } }, distStores.map(([pc, s]) => /* @__PURE__ */ React.createElement("div", { key: pc, style: { display: "flex", justifyContent: "space-between", padding: "0.45rem 1.1rem 0.45rem 2rem", borderTop: `1px solid ${th.sidebarBorder || "#3a3a3a"}`, fontSize: "0.84rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.text } }, s.name, " ", /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.72rem" } }, "#", pc)), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", gap: 16 } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, s.orders, " orders"), /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 600, minWidth: 80, textAlign: "right" } }, fmtDollars(s.spend)))))));
-    }), summary && summary.unmapped && summary.unmapped.orders > 0 && /* @__PURE__ */ React.createElement("div", { style: { ...cardBox, border: "1px solid #f59e0b", display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: "#f59e0b", fontWeight: 700 } }, "\u26A0 Unmapped orders ", /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontWeight: 400, fontSize: "0.8rem" } }, "(account not matched to a store)")), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", gap: 18 } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.82rem" } }, summary.unmapped.orders, " orders"), /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 800 } }, fmtDollars(summary.unmapped.spend))))), view === "analysis" && /* @__PURE__ */ React.createElement(NdcpAnalysis, { th, summary, orders: list, labor, dcpPct, storeName, num: num2, O: O2, cardBox }), view === "orders" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 } }, /* @__PURE__ */ React.createElement(
+    }), summary && summary.unmapped && summary.unmapped.orders > 0 && /* @__PURE__ */ React.createElement("div", { style: { ...cardBox, border: "1px solid #f59e0b", display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: "#f59e0b", fontWeight: 700 } }, "\u26A0 Unmapped orders ", /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontWeight: 400, fontSize: "0.8rem" } }, "(account not matched to a store)")), /* @__PURE__ */ React.createElement("span", { style: { display: "flex", gap: 18 } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.82rem" } }, summary.unmapped.orders, " orders"), /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 800 } }, fmtDollars(summary.unmapped.spend))))), view === "analysis" && /* @__PURE__ */ React.createElement(NdcpAnalysis, { th, summary, orders: list, labor, dcpPct, storeName, num: num3, O: O2, cardBox }), view === "orders" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 } }, /* @__PURE__ */ React.createElement(
       "input",
       {
         value: q,
@@ -42339,8 +42889,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       /* @__PURE__ */ React.createElement("option", { value: "" }, "All stores (", stores.length, ")"),
       stores.map((s) => /* @__PURE__ */ React.createElement("option", { key: s, value: s }, s))
     )), /* @__PURE__ */ React.createElement("div", { style: { ...cardBox, padding: 0, overflow: "hidden" } }, /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { style: { background: th.card3 || th.bg, color: th.muted, textAlign: "left" } }, ["Store", "Order #", "Ordered", "Shipped", "Items", "Total", "Versions"].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { padding: "0.6rem 0.8rem", fontWeight: 700, whiteSpace: "nowrap", position: "sticky", top: 0 } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, filtered.length === 0 && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { colSpan: 7, style: { padding: "1.5rem", textAlign: "center", color: th.muted } }, "No orders match.")), filtered.map((o) => {
-      const delta2 = num2(o.total_order) - num2(o.orig_total);
-      const revised = num2(o.revisions) > 0;
+      const delta2 = num3(o.total_order) - num3(o.orig_total);
+      const revised = num3(o.revisions) > 0;
       return /* @__PURE__ */ React.createElement(
         "tr",
         {
@@ -42352,10 +42902,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         },
         /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.8rem", color: th.text } }, storeName(o), o.account && /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.72rem", marginLeft: 6 } }, "#", o.account)),
         /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.8rem", color: th.text, fontWeight: 600 } }, o.order_number),
-        /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.8rem", color: th.muted, whiteSpace: "nowrap" } }, fmtDate2(o)),
+        /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.8rem", color: th.muted, whiteSpace: "nowrap" } }, fmtDate3(o)),
         /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.8rem", color: th.muted, whiteSpace: "nowrap" } }, o.date_shipped || "\u2014"),
         /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.8rem", color: th.muted } }, o.item_count ?? "\u2014"),
-        /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.8rem", color: th.text, fontWeight: 700, whiteSpace: "nowrap" } }, fmtDollars(num2(o.total_order))),
+        /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.8rem", color: th.text, fontWeight: 700, whiteSpace: "nowrap" } }, fmtDollars(num3(o.total_order))),
         /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.8rem", whiteSpace: "nowrap" } }, revised ? /* @__PURE__ */ React.createElement("span", { title: `${o.revisions} revision(s)`, style: { fontSize: "0.72rem", fontWeight: 700, color: "#f59e0b", background: "#f59e0b1a", padding: "2px 8px", borderRadius: 999 } }, o.versions, "\xD7 ", delta2 !== 0 ? `(${delta2 > 0 ? "+" : ""}${fmtDollars(delta2)})` : "") : /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "original"))
       );
     }))))))), sel && /* @__PURE__ */ React.createElement(
@@ -42381,18 +42931,18 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
           });
           return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.82rem", marginBottom: 12 } }, latest.store_name, latest.account ? ` \xB7 acct #${latest.account}` : "", " \xB7 shipped ", latest.date_shipped || "\u2014", " \xB7 terms ", latest.terms || "\u2014"), versions.length > 1 && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", marginBottom: 6 } }, "Revision history"), versions.map((v, i) => {
             const prev = versions[i - 1];
-            const d = prev ? num2(v.total_order) - num2(prev.total_order) : 0;
-            return /* @__PURE__ */ React.createElement("div", { key: v.message_id || i, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.4rem 0.6rem", borderRadius: 8, background: i === versions.length - 1 ? `${O2}14` : "transparent", fontSize: "0.83rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.text } }, /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 700, color: v.email_type === "revision" ? "#f59e0b" : "#22c55e" } }, v.email_type === "revision" ? "Updated" : "New"), /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, marginLeft: 8 } }, v.date_ordered || String(v.email_date || "").slice(0, 10), " \xB7 ", v.item_count, " items")), /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 700 } }, fmtDollars(num2(v.total_order)), prev && d !== 0 && /* @__PURE__ */ React.createElement("span", { style: { color: d > 0 ? "#ef4444" : "#22c55e", fontSize: "0.75rem", marginLeft: 6 } }, d > 0 ? "+" : "", fmtDollars(d))));
-          })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 14, fontSize: "0.85rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Subtotal ", /* @__PURE__ */ React.createElement("b", { style: { color: th.text } }, fmtDollars(num2(latest.item_subtotal)))), /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Tax ", /* @__PURE__ */ React.createElement("b", { style: { color: th.text } }, fmtDollars(num2(latest.tax)))), /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Total ", /* @__PURE__ */ React.createElement("b", { style: { color: O2 } }, fmtDollars(num2(latest.total_order))))), Object.keys(groups).map((cat) => /* @__PURE__ */ React.createElement("div", { key: cat, style: { marginBottom: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, color: O2, fontSize: "0.82rem", marginBottom: 4 } }, cat), /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" } }, /* @__PURE__ */ React.createElement("tbody", null, groups[cat].map((it, j) => /* @__PURE__ */ React.createElement("tr", { key: j, style: { borderTop: `1px solid ${th.sidebarBorder || "#3a3a3a"}` } }, /* @__PURE__ */ React.createElement("td", { style: { padding: "0.3rem 0.5rem", color: th.muted, width: 40 } }, it.qtyOrdered), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.3rem 0.5rem", color: th.muted, width: 70 } }, it.itemNumber), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.3rem 0.5rem", color: th.text } }, it.desc), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.3rem 0.5rem", color: th.muted, textAlign: "right", whiteSpace: "nowrap" } }, fmtDollars(num2(it.price))), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.3rem 0.5rem", color: th.text, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap" } }, fmtDollars(num2(it.ext))))))))));
+            const d = prev ? num3(v.total_order) - num3(prev.total_order) : 0;
+            return /* @__PURE__ */ React.createElement("div", { key: v.message_id || i, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.4rem 0.6rem", borderRadius: 8, background: i === versions.length - 1 ? `${O2}14` : "transparent", fontSize: "0.83rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.text } }, /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 700, color: v.email_type === "revision" ? "#f59e0b" : "#22c55e" } }, v.email_type === "revision" ? "Updated" : "New"), /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, marginLeft: 8 } }, v.date_ordered || String(v.email_date || "").slice(0, 10), " \xB7 ", v.item_count, " items")), /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 700 } }, fmtDollars(num3(v.total_order)), prev && d !== 0 && /* @__PURE__ */ React.createElement("span", { style: { color: d > 0 ? "#ef4444" : "#22c55e", fontSize: "0.75rem", marginLeft: 6 } }, d > 0 ? "+" : "", fmtDollars(d))));
+          })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 14, fontSize: "0.85rem" } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Subtotal ", /* @__PURE__ */ React.createElement("b", { style: { color: th.text } }, fmtDollars(num3(latest.item_subtotal)))), /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Tax ", /* @__PURE__ */ React.createElement("b", { style: { color: th.text } }, fmtDollars(num3(latest.tax)))), /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, "Total ", /* @__PURE__ */ React.createElement("b", { style: { color: O2 } }, fmtDollars(num3(latest.total_order))))), Object.keys(groups).map((cat) => /* @__PURE__ */ React.createElement("div", { key: cat, style: { marginBottom: 12 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, color: O2, fontSize: "0.82rem", marginBottom: 4 } }, cat), /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" } }, /* @__PURE__ */ React.createElement("tbody", null, groups[cat].map((it, j) => /* @__PURE__ */ React.createElement("tr", { key: j, style: { borderTop: `1px solid ${th.sidebarBorder || "#3a3a3a"}` } }, /* @__PURE__ */ React.createElement("td", { style: { padding: "0.3rem 0.5rem", color: th.muted, width: 40 } }, it.qtyOrdered), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.3rem 0.5rem", color: th.muted, width: 70 } }, it.itemNumber), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.3rem 0.5rem", color: th.text } }, it.desc), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.3rem 0.5rem", color: th.muted, textAlign: "right", whiteSpace: "nowrap" } }, fmtDollars(num3(it.price))), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.3rem 0.5rem", color: th.text, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap" } }, fmtDollars(num3(it.ext))))))))));
         })())
       )
     ));
   }
-  function NdcpAnalysis({ th, summary, orders, labor, dcpPct, storeName, num: num2, O: O2, cardBox }) {
+  function NdcpAnalysis({ th, summary, orders, labor, dcpPct, storeName, num: num3, O: O2, cardBox }) {
     const canvasRef = React.useRef(null);
     const chartRef = React.useRef(null);
     const weeks = React.useMemo(() => Object.entries(summary && summary.byWeek || {}).sort((a, b) => a[0].localeCompare(b[0])), [summary]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!canvasRef.current || typeof Chart === "undefined" || !weeks.length) return;
       if (chartRef.current) {
         chartRef.current.destroy();
@@ -42436,7 +42986,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       const spendByPc = {};
       for (const o of orders || []) {
         if (o.weekKey !== latestWeek || !o.pc) continue;
-        spendByPc[o.pc] = (spendByPc[o.pc] || 0) + num2(o.total_order);
+        spendByPc[o.pc] = (spendByPc[o.pc] || 0) + num3(o.total_order);
       }
       const laborStores = labor && labor.stores || {};
       return Object.entries(spendByPc).map(([pc, spend]) => {
@@ -42450,16 +43000,16 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { ...cardBox } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 } }, "Weekly spend trend"), weeks.length ? /* @__PURE__ */ React.createElement("div", { style: { height: 240 } }, /* @__PURE__ */ React.createElement("canvas", { ref: canvasRef })) : /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.85rem" } }, "No weekly data in range.")), /* @__PURE__ */ React.createElement("div", { style: { ...cardBox } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 } }, "Category breakdown ", /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 400, textTransform: "none" } }, "(orders in range)")), categories.length ? categories.map(([label, amt]) => /* @__PURE__ */ React.createElement("div", { key: label, style: { marginBottom: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.84rem", marginBottom: 3 } }, /* @__PURE__ */ React.createElement("span", { style: { color: th.text } }, label), /* @__PURE__ */ React.createElement("span", { style: { color: th.text, fontWeight: 700 } }, fmtDollars(amt))), /* @__PURE__ */ React.createElement("div", { style: { height: 6, background: th.card3 || th.bg, borderRadius: 999 } }, /* @__PURE__ */ React.createElement("div", { style: { height: 6, width: `${catMax > 0 ? amt / catMax * 100 : 0}%`, background: O2, borderRadius: 999 } })))) : /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.85rem" } }, "No category data on the loaded orders.")), /* @__PURE__ */ React.createElement("div", { style: { ...cardBox } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", fontWeight: 700, color: th.muted, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 } }, "DCP% by store ", latestWeek ? `\xB7 week of ${latestWeek}` : ""), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.74rem", color: th.muted, marginBottom: 10 } }, "NDCP spend \xF7 Pulse net sales (latest week). Green \u226420% \xB7 Amber 20\u201322% \xB7 Red >22%. \u201C\u2014\u201D = sales unavailable."), dcpRows.length ? /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.84rem" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { style: { color: th.muted, textAlign: "left" } }, ["Store", "NDCP spend", "Net sales", "DCP%"].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { padding: "0.4rem 0.5rem", fontWeight: 700 } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, dcpRows.map((r) => /* @__PURE__ */ React.createElement("tr", { key: r.pc, style: { borderTop: `1px solid ${th.sidebarBorder || "#3a3a3a"}` } }, /* @__PURE__ */ React.createElement("td", { style: { padding: "0.4rem 0.5rem", color: th.text } }, r.name, " ", /* @__PURE__ */ React.createElement("span", { style: { color: th.muted, fontSize: "0.72rem" } }, "#", r.pc)), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.4rem 0.5rem", color: th.text } }, fmtDollars(r.spend)), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.4rem 0.5rem", color: th.muted } }, r.sales != null ? fmtDollars(r.sales) : "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.4rem 0.5rem", fontWeight: 800, color: dcpColor(r.pct) } }, r.pct != null ? `${r.pct}%` : "\u2014"))))) : /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.85rem" } }, "No store spend for the latest week in range.")));
   }
   function AdminPnL({ stores, th, user, drillInStore, onClearDrillIn }) {
-    const [pnl, setPnl] = useState24(null);
-    const [loading, setLoading] = useState24(true);
-    const [error, setError] = useState24(null);
-    const [selectedStore, setSelectedStore] = useState24(null);
-    useEffect20(() => {
+    const [pnl, setPnl] = useState25(null);
+    const [loading, setLoading] = useState25(true);
+    const [error, setError] = useState25(null);
+    const [selectedStore, setSelectedStore] = useState25(null);
+    useEffect21(() => {
       if (selectedStore) window.scrollTo(0, 0);
     }, [selectedStore]);
     const isDM = user?.userType === "dm";
     const isManager = user?.userType === "manager";
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_pnl_live_v1").then((d) => {
         if (d?.stores) {
           setPnl(d);
@@ -42492,7 +43042,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       const p = (n) => a.revenue > 0 ? n / a.revenue * 100 : 0;
       return { ...a, marginPct: p(a.contribution), laborPct: p(a.labor), cogsPct: p(a.cogs) };
     }, [ranked]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (drillInStore && pnl?.stores) {
         const match = pnl.stores.find((s) => String(s.pc) === String(drillInStore));
         if (match) setSelectedStore(match);
@@ -42698,8 +43248,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   }
   var QUICKFIND_HUB_LABELS = { "ops-hub": "Operations", "team-hub": "Team & Sites", "system-hub": "System", "tools-hub": "Tools", finance: "Finance" };
   function QuickFindBar({ th, tabs, onNavigate, compact }) {
-    const [query, setQuery] = useState24("");
-    const [showSuggestions, setShowSuggestions] = useState24(false);
+    const [query, setQuery] = useState25("");
+    const [showSuggestions, setShowSuggestions] = useState25(false);
     const matches = React.useMemo(() => {
       const q = query.trim().toLowerCase();
       if (!q) return [];
@@ -42835,11 +43385,11 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const canNdcp = isAdmin || isOfficeStaff;
     const canCash = isAdmin || isOfficeStaff || isDM;
     const finSub = (id) => accessSubOn(accessOverrides, user?.userType, "finance", id);
-    const [viewMode, setViewMode] = useState24("overview");
-    const [hubQuery, setHubQuery] = useState24("");
-    const [pnlOv, setPnlOv] = useState24(null);
-    const [expPending, setExpPending] = useState24(null);
-    useEffect20(() => {
+    const [viewMode, setViewMode] = useState25("overview");
+    const [hubQuery, setHubQuery] = useState25("");
+    const [pnlOv, setPnlOv] = useState25(null);
+    const [expPending, setExpPending] = useState25(null);
+    useEffect21(() => {
       if (viewMode !== "overview") return;
       if (canPnl && !pnlOv) cloudLoad("pcg_pnl_live_v1").then((d) => {
         if (d?.stores) setPnlOv(d);
@@ -43156,9 +43706,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   var teHours = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function useTickedNumber2(value, ms = 500) {
     const target = Number(value) || 0;
-    const [shown, setShown] = useState24(target);
-    const fromRef = useRef8(target);
-    useEffect20(() => {
+    const [shown, setShown] = useState25(target);
+    const fromRef = useRef9(target);
+    useEffect21(() => {
       const from = fromRef.current;
       if (teReducedMotion() || Math.abs(from - target) < 5e-3) {
         fromRef.current = target;
@@ -43276,20 +43826,20 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       d.setDate(d.getDate() - 14);
       return tipsFormatISODate(d);
     })();
-    const [storePc, setStorePc] = useState24("");
-    const [roster, setRoster] = useState24(null);
-    const [rosterLoading, setRosterLoading] = useState24(false);
-    const [personQuery, setPersonQuery] = useState24("");
-    const [person, setPerson] = useState24(null);
-    const [startDate, setStartDate] = useState24(twoWeeksAgo);
-    const [endDate, setEndDate] = useState24(yesterday);
-    const [days, setDays] = useState24(null);
-    const [edits, setEdits] = useState24({});
-    const [loading, setLoading] = useState24(false);
-    const [saving, setSaving] = useState24(false);
-    const [error, setError] = useState24(null);
-    const [result, setResult] = useState24(null);
-    const [reason, setReason] = useState24("");
+    const [storePc, setStorePc] = useState25("");
+    const [roster, setRoster] = useState25(null);
+    const [rosterLoading, setRosterLoading] = useState25(false);
+    const [personQuery, setPersonQuery] = useState25("");
+    const [person, setPerson] = useState25(null);
+    const [startDate, setStartDate] = useState25(twoWeeksAgo);
+    const [endDate, setEndDate] = useState25(yesterday);
+    const [days, setDays] = useState25(null);
+    const [edits, setEdits] = useState25({});
+    const [loading, setLoading] = useState25(false);
+    const [saving, setSaving] = useState25(false);
+    const [error, setError] = useState25(null);
+    const [result, setResult] = useState25(null);
+    const [reason, setReason] = useState25("");
     const selectedStore = stores.find((s) => String(s.pc) === String(storePc));
     const api4 = async (body) => {
       const res = await fetch("/.netlify/functions/tips-manual-edit", {
@@ -43362,7 +43912,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       setSaving(false);
     };
     const filteredRoster = (roster || []).filter((r) => !personQuery.trim() || r.name.toLowerCase().includes(personQuery.trim().toLowerCase())).slice(0, 12);
-    const dayLabel2 = (iso) => (/* @__PURE__ */ new Date(`${iso}T12:00:00`)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+    const dayLabel2 = (iso2) => (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
     const cell = { padding: "0.6rem 0.9rem", borderTop: `1px solid ${th.cardBorder}`, fontSize: "0.88rem", color: th.text, verticalAlign: "middle" };
     const headCell = { textAlign: "left", padding: "0.6rem 0.9rem", color: th.muted, fontSize: "0.8rem", fontWeight: 600, background: th.card2 };
     const fieldLabel = { display: "flex", flexDirection: "column", gap: "0.3rem", fontSize: "0.8rem", color: th.muted };
@@ -43428,25 +43978,25 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     })))), /* @__PURE__ */ React.createElement("div", { style: { padding: "0.9rem 1.1rem", borderTop: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("label", { style: { display: "block", fontSize: "0.88rem", fontWeight: 600, color: th.text, marginBottom: "0.35rem" } }, "Correction reason"), /* @__PURE__ */ React.createElement("textarea", { rows: 2, className: "te-input", placeholder: "Correction reason (optional, saved on every changed day)\u2026", value: reason, onChange: (e) => setReason(e.target.value), style: { ...inp(th), width: "100%", resize: "vertical", fontFamily: FONTS.body, fontSize: "0.92rem" } })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "0.9rem", padding: "0.85rem 1.1rem", borderTop: `1px solid ${th.cardBorder}`, background: th.card2, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { "aria-live": "polite", style: { fontSize: "0.84rem", color: th.muted, marginRight: "auto" } }, /* @__PURE__ */ React.createElement(TeTicker, { value: checkedDays.length, format: (v) => Math.round(v), style: { fontWeight: 700, color: th.text } }), " day", checkedDays.length !== 1 ? "s" : "", " selected"), /* @__PURE__ */ React.createElement("button", { type: "button", className: "te-btn", onClick: apply, disabled: saving || !checkedDays.length, style: { ...btn(th, { padding: "0.6rem 1.2rem", fontSize: "0.92rem", minHeight: 40 }), opacity: saving || !checkedDays.length ? 0.5 : 1 } }, saving ? "Saving\u2026" : `Apply to ${checkedDays.length} day${checkedDays.length !== 1 ? "s" : ""}`))));
   }
   function TipsEditor({ th, stores, user, onGoToReport }) {
-    const [mode, setMode] = useState24("day");
+    const [mode, setMode] = useState25("day");
     const todayStr = tipsFormatISODate(/* @__PURE__ */ new Date());
-    const [storePc, setStorePc] = useState24("");
-    const [dateStr, setDateStr] = useState24(todayStr);
-    const [loading, setLoading] = useState24(false);
-    const [error, setError] = useState24(null);
-    const [store, setStore] = useState24(null);
-    const [crew, setCrew] = useState24([]);
-    const [saving, setSaving] = useState24(false);
-    const [savedMsg, setSavedMsg] = useState24(null);
-    const [reason, setReason] = useState24("");
-    const [roster, setRoster] = useState24(null);
-    const [rosterLoading, setRosterLoading] = useState24(false);
-    const [rosterQuery, setRosterQuery] = useState24("");
-    const [showRoster, setShowRoster] = useState24(false);
-    const [hoverKey, setHoverKey] = useState24(null);
-    const [leavingKeys, setLeavingKeys] = useState24([]);
-    const [justSaved, setJustSaved] = useState24(false);
-    const [addedKeys, setAddedKeys] = useState24([]);
+    const [storePc, setStorePc] = useState25("");
+    const [dateStr, setDateStr] = useState25(todayStr);
+    const [loading, setLoading] = useState25(false);
+    const [error, setError] = useState25(null);
+    const [store, setStore] = useState25(null);
+    const [crew, setCrew] = useState25([]);
+    const [saving, setSaving] = useState25(false);
+    const [savedMsg, setSavedMsg] = useState25(null);
+    const [reason, setReason] = useState25("");
+    const [roster, setRoster] = useState25(null);
+    const [rosterLoading, setRosterLoading] = useState25(false);
+    const [rosterQuery, setRosterQuery] = useState25("");
+    const [showRoster, setShowRoster] = useState25(false);
+    const [hoverKey, setHoverKey] = useState25(null);
+    const [leavingKeys, setLeavingKeys] = useState25([]);
+    const [justSaved, setJustSaved] = useState25(false);
+    const [addedKeys, setAddedKeys] = useState25([]);
     const selectedStore = stores.find((s) => String(s.pc) === String(storePc));
     const pool = tipsRound2(store?.tipPool || 0);
     const totalHours = crew.reduce((sum, c) => sum + (Number(c.hours) || 0), 0);
@@ -43560,11 +44110,11 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       setReason("");
       setError(null);
     };
-    const dayTitle = (iso) => {
+    const dayTitle = (iso2) => {
       try {
-        return (/* @__PURE__ */ new Date(`${iso}T12:00:00`)).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+        return (/* @__PURE__ */ new Date(`${iso2}T12:00:00`)).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
       } catch {
-        return iso;
+        return iso2;
       }
     };
     const fieldLabel = { display: "flex", flexDirection: "column", gap: "0.3rem", fontSize: "0.8rem", color: th.muted };
@@ -43635,14 +44185,14 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   }
   function EmployeeHoursReport({ th, stores, user }) {
     const todayStr = tipsFormatISODate(/* @__PURE__ */ new Date());
-    const [storePc, setStorePc] = useState24("");
-    const [startDate, setStartDate] = useState24("");
-    const [endDate, setEndDate] = useState24("");
-    const [status, setStatus] = useState24(null);
-    const [step, setStep] = useState24("");
-    const [error, setError] = useState24(null);
-    const [result, setResult] = useState24(null);
-    const pollRef = useRef8(null);
+    const [storePc, setStorePc] = useState25("");
+    const [startDate, setStartDate] = useState25("");
+    const [endDate, setEndDate] = useState25("");
+    const [status, setStatus] = useState25(null);
+    const [step, setStep] = useState25("");
+    const [error, setError] = useState25(null);
+    const [result, setResult] = useState25(null);
+    const pollRef = useRef9(null);
     const selectedStore = stores.find((s) => String(s.pc) === String(storePc));
     React.useEffect(() => () => {
       if (pollRef.current) clearInterval(pollRef.current);
@@ -43832,13 +44382,13 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     return React.createElement("div", { style: { fontFamily: "'Source Sans 3'", fontSize: "0.875rem" } }, elements);
   }
   function AskBar({ user, stores, th, onNavigate }) {
-    const [open, setOpen] = useState24(false);
-    const [query, setQuery] = useState24("");
-    const [answer, setAnswer] = useState24(null);
-    const [loading, setLoading] = useState24(false);
-    const [feedback, setFeedback] = useState24(null);
-    const inputRef = useRef8(null);
-    useEffect20(() => {
+    const [open, setOpen] = useState25(false);
+    const [query, setQuery] = useState25("");
+    const [answer, setAnswer] = useState25(null);
+    const [loading, setLoading] = useState25(false);
+    const [feedback, setFeedback] = useState25(null);
+    const inputRef = useRef9(null);
+    useEffect21(() => {
       const handler = (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === "k") {
           e.preventDefault();
@@ -43854,7 +44404,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       window.addEventListener("keydown", handler);
       return () => window.removeEventListener("keydown", handler);
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (open && inputRef.current) inputRef.current.focus();
     }, [open]);
     const ask = async () => {
@@ -44237,11 +44787,11 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     doc.save(`business_cases_${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.pdf`);
   }
   function TodayBrief({ user, th, setAnnouncements, showAlert: showAlert2, announcementsDismissed, setAnnouncementsDismissed }) {
-    const [brief, setBrief] = useState24(null);
-    const [loading, setLoading] = useState24(true);
-    const [refreshing, setRefreshing] = useState24(false);
-    const [collapsed, setCollapsed] = useState24(false);
-    const [posting, setPosting] = useState24(false);
+    const [brief, setBrief] = useState25(null);
+    const [loading, setLoading] = useState25(true);
+    const [refreshing, setRefreshing] = useState25(false);
+    const [collapsed, setCollapsed] = useState25(false);
+    const [posting, setPosting] = useState25(false);
     const fetchBrief = async (refresh) => {
       if (refresh) setRefreshing(true);
       else setLoading(true);
@@ -44259,7 +44809,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       setLoading(false);
       setRefreshing(false);
     };
-    useEffect20(() => {
+    useEffect21(() => {
       fetchBrief(false);
     }, []);
     if (loading) return /* @__PURE__ */ React.createElement("div", { style: { background: `linear-gradient(135deg, ${O}12, ${O}06)`, border: `1px solid ${O}33`, borderRadius: "0.75rem", padding: "1.25rem", marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.5rem", color: O, fontSize: "0.75rem", fontWeight: 700 } }, /* @__PURE__ */ React.createElement("span", null, "\u{1F52E}"), " Loading Orion's brief..."));
@@ -44288,16 +44838,16 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.7rem", color: th.muted } }, collapsed ? "\u25BC" : "\u25B2"))), !collapsed && /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.85rem" } }, renderAnalystMarkdown(brief.content, th)));
   }
   function BusinessCasesCard({ user, th, onViewCase, inline, stores, setAnnouncements, showAlert: showAlert2 }) {
-    const [cases, setCases] = useState24([]);
-    const [totalOpp, setTotalOpp] = useState24(0);
-    const [byStatus, setByStatus] = useState24({});
-    const [loading, setLoading] = useState24(true);
-    const [expanded, setExpanded] = useState24(null);
-    const [caseAction, setCaseAction] = useState24({});
-    const [reasonPrompt, setReasonPrompt] = useState24(null);
-    const [decisionLog, setDecisionLog] = useState24([]);
-    const [showDecisionLog, setShowDecisionLog] = useState24(false);
-    useEffect20(() => {
+    const [cases, setCases] = useState25([]);
+    const [totalOpp, setTotalOpp] = useState25(0);
+    const [byStatus, setByStatus] = useState25({});
+    const [loading, setLoading] = useState25(true);
+    const [expanded, setExpanded] = useState25(null);
+    const [caseAction, setCaseAction] = useState25({});
+    const [reasonPrompt, setReasonPrompt] = useState25(null);
+    const [decisionLog, setDecisionLog] = useState25([]);
+    const [showDecisionLog, setShowDecisionLog] = useState25(false);
+    useEffect21(() => {
       (async () => {
         try {
           const district = user.userType === "dm" ? user.district : null;
@@ -44484,7 +45034,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       setReportsReadIds(allIds);
       setReportsUnreadCount(0);
     };
-    const selectReportTokenRef = useRef8(0);
+    const selectReportTokenRef = useRef9(0);
     const handleSelectReport = async (rpt) => {
       const myToken = ++selectReportTokenRef.current;
       setSelectedReport(rpt);
@@ -44517,9 +45067,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       color: filter === id ? "#fff" : th.muted,
       transition: "all .15s"
     } }, label);
-    const fmtDate2 = (iso) => {
-      if (!iso) return "";
-      const d = new Date(iso);
+    const fmtDate3 = (iso2) => {
+      if (!iso2) return "";
+      const d = new Date(iso2);
       return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     };
     React.useEffect(() => {
@@ -44586,7 +45136,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         fontSize: "0.7rem",
         fontWeight: 700,
         letterSpacing: 0.3
-      } }, typeLabel), isUnread && /* @__PURE__ */ React.createElement("span", { style: { width: 7, height: 7, borderRadius: "50%", background: typeColor, display: "inline-block", flexShrink: 0 } }), /* @__PURE__ */ React.createElement("span", { style: { marginLeft: "auto", fontSize: "0.72rem", color: th.muted } }, fmtDate2(rpt.createdAt))), /* @__PURE__ */ React.createElement("div", { style: { fontWeight: isUnread ? 700 : 500, fontSize: "0.92rem", color: th.text, marginBottom: "0.25rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, rpt.title || "Untitled Report"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.75rem", flexWrap: "wrap" } }, rpt.trigger && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "Trigger: ", rpt.trigger), rpt.scope && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "Scope: ", rpt.scope))));
+      } }, typeLabel), isUnread && /* @__PURE__ */ React.createElement("span", { style: { width: 7, height: 7, borderRadius: "50%", background: typeColor, display: "inline-block", flexShrink: 0 } }), /* @__PURE__ */ React.createElement("span", { style: { marginLeft: "auto", fontSize: "0.72rem", color: th.muted } }, fmtDate3(rpt.createdAt))), /* @__PURE__ */ React.createElement("div", { style: { fontWeight: isUnread ? 700 : 500, fontSize: "0.92rem", color: th.text, marginBottom: "0.25rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, rpt.title || "Untitled Report"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.75rem", flexWrap: "wrap" } }, rpt.trigger && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "Trigger: ", rpt.trigger), rpt.scope && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.72rem", color: th.muted } }, "Scope: ", rpt.scope))));
     })));
   }
   function presentSlides(report, meta, th) {
@@ -44750,9 +45300,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
   function ReportDetailModal({ report, meta, th, user, onClose }) {
     const contentRef = React.useRef(null);
     const typeColor = REPORT_TYPE_COLORS[meta && meta.type] || "#FF671F";
-    const fmtDate2 = (iso) => {
-      if (!iso) return "";
-      const d = new Date(iso);
+    const fmtDate3 = (iso2) => {
+      if (!iso2) return "";
+      const d = new Date(iso2);
       return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     };
     const handleShare = async () => {
@@ -44858,7 +45408,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         whiteSpace: "nowrap",
         overflow: "hidden",
         textOverflow: "ellipsis"
-      } }, meta && meta.title || "Report"), /* @__PURE__ */ React.createElement("div", { style: { color: "rgba(255,255,255,0.55)", fontSize: "0.72rem", marginTop: "0.1rem", fontFamily: "'Source Sans 3', sans-serif" } }, fmtDate2(meta && meta.createdAt), meta && meta.scope ? ` \xB7 ${meta.scope}` : "")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", flexWrap: "wrap" } }, actionBtn("Share", handleShare, "#374151"), actionBtn("PDF", handlePDF, "#374151"), actionBtn("Present", () => presentSlides(report, meta, th), "#7c3aed"), actionBtn("PPTX", () => exportPPTX(report, meta), "#2563eb"))),
+      } }, meta && meta.title || "Report"), /* @__PURE__ */ React.createElement("div", { style: { color: "rgba(255,255,255,0.55)", fontSize: "0.72rem", marginTop: "0.1rem", fontFamily: "'Source Sans 3', sans-serif" } }, fmtDate3(meta && meta.createdAt), meta && meta.scope ? ` \xB7 ${meta.scope}` : "")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", flexWrap: "wrap" } }, actionBtn("Share", handleShare, "#374151"), actionBtn("PDF", handlePDF, "#374151"), actionBtn("Present", () => presentSlides(report, meta, th), "#7c3aed"), actionBtn("PPTX", () => exportPPTX(report, meta), "#2563eb"))),
       /* @__PURE__ */ React.createElement("div", { style: { flex: 1, display: "flex", justifyContent: "center", padding: "2rem 1rem 3rem" } }, /* @__PURE__ */ React.createElement("div", { ref: contentRef, style: { width: "100%", maxWidth: 960 } }, narrative && /* @__PURE__ */ React.createElement("div", { style: {
         background: "rgba(255,103,31,0.08)",
         border: "1px solid rgba(255,103,31,0.25)",
@@ -45116,19 +45666,19 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const CAT_COLORS = { "Setup Guide": "#3b82f6", "SOP": "#8b5cf6", "Training": "#22c55e", "Policy": "#ef4444", "Reference": "#f59e0b" };
     const isAdmin = user && (user.userType === "executive" || user.userType === "it");
     const [kbSection, setKbSection] = React.useState("articles");
-    const [articles, setArticles] = useState24([]);
-    const [selectedArticle, setSelectedArticle] = useState24(null);
-    const [articleContent, setArticleContent] = useState24(null);
-    const [loading, setLoading] = useState24(true);
-    const kbContentRef = useRef8(null);
-    const [search, setSearch] = useState24("");
-    const [catFilter, setCatFilter] = useState24("All");
-    const [showForm, setShowForm] = useState24(false);
-    const [showPdfModal, setShowPdfModal] = useState24(false);
-    const [editing, setEditing] = useState24(false);
-    const [editForm, setEditForm] = useState24({ title: "", category: "", description: "", content: "" });
-    const [form, setForm] = useState24({ title: "", category: "Setup Guide", description: "", content: "" });
-    useEffect20(() => {
+    const [articles, setArticles] = useState25([]);
+    const [selectedArticle, setSelectedArticle] = useState25(null);
+    const [articleContent, setArticleContent] = useState25(null);
+    const [loading, setLoading] = useState25(true);
+    const kbContentRef = useRef9(null);
+    const [search, setSearch] = useState25("");
+    const [catFilter, setCatFilter] = useState25("All");
+    const [showForm, setShowForm] = useState25(false);
+    const [showPdfModal, setShowPdfModal] = useState25(false);
+    const [editing, setEditing] = useState25(false);
+    const [editForm, setEditForm] = useState25({ title: "", category: "", description: "", content: "" });
+    const [form, setForm] = useState25({ title: "", category: "Setup Guide", description: "", content: "" });
+    useEffect21(() => {
       if (!kbContentRef.current || !articleContent) return;
       kbContentRef.current.querySelectorAll("script").forEach((old) => {
         const s = document.createElement("script");
@@ -45137,7 +45687,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         old.parentNode.replaceChild(s, old);
       });
     }, [articleContent]);
-    useEffect20(() => {
+    useEffect21(() => {
       (async () => {
         setLoading(true);
         const data = await cloudLoad("pcg_kb_articles");
@@ -45145,7 +45695,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setLoading(false);
       })();
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       const draft = takePendingKbDraft();
       if (draft) {
         setForm({
@@ -45640,14 +46190,14 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     );
   }
   function EmailTab({ th, user }) {
-    const [emails, setEmails] = useState24([]);
-    const [loading, setLoading] = useState24(true);
-    const [filter, setFilter] = useState24("all");
-    const [selectedEmail, setSelectedEmail] = useState24(null);
-    const [composing, setComposing] = useState24(false);
-    const [composeData, setComposeData] = useState24({ to: "", cc: "", subject: "", body: "" });
-    const [sending, setSending] = useState24(false);
-    const [lastSync, setLastSync] = useState24(null);
+    const [emails, setEmails] = useState25([]);
+    const [loading, setLoading] = useState25(true);
+    const [filter, setFilter] = useState25("all");
+    const [selectedEmail, setSelectedEmail] = useState25(null);
+    const [composing, setComposing] = useState25(false);
+    const [composeData, setComposeData] = useState25({ to: "", cc: "", subject: "", body: "" });
+    const [sending, setSending] = useState25(false);
+    const [lastSync, setLastSync] = useState25(null);
     const loadEmails = async () => {
       setLoading(true);
       try {
@@ -45666,7 +46216,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       setLoading(false);
     };
-    useEffect20(() => {
+    useEffect21(() => {
       loadEmails();
     }, []);
     const filtered = filter === "all" ? emails : emails.filter((e) => e.category === filter);
@@ -46337,10 +46887,10 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const PURPLE = "#FF671F";
     const PRIORITY_COLOR = { Emergency: "#ef4444", High: "#f97316", Medium: "#eab308", Low: "#6b7280" };
     const STATUS_COLOR = { Open: "#6b7280", "In Progress": "#3b82f6", Pending: "#a855f7", Closed: "#22c55e" };
-    const fmtCardTime = (iso) => {
-      if (!iso) return null;
+    const fmtCardTime = (iso2) => {
+      if (!iso2) return null;
       try {
-        return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).replace(" ", "").replace("AM", "a").replace("PM", "p");
+        return new Date(iso2).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).replace(" ", "").replace("AM", "a").replace("PM", "p");
       } catch {
         return null;
       }
@@ -46853,17 +47403,17 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
   };
   function ConstructionMobileView({ th, user, stores, projects, setProjects, todos, setTodos, onFullPortal, onOpenChat, onLogout }) {
     const O2 = "#FF671F";
-    const [navTab, setNavTab] = useState24("projects");
-    const [screen, setScreen] = useState24("list");
-    const [detailTab, setDetailTab] = useState24("reports");
-    const [calWeekOffset, setCalWeekOffset] = useState24(0);
-    const [calSelectedDay, setCalSelectedDay] = useState24(() => {
+    const [navTab, setNavTab] = useState25("projects");
+    const [screen, setScreen] = useState25("list");
+    const [detailTab, setDetailTab] = useState25("reports");
+    const [calWeekOffset, setCalWeekOffset] = useState25(0);
+    const [calSelectedDay, setCalSelectedDay] = useState25(() => {
       const d = /* @__PURE__ */ new Date();
       d.setHours(0, 0, 0, 0);
       return d;
     });
-    const [calSchedules, setCalSchedules] = useState24([]);
-    useEffect20(() => {
+    const [calSchedules, setCalSchedules] = useState25([]);
+    useEffect21(() => {
       const load = () => cloudLoad(typeof MAINT_SCHEDULE_KEY !== "undefined" ? MAINT_SCHEDULE_KEY : "pcg_maint_schedules_v1").then((d) => {
         if (Array.isArray(d)) setCalSchedules(d);
       }).catch(() => {
@@ -46872,9 +47422,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       const id = setInterval(load, 6e4);
       return () => clearInterval(id);
     }, []);
-    const [selectedProject, setSelectedProject] = useState24(null);
-    const [dailyReports, setDailyReports] = useState24([]);
-    const [loadingReports, setLoadingReports] = useState24(false);
+    const [selectedProject, setSelectedProject] = useState25(null);
+    const [dailyReports, setDailyReports] = useState25([]);
+    const [loadingReports, setLoadingReports] = useState25(false);
     const EMPTY_LOG = { name: "", description: "", quantity: "", totalHours: "", hoursToDate: "", photos: [] };
     const SURVEY_KEYS = ["accidents", "scheduleDelays", "weatherDelays", "visitors", "blockedAreas", "rentedEquipment"];
     const SURVEY_LABELS = {
@@ -46890,7 +47440,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       { time: "12:00 PM", temp: "", conditions: "", wind: "", precipitation: "", humidity: "" },
       { time: "4:00 PM", temp: "", conditions: "", wind: "", precipitation: "", humidity: "" }
     ];
-    const [rForm, setRForm] = useState24({
+    const [rForm, setRForm] = useState25({
       date: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10),
       preparedBy: user?.name || "",
       jobNumber: "",
@@ -46902,8 +47452,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       survey: Object.fromEntries(SURVEY_KEYS.map((k) => [k, null])),
       surveyNotes: Object.fromEntries(SURVEY_KEYS.map((k) => [k, ""]))
     });
-    const [rSaving, setRSaving] = useState24(false);
-    const [wxLoading, setWxLoading] = useState24(false);
+    const [rSaving, setRSaving] = useState25(false);
+    const [wxLoading, setWxLoading] = useState25(false);
     const autoFillWeather = async (proj, date) => {
       const zip = proj?.zip;
       if (!zip) {
@@ -46927,23 +47477,23 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       setWxLoading(false);
     };
-    const [syncing, setSyncing] = useState24(false);
-    const [syncMsg, setSyncMsg] = useState24("");
-    const [selectedReport, setSelectedReport] = useState24(null);
-    const [loadingReport, setLoadingReport] = useState24(false);
-    const [lightboxSrc, setLightboxSrc] = useState24(null);
-    const mobileReportIdRef = useRef8(null);
+    const [syncing, setSyncing] = useState25(false);
+    const [syncMsg, setSyncMsg] = useState25("");
+    const [selectedReport, setSelectedReport] = useState25(null);
+    const [loadingReport, setLoadingReport] = useState25(false);
+    const [lightboxSrc, setLightboxSrc] = useState25(null);
+    const mobileReportIdRef = useRef9(null);
     const photoUp = useReportPhotoUploads(setRForm, () => ({
       projectId: selectedProject?.id,
       projectNickname: selectedProject?.nickname || selectedProject?.address || selectedProject?.pc || "",
       reportId: mobileReportIdRef.current
     }));
-    const [expandedLogs, setExpandedLogs] = useState24({});
-    const [pdfLoading, setPdfLoading] = useState24(false);
-    const [emailModal, setEmailModal] = useState24(false);
-    const [emailTo, setEmailTo] = useState24("");
-    const [emailSubject, setEmailSubject] = useState24("");
-    const [emailSending, setEmailSending] = useState24(false);
+    const [expandedLogs, setExpandedLogs] = useState25({});
+    const [pdfLoading, setPdfLoading] = useState25(false);
+    const [emailModal, setEmailModal] = useState25(false);
+    const [emailTo, setEmailTo] = useState25("");
+    const [emailSubject, setEmailSubject] = useState25("");
+    const [emailSending, setEmailSending] = useState25(false);
     const mobileGeneratePdf = async (r, proj, download = true) => {
       setPdfLoading(true);
       try {
@@ -47152,7 +47702,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setRSaving(false);
       }
     };
-    useEffect20(() => {
+    useEffect21(() => {
       if (screen !== "detail" || !selectedProject) return;
       setLoadingReports(true);
       const forProject = (idx) => (Array.isArray(idx) ? idx : []).filter((r) => String(r.projectId) === String(selectedProject.id)).sort((a, b) => b.date?.localeCompare(a.date || "") || 0);
@@ -47744,8 +48294,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const deleteSchedule = (id) => saveSchedules(schedules.filter((s) => s.id !== id));
     const monthName = viewDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
     const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const [isNarrow, setIsNarrow] = useState24(() => typeof window !== "undefined" && window.innerWidth < 760);
-    useEffect20(() => {
+    const [isNarrow, setIsNarrow] = useState25(() => typeof window !== "undefined" && window.innerWidth < 760);
+    useEffect21(() => {
       const fn = () => setIsNarrow(window.innerWidth < 760);
       window.addEventListener("resize", fn);
       return () => window.removeEventListener("resize", fn);
@@ -47802,8 +48352,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     ))), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "0.75rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 700, color: th.muted, marginBottom: 4 } }, "Store"), /* @__PURE__ */ React.createElement("select", { value: form.storePC, onChange: (e) => setForm((p) => ({ ...p, storePC: e.target.value })), style: { width: "100%", padding: "0.5rem 0.75rem", borderRadius: 8, border: `1px solid ${th.cardBorder}`, background: th.card2, color: th.text, fontSize: "0.9rem" } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "All Stores"), stores.map((s) => /* @__PURE__ */ React.createElement("option", { key: s.pc, value: s.pc }, s.name)))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "0.75rem" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 700, color: th.muted, marginBottom: 4 } }, "Category"), /* @__PURE__ */ React.createElement("select", { value: form.category, onChange: (e) => setForm((p) => ({ ...p, category: e.target.value })), style: { width: "100%", padding: "0.5rem 0.6rem", borderRadius: 8, border: `1px solid ${th.cardBorder}`, background: th.card2, color: th.text, fontSize: "0.85rem" } }, MAINT_CATEGORIES.map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, c)))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 700, color: th.muted, marginBottom: 4 } }, "Frequency"), /* @__PURE__ */ React.createElement("select", { value: form.freq, onChange: (e) => setForm((p) => ({ ...p, freq: e.target.value })), style: { width: "100%", padding: "0.5rem 0.6rem", borderRadius: 8, border: `1px solid ${th.cardBorder}`, background: th.card2, color: th.text, fontSize: "0.85rem" } }, Object.entries(FREQ_LABELS).map(([k, v]) => /* @__PURE__ */ React.createElement("option", { key: k, value: k }, v))))), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 700, color: th.muted, marginBottom: 4 } }, "Notes (optional)"), /* @__PURE__ */ React.createElement("textarea", { value: form.notes, onChange: (e) => setForm((p) => ({ ...p, notes: e.target.value })), rows: 2, style: { width: "100%", padding: "0.5rem 0.75rem", borderRadius: 8, border: `1px solid ${th.cardBorder}`, background: th.card2, color: th.text, fontSize: "0.85rem", resize: "vertical", boxSizing: "border-box" } })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: handleAdd, disabled: !form.title.trim() || saving, style: { flex: 1, background: O2, border: "none", borderRadius: 8, color: "#fff", padding: "0.65rem", cursor: "pointer", fontWeight: 700, fontFamily: "'Source Sans 3'", opacity: !form.title.trim() ? 0.5 : 1 } }, "Save Schedule"), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowAdd(false), style: { background: th.card2, border: `1px solid ${th.cardBorder}`, borderRadius: 8, color: th.muted, padding: "0.65rem 1rem", cursor: "pointer" } }, "Cancel")))));
   }
   function DunkinRunnerScene({ dark }) {
-    const hostRef = useRef8(null);
-    useEffect20(() => {
+    const hostRef = useRef9(null);
+    useEffect21(() => {
       const host = hostRef.current;
       if (!host) return;
       const reduce = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -48083,11 +48633,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
   function StoreTabletView({ user, users, stores, th, showAlert: showAlert2, dataAlert, ticketNotifyEmails, ticketNotifyPhones, setNotifications, onLogout, deepLinkRef }) {
     const [tab, setTab] = React.useState("tickets");
     const store = (stores || []).find((s) => String(s.pc) === String(user?.storePC)) || null;
-    const TABS = [
+    const TABS2 = [
       { id: "tickets", label: "Tickets", icon: "\u{1F527}" },
       { id: "tasks", label: "Tasks", icon: "\u2705" }
     ];
-    return /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100dvh", background: th.bg, color: th.text, display: "flex", flexDirection: "column" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", padding: "0.85rem 1.25rem", background: th.card, borderBottom: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.6rem", minWidth: 0 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "1.2rem" } }, "\u{1F3EA}"), /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 900, fontSize: "1rem", color: th.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, store ? store.name : "No store assigned"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.62rem", color: th.muted, fontWeight: 600 } }, store ? `PC# ${store.pc}` : "Ask an admin to assign a store", " \xB7 ", user?.name))), /* @__PURE__ */ React.createElement("button", { onClick: onLogout, style: { ...btn(th, { background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}`, padding: "0.65rem 1.1rem", fontSize: "0.85rem" }) } }, "Log out")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", padding: "0.75rem 1.25rem", background: th.card, borderBottom: `1px solid ${th.cardBorder}` } }, TABS.map((t) => /* @__PURE__ */ React.createElement("button", { key: t.id, onClick: () => setTab(t.id), style: {
+    return /* @__PURE__ */ React.createElement("div", { style: { minHeight: "100dvh", background: th.bg, color: th.text, display: "flex", flexDirection: "column" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", padding: "0.85rem 1.25rem", background: th.card, borderBottom: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.6rem", minWidth: 0 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "1.2rem" } }, "\u{1F3EA}"), /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 900, fontSize: "1rem", color: th.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, store ? store.name : "No store assigned"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.62rem", color: th.muted, fontWeight: 600 } }, store ? `PC# ${store.pc}` : "Ask an admin to assign a store", " \xB7 ", user?.name))), /* @__PURE__ */ React.createElement("button", { onClick: onLogout, style: { ...btn(th, { background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}`, padding: "0.65rem 1.1rem", fontSize: "0.85rem" }) } }, "Log out")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", padding: "0.75rem 1.25rem", background: th.card, borderBottom: `1px solid ${th.cardBorder}` } }, TABS2.map((t) => /* @__PURE__ */ React.createElement("button", { key: t.id, onClick: () => setTab(t.id), style: {
       flex: 1,
       maxWidth: 260,
       minHeight: 52,
@@ -48112,24 +48662,24 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const store = (stores || []).find((s) => String(s.pc) === String(pc));
     const storeName = store?.name || pc;
     const existingUsernames = users.map((u) => u.username);
-    const [selectedCandidateId, setSelectedCandidateId] = useState24(
+    const [selectedCandidateId, setSelectedCandidateId] = useState25(
       item.kind === "needsReview" ? null : item.candidate?.employeeId || null
     );
     const candidate = item.kind === "needsReview" ? (item.candidates || []).find((c) => c.employeeId === selectedCandidateId) || null : item.kind === "vacant" ? null : item.candidate;
     const existingAccount = item.kind === "replace" ? item.outgoingUserId ? users.find((u) => u.id === item.outgoingUserId) : null : users.find((u) => u.userType === "manager" && u.active !== false && String(u.storePC) === String(pc));
     const oldAlreadyDeactivated = existingAccount ? existingAccount.active === false : true;
-    const [deactivateOld, setDeactivateOld] = useState24(true);
-    const [form, setForm] = useState24({
+    const [deactivateOld, setDeactivateOld] = useState25(true);
+    const [form, setForm] = useState25({
       name: candidate?.name || "",
       username: candidate ? suggestUsername(candidate.name, existingUsernames) : "",
       password: generatePassword(),
       email: `${pc}@peoplecapitalgroup.com`,
       role: ""
     });
-    const [showPw, setShowPw] = useState24(false);
-    const [saving, setSaving] = useState24(false);
-    const prevCandidateName = useRef8(candidate?.name || null);
-    useEffect20(() => {
+    const [showPw, setShowPw] = useState25(false);
+    const [saving, setSaving] = useState25(false);
+    const prevCandidateName = useRef9(candidate?.name || null);
+    useEffect21(() => {
       if (!candidate || candidate.name === prevCandidateName.current) return;
       prevCandidateName.current = candidate.name;
       setForm((f) => ({ ...f, name: candidate.name, username: suggestUsername(candidate.name, existingUsernames) }));
@@ -48221,13 +48771,13 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     }, style: { background: "none", border: "none", color: th.muted, fontSize: "0.78rem", cursor: "pointer", fontWeight: 600 } }, "Dismiss")))))));
   }
   function PCGPortal() {
-    const [rawUser, setUser] = useState24(null);
+    const [rawUser, setUser] = useState25(null);
     const user = React.useMemo(() => {
       if (!rawUser || !isDirector(rawUser)) return rawUser;
       return { ...rawUser, userType: "director", realUserType: "director", district: null, districts: parseDistricts(rawUser.districts) };
     }, [rawUser]);
-    const restoredFromTokenRef = useRef8(false);
-    useEffect20(() => {
+    const restoredFromTokenRef = useRef9(false);
+    useEffect21(() => {
       if (user || !getSessionToken()) return;
       let cancelled = false;
       portalMe().then((u) => {
@@ -48241,8 +48791,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cancelled = true;
       };
     }, []);
-    const [managerMode, setManagerMode] = useState24(null);
-    const [preferFullPortal, setPreferFullPortal] = useState24(() => {
+    const [managerMode, setManagerMode] = useState25(null);
+    const [preferFullPortal, setPreferFullPortal] = useState25(() => {
       try {
         return localStorage.getItem("pcg_prefer_full_portal") === "true";
       } catch {
@@ -48265,7 +48815,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       queueNav(full ? "forward" : "back", () => setPreferFullPortal(full), { shell: true });
     };
-    useEffect20(() => {
+    useEffect21(() => {
       if (!user) return;
       const onMobile = window.innerWidth <= 768;
       if (onMobile && (user.userType === "manager" || user.userType === "maintenance" || user.userType === "office_staff") && preferFullPortal) {
@@ -48295,34 +48845,34 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       setPreferFullPortal(false);
       setUser(null);
     };
-    const [tab, setTabRaw] = useState24("dashboard");
-    const [pulseInitialTab, setPulseInitialTab] = useState24("sales");
-    useEffect20(() => {
+    const [tab, setTabRaw] = useState25("dashboard");
+    const [pulseInitialTab, setPulseInitialTab] = useState25("sales");
+    useEffect21(() => {
       window.scrollTo(0, 0);
     }, [tab]);
-    const [pendingOrionQuestion, setPendingOrionQuestion] = useState24(null);
-    const [orionIntent, setOrionIntent] = useState24(false);
-    useEffect20(() => {
+    const [pendingOrionQuestion, setPendingOrionQuestion] = useState25(null);
+    const [orionIntent, setOrionIntent] = useState25(false);
+    useEffect21(() => {
       if (tab !== "chat" && orionIntent) setOrionIntent(false);
     }, [tab, orionIntent]);
-    const [drillInStore, setDrillInStore] = useState24(null);
-    const [locationsMapMode, setLocationsMapMode] = useState24(false);
+    const [drillInStore, setDrillInStore] = useState25(null);
+    const [locationsMapMode, setLocationsMapMode] = useState25(false);
     const handleDrillIn = (storePC, targetTab) => {
       setDrillInStore(storePC);
       setTab(targetTab);
     };
-    const tabHistoryRef = useRef8(["dashboard"]);
-    const isGoingBackRef = useRef8(false);
-    const tabNowRef = useRef8("dashboard");
+    const tabHistoryRef = useRef9(["dashboard"]);
+    const isGoingBackRef = useRef9(false);
+    const tabNowRef = useRef9("dashboard");
     tabNowRef.current = tab;
-    const setTab = useCallback((next) => {
+    const setTab = useCallback2((next) => {
       const target = typeof next === "function" ? next(tabNowRef.current) : next;
       if (target === tabNowRef.current) return;
       const dir = isGoingBackRef.current || target === MOBILE_LAUNCHER_TAB_ID || target === "dashboard" ? "back" : "forward";
       tabNowRef.current = target;
       queueNav(dir, () => setTabRaw(target));
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (user) return;
       try {
         Object.keys(sessionStorage).filter((k) => k.startsWith("pcg_inbox_shown_")).forEach((k) => sessionStorage.removeItem(k));
@@ -48330,7 +48880,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
     }, [user]);
     const routeToolIds = React.useMemo(() => new Set((HUB_SUBITEMS["tools-hub"] || []).map((s) => s.id)), []);
-    const routeAllowed = useCallback((id, u) => {
+    const routeAllowed = useCallback2((id, u) => {
       if (!u) return false;
       if (id === "dashboard") return true;
       let ids;
@@ -48342,11 +48892,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       if (ids.has(id)) return true;
       return Object.entries(HUB_SUBITEMS).some(([hub, items]) => ids.has(hub) && items.some((x) => x.id === id));
     }, []);
-    const routeUserRef = useRef8(null);
-    const routeAppliedForRef = useRef8(null);
-    const routePendingRef = useRef8(null);
-    const routeFromPopRef = useRef8(false);
-    useEffect20(() => {
+    const routeUserRef = useRef9(null);
+    const routeAppliedForRef = useRef9(null);
+    const routePendingRef = useRef9(null);
+    const routeFromPopRef = useRef9(false);
+    useEffect21(() => {
       routeUserRef.current = user;
       if (!user) {
         routeAppliedForRef.current = null;
@@ -48362,7 +48912,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setTab(want);
       } else window.history.replaceState(window.history.state, "", "/" + window.location.search);
     }, [user]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!user) return;
       const pending = routePendingRef.current;
       if (pending) {
@@ -48380,7 +48930,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       if (fromPop) window.history.replaceState({ tab }, "", want);
       else window.history.pushState({ tab }, "", want);
     }, [tab, user]);
-    useEffect20(() => {
+    useEffect21(() => {
       const onPop = () => {
         const u = routeUserRef.current;
         if (!u) return;
@@ -48395,9 +48945,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       window.addEventListener("popstate", onPop);
       return () => window.removeEventListener("popstate", onPop);
     }, []);
-    const sidebarNavRef = useRef8(null);
-    const sidebarScrollPos = useRef8(0);
-    const [sidebarCollapsed, setSidebarCollapsed] = useState24(() => {
+    const sidebarNavRef = useRef9(null);
+    const sidebarScrollPos = useRef9(0);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState25(() => {
       try {
         const v = localStorage.getItem("pcg_sidebar_collapsed");
         return v === null ? true : v === "true";
@@ -48405,8 +48955,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         return true;
       }
     });
-    const [pinnedTabIds, setPinnedTabIds] = useState24(null);
-    useEffect20(() => {
+    const [pinnedTabIds, setPinnedTabIds] = useState25(null);
+    useEffect21(() => {
       if (!user?.id) {
         setPinnedTabIds(null);
         return;
@@ -48457,7 +49007,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cancelled = true;
       };
     }, [user?.id]);
-    const [sidebarSectionsOpen, setSidebarSectionsOpen] = useState24(() => {
+    const [sidebarSectionsOpen, setSidebarSectionsOpen] = useState25(() => {
       try {
         const s = localStorage.getItem("pcg_sidebar_sections");
         if (s) return JSON.parse(s);
@@ -48465,21 +49015,21 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       return {};
     });
-    const [managingFavorites, setManagingFavorites] = useState24(false);
-    const [links, setLinks] = useState24(() => {
+    const [managingFavorites, setManagingFavorites] = useState25(false);
+    const [links, setLinks] = useState25(() => {
       const s = loadFromStorage();
       return s?.links || INIT_LINKS;
     });
-    const [notes, setNotes] = useState24(() => {
+    const [notes, setNotes] = useState25(() => {
       const s = loadFromStorage();
       return s?.notes || {};
     });
-    const [todos, setTodos] = useState24(() => {
+    const [todos, setTodos] = useState25(() => {
       const s = loadFromStorage();
       return s?.todos || [];
     });
-    const [users, setUsers] = useState24([]);
-    const [stores, setStores] = useState24(() => {
+    const [users, setUsers] = useState25([]);
+    const [stores, setStores] = useState25(() => {
       const s = loadFromStorage();
       return s?.stores || STORES_SEED;
     });
@@ -48492,10 +49042,10 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       return open;
     }, [stores, user?.realUserType, (user?.districts || []).join(",")]);
-    useEffect20(() => {
+    useEffect21(() => {
       LIVE_OPEN_STORES = openStores;
     }, [openStores]);
-    const [districts, setDistricts] = useState24(() => {
+    const [districts, setDistricts] = useState25(() => {
       const s = loadFromStorage();
       return s?.districts || DISTRICTS_SEED;
     });
@@ -48503,15 +49053,15 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     React.useEffect(() => {
       setDistrictsRef(districts);
     }, [districts]);
-    const [contacts, setContacts] = useState24(() => {
+    const [contacts, setContacts] = useState25(() => {
       const s = loadFromStorage();
       return s?.contacts || CONTACTS_SEED;
     });
-    const [vendors, setVendors] = useState24(() => {
+    const [vendors, setVendors] = useState25(() => {
       const s = loadFromStorage();
       return s?.vendors || VENDORS_SEED;
     });
-    const [dark, setDark] = useState24(() => {
+    const [dark, setDark] = useState25(() => {
       try {
         const v = localStorage.getItem("pcg_dark_mode");
         if (v !== null) return JSON.parse(v);
@@ -48520,51 +49070,51 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       const s = loadFromStorage();
       return s?.dark ?? false;
     });
-    const [projects, setProjects] = useState24(() => {
+    const [projects, setProjects] = useState25(() => {
       const s = loadFromStorage();
       const p = s?.projects;
       return p && p.length > 0 ? p : PROJECTS_SEED;
     });
-    const [notifications, setNotifications] = useState24(() => {
+    const [notifications, setNotifications] = useState25(() => {
       const s = loadFromStorage();
       return s?.notifications || [];
     });
-    const [dailyReports, setDailyReports] = useState24(() => {
+    const [dailyReports, setDailyReports] = useState25(() => {
       const s = loadFromStorage();
       return s?.dailyReports || [];
     });
     const DEFAULT_GLOBAL_NOTIFY = ["Mike@peoplecapitalgroup.com", "Bill@Raogroupinc.com", "Sam@peoplecapitalgroup.com", "Casey@peoplecapitalgroup.com"];
-    const [globalNotifyEmails, setGlobalNotifyEmails] = useState24(() => {
+    const [globalNotifyEmails, setGlobalNotifyEmails] = useState25(() => {
       const s = loadFromStorage();
       return s?.globalNotifyEmails || DEFAULT_GLOBAL_NOTIFY;
     });
     const DEFAULT_TICKET_NOTIFY = DEFAULT_GLOBAL_NOTIFY.filter((e) => e.toLowerCase() !== "sam@peoplecapitalgroup.com");
-    const [ticketNotifyEmails, setTicketNotifyEmails] = useState24(() => {
+    const [ticketNotifyEmails, setTicketNotifyEmails] = useState25(() => {
       const s = loadFromStorage();
       return s?.ticketNotifyEmails || DEFAULT_TICKET_NOTIFY;
     });
-    const [ticketNotifyPhones, setTicketNotifyPhones] = useState24(() => {
+    const [ticketNotifyPhones, setTicketNotifyPhones] = useState25(() => {
       const s = loadFromStorage();
       return s?.ticketNotifyPhones || [];
     });
-    const [ticketNotifyEmailOwners, setTicketNotifyEmailOwners] = useState24(() => {
+    const [ticketNotifyEmailOwners, setTicketNotifyEmailOwners] = useState25(() => {
       const s = loadFromStorage();
       return s?.ticketNotifyEmailOwners || ticketNotifyEmails.map(() => null);
     });
-    const [ticketNotifyPhoneOwners, setTicketNotifyPhoneOwners] = useState24(() => {
+    const [ticketNotifyPhoneOwners, setTicketNotifyPhoneOwners] = useState25(() => {
       const s = loadFromStorage();
       return s?.ticketNotifyPhoneOwners || ticketNotifyPhones.map(() => null);
     });
-    const [chatChannels, setChatChannels] = useState24([]);
-    const [chatMessages, setChatMessages] = useState24([]);
-    const [chatReadState, setChatReadState] = useState24({});
-    const [announcements, setAnnouncements] = useState24([]);
-    const [announcementsDismissed, setAnnouncementsDismissed] = useState24({});
-    const [annGateQueue, setAnnGateQueue] = useState24([]);
-    const [annGateIdx, setAnnGateIdx] = useState24(0);
-    const [annGateDone, setAnnGateDone] = useState24(false);
-    const [termsState, setTermsState] = useState24("checking");
-    useEffect20(() => {
+    const [chatChannels, setChatChannels] = useState25([]);
+    const [chatMessages, setChatMessages] = useState25([]);
+    const [chatReadState, setChatReadState] = useState25({});
+    const [announcements, setAnnouncements] = useState25([]);
+    const [announcementsDismissed, setAnnouncementsDismissed] = useState25({});
+    const [annGateQueue, setAnnGateQueue] = useState25([]);
+    const [annGateIdx, setAnnGateIdx] = useState25(0);
+    const [annGateDone, setAnnGateDone] = useState25(false);
+    const [termsState, setTermsState] = useState25("checking");
+    useEffect21(() => {
       if (!user) {
         setTermsState("checking");
         return;
@@ -48584,39 +49134,39 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         live = false;
       };
     }, [user?.id]);
-    const [bioPromptDone, setBioPromptDone] = useState24(false);
-    const [bioPromptEligible, setBioPromptEligible] = useState24(false);
-    useEffect20(() => {
+    const [bioPromptDone, setBioPromptDone] = useState25(false);
+    const [bioPromptEligible, setBioPromptEligible] = useState25(false);
+    useEffect21(() => {
       if (!user) return;
       webauthnAvailable().then((avail) => {
         setBioPromptEligible(avail && !webauthnDeviceEnrolled() && !webauthnDeviceDeclined());
       });
     }, [user?.id]);
-    const [accessOverrides, setAccessOverrides] = useState24({});
-    const cloudAccessLoaded = useRef8(false);
-    const cloudProjectsLoaded = useRef8(false);
-    const cloudDailyReportsLoaded = useRef8(false);
-    const cloudChatLoaded = useRef8(false);
-    const cloudAnnouncementsLoaded = useRef8(false);
-    const cloudStoresLoaded = useRef8(false);
-    const cloudDistrictsLoaded = useRef8(false);
-    const cloudContactsLoaded = useRef8(false);
-    const cloudVendorsLoaded = useRef8(false);
-    const cloudLinksLoaded = useRef8(false);
-    const cloudNotesLoaded = useRef8(false);
-    const cloudTodosLoaded = useRef8(false);
-    const cloudNotificationsLoaded = useRef8(false);
-    const cloudGlobalNotifyLoaded = useRef8(false);
-    const cloudTicketNotifyLoaded = useRef8(false);
-    const cloudTicketNotifyPhonesLoaded = useRef8(false);
-    const skipNextTicketNotifyPhonesSave = useRef8(false);
-    const cloudTicketNotifyOwnersLoaded = useRef8(false);
-    const cloudTicketNotifyPhoneOwnersLoaded = useRef8(false);
-    const projectsUserEdited = useRef8(false);
-    const dailyReportsUserEdited = useRef8(false);
-    const prevDailyReportsRef = useRef8([]);
-    const [dailyReportSyncStatus, setDailyReportSyncStatus] = useState24({});
-    useEffect20(() => {
+    const [accessOverrides, setAccessOverrides] = useState25({});
+    const cloudAccessLoaded = useRef9(false);
+    const cloudProjectsLoaded = useRef9(false);
+    const cloudDailyReportsLoaded = useRef9(false);
+    const cloudChatLoaded = useRef9(false);
+    const cloudAnnouncementsLoaded = useRef9(false);
+    const cloudStoresLoaded = useRef9(false);
+    const cloudDistrictsLoaded = useRef9(false);
+    const cloudContactsLoaded = useRef9(false);
+    const cloudVendorsLoaded = useRef9(false);
+    const cloudLinksLoaded = useRef9(false);
+    const cloudNotesLoaded = useRef9(false);
+    const cloudTodosLoaded = useRef9(false);
+    const cloudNotificationsLoaded = useRef9(false);
+    const cloudGlobalNotifyLoaded = useRef9(false);
+    const cloudTicketNotifyLoaded = useRef9(false);
+    const cloudTicketNotifyPhonesLoaded = useRef9(false);
+    const skipNextTicketNotifyPhonesSave = useRef9(false);
+    const cloudTicketNotifyOwnersLoaded = useRef9(false);
+    const cloudTicketNotifyPhoneOwnersLoaded = useRef9(false);
+    const projectsUserEdited = useRef9(false);
+    const dailyReportsUserEdited = useRef9(false);
+    const prevDailyReportsRef = useRef9([]);
+    const [dailyReportSyncStatus, setDailyReportSyncStatus] = useState25({});
+    useEffect21(() => {
       const handler = (e) => {
         const pending = Object.values(dailyReportSyncStatus).some((s) => s === "syncing" || s === "failed");
         if (pending) {
@@ -48628,47 +49178,47 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       window.addEventListener("beforeunload", handler);
       return () => window.removeEventListener("beforeunload", handler);
     }, [dailyReportSyncStatus]);
-    useEffect20(() => {
+    useEffect21(() => {
       try {
         localStorage.setItem("pcg_dark_mode", JSON.stringify(dark));
       } catch {
       }
     }, [dark]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (sidebarNavRef.current) sidebarNavRef.current.scrollTop = sidebarScrollPos.current;
     });
-    const [showNotifs, setShowNotifs] = useState24(false);
-    const notifRef = useRef8(null);
-    const chatPanelRef = useRef8(null);
-    const [showChatPanel, setShowChatPanel] = useState24(false);
-    const [chatQuickReply, setChatQuickReply] = useState24({ channelId: null, text: "" });
-    const [salesWeeks, setSalesWeeks] = useState24([]);
-    const [cashDeposits, setCashDeposits] = useState24([]);
-    const [cashUploads, setCashUploads] = useState24([]);
-    const [cashNotes, setCashNotes] = useState24([]);
-    const [cashPOS, setCashPOS] = useState24({});
-    const cloudCashLoaded = useRef8(false);
-    const [professionals, setProfessionals] = useState24(DEFAULT_PROFESSIONALS);
-    const cloudProfessionalsLoaded = useRef8(false);
-    const [showProfile, setShowProfile] = useState24(false);
-    const [cloudStatus, setCloudStatus] = useState24("idle");
-    const [logoAnim, setLogoAnim] = useState24(false);
-    const [showTimeoutWarning, setShowTimeoutWarning] = useState24(false);
-    const [timeoutCountdown, setTimeoutCountdown] = useState24(60);
-    const lastActivityRef = useRef8(Date.now());
-    const warningActiveRef = useRef8(false);
-    const [dataAlert, setDataAlert] = useState24(null);
-    const importRef = useRef8(null);
-    const logoRef = useRef8(null);
-    const toggleBtnRef = useRef8(null);
-    const deepLinkRef = useRef8(null);
-    const todoDeepLinkRef = useRef8(null);
-    const ticketDeepLinkRef = useRef8(null);
-    const txnDeepLinkRef = useRef8(null);
+    const [showNotifs, setShowNotifs] = useState25(false);
+    const notifRef = useRef9(null);
+    const chatPanelRef = useRef9(null);
+    const [showChatPanel, setShowChatPanel] = useState25(false);
+    const [chatQuickReply, setChatQuickReply] = useState25({ channelId: null, text: "" });
+    const [salesWeeks, setSalesWeeks] = useState25([]);
+    const [cashDeposits, setCashDeposits] = useState25([]);
+    const [cashUploads, setCashUploads] = useState25([]);
+    const [cashNotes, setCashNotes] = useState25([]);
+    const [cashPOS, setCashPOS] = useState25({});
+    const cloudCashLoaded = useRef9(false);
+    const [professionals, setProfessionals] = useState25(DEFAULT_PROFESSIONALS);
+    const cloudProfessionalsLoaded = useRef9(false);
+    const [showProfile, setShowProfile] = useState25(false);
+    const [cloudStatus, setCloudStatus] = useState25("idle");
+    const [logoAnim, setLogoAnim] = useState25(false);
+    const [showTimeoutWarning, setShowTimeoutWarning] = useState25(false);
+    const [timeoutCountdown, setTimeoutCountdown] = useState25(60);
+    const lastActivityRef = useRef9(Date.now());
+    const warningActiveRef = useRef9(false);
+    const [dataAlert, setDataAlert] = useState25(null);
+    const importRef = useRef9(null);
+    const logoRef = useRef9(null);
+    const toggleBtnRef = useRef9(null);
+    const deepLinkRef = useRef9(null);
+    const todoDeepLinkRef = useRef9(null);
+    const ticketDeepLinkRef = useRef9(null);
+    const txnDeepLinkRef = useRef9(null);
     const isMobile = useIsMobile();
     const th = getTheme(dark);
-    const [pnlAllowed, setPnlAllowed] = useState24(DEFAULT_PNL_ALLOWED);
-    useEffect20(() => {
+    const [pnlAllowed, setPnlAllowed] = useState25(DEFAULT_PNL_ALLOWED);
+    useEffect21(() => {
       cloudLoad("pcg_pnl_access_v1").then((d) => {
         if (Array.isArray(d?.allowed)) setPnlAllowed(d.allowed);
       }).catch(() => {
@@ -48676,8 +49226,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     }, []);
     const canPnl = canViewPnl(user, pnlAllowed);
     const canManagePnl = canManagePnlAccess(user);
-    const [dealAuth, setDealAuth] = useState24({ token: null, role: null, loaded: false });
-    useEffect20(() => {
+    const [dealAuth, setDealAuth] = useState25({ token: null, role: null, loaded: false });
+    useEffect21(() => {
       if (!user) {
         setDealAuth({ token: null, role: null, loaded: false });
         return;
@@ -48696,7 +49246,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       if (u?.userType === "office_staff") t = t.filter((x) => x.id !== "office-clock" || u?.officeClockLinked);
       return t;
     };
-    const TABS = tabsForUser(user);
+    const TABS2 = tabsForUser(user);
     const PINNED_DEFAULTS = {
       executive: ["executive", "pulse", "finance", "projects"],
       it: ["executive", "pulse", "finance", "projects"],
@@ -48705,9 +49255,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       director: ["pulse", "reports"],
       manager: ["pulse", "reports"]
     };
-    const pinnedNavIds = (pinnedTabIds ?? (PINNED_DEFAULTS[user?.userType] || [])).filter((id) => TABS.some((t) => t.id === id));
+    const pinnedNavIds = (pinnedTabIds ?? (PINNED_DEFAULTS[user?.userType] || [])).filter((id) => TABS2.some((t) => t.id === id));
     const togglePinNav = (id) => {
-      if (TABS.find((t) => t.id === id)?.noPinToggle) return;
+      if (TABS2.find((t) => t.id === id)?.noPinToggle) return;
       setPinnedTabIds((prev) => {
         const base = prev ?? (PINNED_DEFAULTS[user?.userType] || []);
         const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
@@ -48753,12 +49303,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       return null;
     };
-    useEffect20(() => {
+    useEffect21(() => {
       if (!user || !tab || tab === MOBILE_LAUNCHER_TAB_ID) return;
       const ids = tabsForUser(user).map((t) => t.id);
       if (!ids.includes(tab)) setTab(ids[0] || "dashboard");
     }, [accessOverrides, tab, user?.userType]);
-    useEffect20(() => {
+    useEffect21(() => {
       const hiddenAt = { t: null };
       const TIMEOUT_MS = 15 * 60 * 1e3;
       const onVisibility = () => {
@@ -48800,10 +49350,10 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         window.removeEventListener("pageshow", onPageShow);
       };
     }, [user]);
-    const [updateReady, setUpdateReady] = useState24(false);
-    const signedInRef = useRef8(false);
+    const [updateReady, setUpdateReady] = useState25(false);
+    const signedInRef = useRef9(false);
     signedInRef.current = !!user;
-    useEffect20(() => startUpdateWatch({
+    useEffect21(() => startUpdateWatch({
       onUpdate: ({ hiddenMs }) => {
         const away = hiddenMs >= 2 * 60 * 1e3 && hiddenMs < 15 * 60 * 1e3;
         if (!signedInRef.current || away) {
@@ -48812,11 +49362,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setUpdateReady(true);
       }
     }), []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (updateReady && !user) reloadForUpdate();
     }, [updateReady, user]);
-    const [taxAccess, setTaxAccess] = useState24(null);
-    useEffect20(() => {
+    const [taxAccess, setTaxAccess] = useState25(null);
+    useEffect21(() => {
       if (!user) {
         setTaxAccess(null);
         return;
@@ -48831,7 +49381,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       };
     }, [user?.id]);
     const taxFormsOk = !!(taxAccess && (taxAccess.canW4 || taxAccess.canW9 || taxAccess.viewW4 || taxAccess.viewW9));
-    useEffect20(() => {
+    useEffect21(() => {
       if (!user || !storageWasRefused()) return;
       if (!getSessionToken()) {
         clearStorageRefused();
@@ -48850,8 +49400,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       window.location.reload();
     }, [user]);
-    useEffect20(() => updateReady ? startIdleReload() : void 0, [updateReady]);
-    useEffect20(() => {
+    useEffect21(() => updateReady ? startIdleReload() : void 0, [updateReady]);
+    useEffect21(() => {
       if (!updateReady) return;
       const onVis = () => {
         if (!document.hidden) reloadForUpdate();
@@ -48859,7 +49409,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       document.addEventListener("visibilitychange", onVis);
       return () => document.removeEventListener("visibilitychange", onVis);
     }, [updateReady]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!user || user.userType?.startsWith("kiosk")) return;
       let cancelled = false;
       const forceOut = (reason) => {
@@ -48890,7 +49440,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         clearInterval(interval);
       };
     }, [user]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!user || user.userType?.startsWith("kiosk")) return;
       const WARN_AFTER = 29 * 60 * 1e3 + 45 * 1e3;
       const LOGOUT_AFTER = 30 * 60 * 1e3;
@@ -48933,7 +49483,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         clearInterval(interval);
       };
     }, [user]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!user || !isTwoFactorRequired(user)) return;
       const check = async () => {
         if (!user.twoFactorSecret) return;
@@ -48961,7 +49511,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         document.removeEventListener("visibilitychange", onVisibility);
       };
     }, [user]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (isGoingBackRef.current) {
         isGoingBackRef.current = false;
         return;
@@ -48969,7 +49519,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       const h = tabHistoryRef.current;
       if (h[h.length - 1] !== tab) tabHistoryRef.current = [...h, tab];
     }, [tab]);
-    const goBack = useCallback(() => {
+    const goBack = useCallback2(() => {
       const h = tabHistoryRef.current;
       if (h.length <= 1) return;
       const next = h.slice(0, -1);
@@ -48977,7 +49527,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       isGoingBackRef.current = true;
       setTab(next[next.length - 1]);
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!isMobile) return;
       let startX = 0, startY = 0, edgeSwipe = false;
       const onStart = (e) => {
@@ -48999,17 +49549,17 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         document.removeEventListener("touchend", onEnd);
       };
     }, [isMobile, goBack]);
-    useEffect20(() => {
+    useEffect21(() => {
       try {
         localStorage.setItem("pcg_sidebar_collapsed", sidebarCollapsed);
       } catch {
       }
     }, [sidebarCollapsed]);
-    const setProjectsUser = useCallback((updater) => {
+    const setProjectsUser = useCallback2((updater) => {
       projectsUserEdited.current = true;
       setProjects(updater);
     }, []);
-    const setDailyReportsUser = useCallback((updater) => {
+    const setDailyReportsUser = useCallback2((updater) => {
       dailyReportsUserEdited.current = true;
       setDailyReports(updater);
     }, []);
@@ -49097,19 +49647,19 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       return missing;
     }, [cashDeposits, cashUploads, stores, user]);
-    useEffect20(() => {
+    useEffect21(() => {
       fetch("/.netlify/functions/users?action=list", { headers: { ...authHeader() } }).then((r) => r.ok ? r.json() : null).then((data) => {
         if (Array.isArray(data) && data.length > 0) setUsers(data);
       }).catch(() => {
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!restoredFromTokenRef.current || !rawUser || !users.length) return;
       const acct = users.find((x) => String(x.id) === String(rawUser.id) && x.active !== false);
       restoredFromTokenRef.current = false;
       if (acct) setUser((prev) => prev && String(prev.id) === String(acct.id) ? { ...acct, officeClockLinked: prev.officeClockLinked || false, districts: prev.districts ?? acct.districts } : prev);
     }, [users, rawUser]);
-    useEffect20(() => {
+    useEffect21(() => {
       let updated = [...projects];
       let changed = false;
       for (const seed of PROJECTS_SEED) {
@@ -49131,7 +49681,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       if (changed) setProjects(updated);
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!user) return;
       const params = new URLSearchParams(window.location.search);
       const projId = parseInt(params.get("project"));
@@ -49148,7 +49698,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setTab("reports");
       }
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!user) return;
       const params = new URLSearchParams(window.location.search);
       const ticketParam = params.get("ticket");
@@ -49203,10 +49753,10 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         window.history.replaceState({}, "", window.location.pathname);
       }
     }, [user]);
-    useEffect20(() => {
+    useEffect21(() => {
       saveToStorage({ links, notes, todos, stores, districts, contacts, vendors, dark, projects, notifications, dailyReports, globalNotifyEmails, ticketNotifyEmails, ticketNotifyPhones, ticketNotifyEmailOwners, ticketNotifyPhoneOwners });
     }, [links, notes, todos, stores, districts, contacts, vendors, dark, projects, notifications, dailyReports, globalNotifyEmails, ticketNotifyEmails, ticketNotifyPhones, ticketNotifyEmailOwners, ticketNotifyPhoneOwners]);
-    useEffect20(() => {
+    useEffect21(() => {
       setCloudStatus("loading");
       cloudLoadOrThrow("pcg_sales_v1").then((data) => {
         if (Array.isArray(data)) {
@@ -49226,7 +49776,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setCloudStatus("error");
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (salesWeeks.length === 0) return;
       setCloudStatus("saving");
       try {
@@ -49238,7 +49788,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setTimeout(() => setCloudStatus("idle"), 2500);
       });
     }, [salesWeeks]);
-    useEffect20(() => {
+    useEffect21(() => {
       let cancelled = false;
       (async () => {
         let legacy = null;
@@ -49266,7 +49816,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cancelled = true;
       };
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       Promise.all([
         cloudLoad("pcg_cash_deposits_v1"),
         cloudLoad("pcg_cash_uploads_v1"),
@@ -49280,22 +49830,22 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudCashLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudCashLoaded.current) return;
       if (cashDeposits.length === 0) return;
       cloudSave("pcg_cash_deposits_v1", cashDeposits);
     }, [cashDeposits]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudCashLoaded.current) return;
       if (cashUploads.length === 0) return;
       cloudSave("pcg_cash_uploads_v1", cashUploads);
     }, [cashUploads]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudCashLoaded.current) return;
       if (cashNotes.length === 0) return;
       cloudSave("pcg_cash_notes_v1", cashNotes);
     }, [cashNotes]);
-    useEffect20(() => {
+    useEffect21(() => {
       const refresh = () => {
         if (!cloudProjectsLoaded.current || projectsUserEdited.current || document.hidden) return;
         loadProjects();
@@ -49332,13 +49882,13 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         document.removeEventListener("visibilitychange", refresh);
       };
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudProjectsLoaded.current) return;
       if (!projectsUserEdited.current) return;
       if (projects.length === 0) return;
       cloudSave("pcg_projects_v1", projects);
     }, [projects]);
-    const mergeDailyReports = useCallback((localArr, cloudArr) => {
+    const mergeDailyReports = useCallback2((localArr, cloudArr) => {
       const cloudMap = new Map((cloudArr || []).map((r) => [r.id, r]));
       const localMap = new Map((localArr || []).map((r) => [r.id, r]));
       const merged = [];
@@ -49362,11 +49912,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       });
       return merged;
     }, []);
-    const hydrateReport = useCallback(async (id) => {
+    const hydrateReport = useCallback2(async (id) => {
       const full = await cloudLoadReport(id);
       return full || null;
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       (async () => {
         try {
           const [index, legacy, delRec] = await Promise.all([
@@ -49427,7 +49977,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         }
       })();
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       const poll = async () => {
         if (dailyReportsUserEdited.current) return;
         if (!cloudDailyReportsLoaded.current) return;
@@ -49481,7 +50031,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         document.removeEventListener("visibilitychange", onShow);
       };
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!dailyReportsUserEdited.current) return;
       if (!cloudDailyReportsLoaded.current) return;
       dailyReportsUserEdited.current = false;
@@ -49558,14 +50108,14 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         }
       })();
     }, [dailyReports]);
-    const storesSyncedRef = useRef8(null);
+    const storesSyncedRef = useRef9(null);
     const storeKey = (s) => String(s?.pc || s?.id || "");
     const storeSig = (s) => {
       if (!s) return "";
       const { updatedAt, ...rest } = s;
       return JSON.stringify(rest);
     };
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_stores_v1").then((data) => {
         cloudStoresLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) {
@@ -49583,7 +50133,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudStoresLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudStoresLoaded.current) return;
       if (stores.length === 0) return;
       const synced = storesSyncedRef.current || /* @__PURE__ */ new Map();
@@ -49614,7 +50164,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }, 500);
       return () => clearTimeout(t);
     }, [stores]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_districts_v1").then((data) => {
         cloudDistrictsLoaded.current = true;
         if (data && typeof data === "object" && Object.keys(data).length > 0) setDistricts(data);
@@ -49622,12 +50172,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudDistrictsLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudDistrictsLoaded.current) return;
       if (!districts || Object.keys(districts).length === 0) return;
       cloudSave("pcg_districts_v1", districts);
     }, [districts]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_contacts_v1").then((data) => {
         cloudContactsLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) setContacts(data);
@@ -49635,12 +50185,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudContactsLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudContactsLoaded.current) return;
       if (contacts.length === 0) return;
       cloudSave("pcg_contacts_v1", contacts);
     }, [contacts]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_vendors_v1").then((data) => {
         cloudVendorsLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) setVendors(data);
@@ -49648,12 +50198,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudVendorsLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudVendorsLoaded.current) return;
       if (vendors.length === 0) return;
       cloudSave("pcg_vendors_v1", vendors);
     }, [vendors]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_professionals_v1").then((data) => {
         cloudProfessionalsLoaded.current = true;
         if (data && typeof data === "object" && data.attorneys) setProfessionals((prev) => ({ ...DEFAULT_PROFESSIONALS, ...prev, ...data }));
@@ -49661,11 +50211,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudProfessionalsLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudProfessionalsLoaded.current) return;
       cloudSave("pcg_professionals_v1", professionals);
     }, [professionals]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_links_v1").then((data) => {
         cloudLinksLoaded.current = true;
         if (data && typeof data === "object" && !Array.isArray(data) && Object.keys(data).length > 0) setLinks(data);
@@ -49673,12 +50223,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudLinksLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudLinksLoaded.current) return;
       if (!links || Object.keys(links).length === 0) return;
       cloudSave("pcg_links_v1", links);
     }, [links]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_notes_v1").then((data) => {
         cloudNotesLoaded.current = true;
         if (data && typeof data === "object" && !Array.isArray(data) && Object.keys(data).length > 0) setNotes(data);
@@ -49686,12 +50236,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudNotesLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudNotesLoaded.current) return;
       if (!notes || Object.keys(notes).length === 0) return;
       cloudSave("pcg_notes_v1", notes);
     }, [notes]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_todos_v1").then((data) => {
         cloudTodosLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) setTodos(data);
@@ -49699,12 +50249,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudTodosLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudTodosLoaded.current) return;
       if (todos.length === 0) return;
       cloudSave("pcg_todos_v1", todos);
     }, [todos]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_notifications_v1").then((data) => {
         cloudNotificationsLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) {
@@ -49717,12 +50267,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudNotificationsLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (chatPollActive.current || !cloudNotificationsLoaded.current) return;
       if (notifications.length === 0) return;
       cloudSave("pcg_notifications_v1", notifications);
     }, [notifications]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_global_notify_v1").then((data) => {
         cloudGlobalNotifyLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) setGlobalNotifyEmails(data);
@@ -49730,12 +50280,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudGlobalNotifyLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudGlobalNotifyLoaded.current) return;
       if (globalNotifyEmails.length === 0) return;
       cloudSave("pcg_global_notify_v1", globalNotifyEmails);
     }, [globalNotifyEmails]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_ticket_notify_v1").then((data) => {
         cloudTicketNotifyLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) setTicketNotifyEmails(data);
@@ -49743,12 +50293,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudTicketNotifyLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudTicketNotifyLoaded.current) return;
       if (ticketNotifyEmails.length === 0) return;
       cloudSave("pcg_ticket_notify_v1", ticketNotifyEmails);
     }, [ticketNotifyEmails]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_ticket_notify_phones_v1").then((data) => {
         cloudTicketNotifyPhonesLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) {
@@ -49759,7 +50309,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudTicketNotifyPhonesLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudTicketNotifyPhonesLoaded.current) return;
       if (skipNextTicketNotifyPhonesSave.current) {
         skipNextTicketNotifyPhonesSave.current = false;
@@ -49768,7 +50318,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       if (ticketNotifyPhones.length === 0) return;
       cloudSave("pcg_ticket_notify_phones_v1", ticketNotifyPhones);
     }, [ticketNotifyPhones]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_ticket_notify_owners_v1").then((data) => {
         cloudTicketNotifyOwnersLoaded.current = true;
         if (Array.isArray(data)) setTicketNotifyEmailOwners(data);
@@ -49782,17 +50332,17 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudTicketNotifyPhoneOwnersLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudTicketNotifyOwnersLoaded.current) return;
       cloudSave("pcg_ticket_notify_owners_v1", ticketNotifyEmailOwners);
     }, [ticketNotifyEmailOwners]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudTicketNotifyPhoneOwnersLoaded.current) return;
       cloudSave("pcg_ticket_notify_phone_owners_v1", ticketNotifyPhoneOwners);
     }, [ticketNotifyPhoneOwners]);
-    const chatPollRef = useRef8(null);
-    const chatPollActive = useRef8(false);
-    useEffect20(() => {
+    const chatPollRef = useRef9(null);
+    const chatPollActive = useRef9(false);
+    useEffect21(() => {
       Promise.all([
         cloudLoad("pcg_chat_channels_v1"),
         cloudLoad("pcg_chat_messages_v1"),
@@ -49806,19 +50356,19 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudChatLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (chatPollActive.current || !cloudChatLoaded.current || chatChannels.length === 0) return;
       cloudSave("pcg_chat_channels_v1", chatChannels);
     }, [chatChannels]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (chatPollActive.current || !cloudChatLoaded.current || chatMessages.length === 0) return;
       cloudSave("pcg_chat_messages_v1", chatMessages);
     }, [chatMessages]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (chatPollActive.current || !cloudChatLoaded.current || Object.keys(chatReadState).length === 0) return;
       cloudSave("pcg_chat_read_v1", chatReadState);
     }, [chatReadState]);
-    useEffect20(() => {
+    useEffect21(() => {
       Promise.all([
         cloudLoad("pcg_announcements_v1"),
         cloudLoad("pcg_announcements_dismissed_v1")
@@ -49830,15 +50380,15 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudAnnouncementsLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (chatPollActive.current || !cloudAnnouncementsLoaded.current) return;
       cloudSave("pcg_announcements_v1", announcements);
     }, [announcements]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (chatPollActive.current || !cloudAnnouncementsLoaded.current || Object.keys(announcementsDismissed).length === 0) return;
       cloudSave("pcg_announcements_dismissed_v1", announcementsDismissed);
     }, [announcementsDismissed]);
-    useEffect20(() => {
+    useEffect21(() => {
       cloudLoad("pcg_access_overrides_v1").then((ov) => {
         cloudAccessLoaded.current = true;
         if (ov && typeof ov === "object" && !Array.isArray(ov)) setAccessOverrides(ov);
@@ -49846,11 +50396,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudAccessLoaded.current = true;
       });
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (chatPollActive.current || !cloudAccessLoaded.current) return;
       cloudSave("pcg_access_overrides_v1", accessOverrides);
     }, [accessOverrides]);
-    useEffect20(() => {
+    useEffect21(() => {
       const SET = {
         pcg_todos_v1: setTodos,
         pcg_links_v1: setLinks,
@@ -49881,13 +50431,13 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       window.addEventListener("pcg-cloud-merged", on);
       return () => window.removeEventListener("pcg-cloud-merged", on);
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       registerServiceWorker();
     }, []);
-    useEffect20(() => {
+    useEffect21(() => {
       if (user && user.pushNotify) subscribeToPush(user.id);
     }, [user?.id]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!user) return;
       chatPollRef.current = setInterval(async () => {
         try {
@@ -49922,8 +50472,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }, 12e3);
       return () => clearInterval(chatPollRef.current);
     }, [user]);
-    const mentionAlertRef = useRef8({});
-    useEffect20(() => {
+    const mentionAlertRef = useRef9({});
+    useEffect21(() => {
       if (!user) return;
       const interval = setInterval(() => {
         const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1e3).toISOString();
@@ -49958,7 +50508,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }, 5 * 60 * 1e3);
       return () => clearInterval(interval);
     }, [user, chatMessages, chatChannels, chatReadState, users, globalNotifyEmails]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!cloudNotificationsLoaded.current) return;
       const completedIds = new Set(projects.filter((p) => p.completed).map((p) => p.id));
       if (completedIds.size === 0) return;
@@ -49967,7 +50517,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         return cleaned.length !== prev.length ? cleaned : prev;
       });
     }, [projects]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!showNotifs) return;
       const handleOutside = (e) => {
         if (notifRef.current && !notifRef.current.contains(e.target)) setShowNotifs(false);
@@ -49982,7 +50532,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         document.removeEventListener("keydown", handleEsc);
       };
     }, [showNotifs]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!showChatPanel) return;
       const handleOutside = (e) => {
         if (chatPanelRef.current && !chatPanelRef.current.contains(e.target)) setShowChatPanel(false);
@@ -49997,7 +50547,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         document.removeEventListener("keydown", handleEsc);
       };
     }, [showChatPanel]);
-    useEffect20(() => {
+    useEffect21(() => {
       const mkId = () => `notif_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const checkDeadlines = () => {
         const now = /* @__PURE__ */ new Date();
@@ -50027,7 +50577,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       const interval = setInterval(checkDeadlines, 864e5);
       return () => clearInterval(interval);
     }, [projects.map((p) => `${p.id}:${p.dueDate || ""}:${p.completed ? 1 : 0}`).join("|")]);
-    const prevProjectsRef = useRef8(projects);
+    const prevProjectsRef = useRef9(projects);
     const getNotifyRecipients = (p) => {
       const perProject = p.notifyEmails ? p.notifyEmails.split(",").map((e) => e.trim()).filter(Boolean) : [];
       const all = [...globalNotifyEmails, ...perProject];
@@ -50037,7 +50587,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     PROJECT_PHASES.forEach((ph) => ph.items.forEach((it) => {
       itemLabels[it.key] = { label: it.label, type: it.type, phase: ph.label };
     }));
-    useEffect20(() => {
+    useEffect21(() => {
       if (!projectsUserEdited.current) {
         prevProjectsRef.current = projects;
         return;
@@ -50176,10 +50726,10 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       setDataAlert({ type, msg });
       setTimeout(() => setDataAlert(null), 3500);
     };
-    const [managerPending, setManagerPending] = useState24({});
+    const [managerPending, setManagerPending] = useState25({});
     const loadManagerPending = () => cloudLoad("pcg_manager_pending_v1").then((d) => setManagerPending(d && typeof d === "object" ? d : {})).catch(() => {
     });
-    useEffect20(() => {
+    useEffect21(() => {
       loadManagerPending();
     }, []);
     const dismissManagerPending = async (pc) => {
@@ -50210,8 +50760,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     };
     const openStorePcs = React.useMemo(() => new Set(openStores.map((s) => String(s.pc))), [openStores]);
     const managerPendingCount = Object.entries(managerPending).filter(([pc, item]) => openStorePcs.has(String(pc)) && managerPendingIsActionable(item)).length;
-    const [managerReviewPc, setManagerReviewPc] = useState24(null);
-    const handleToggle = useCallback(() => {
+    const [managerReviewPc, setManagerReviewPc] = useState25(null);
+    const handleToggle = useCallback2(() => {
       const newDark = !dark;
       setLogoAnim(true);
       setTimeout(() => setLogoAnim(false), 750);
@@ -50229,7 +50779,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setDark(newDark);
       }
     }, [dark]);
-    useEffect20(() => {
+    useEffect21(() => {
       if (!user || annGateDone || user.userType?.startsWith("kiosk")) return;
       const GATE_MAX_AGE_DAYS = 14;
       const cutoff = Date.now() - GATE_MAX_AGE_DAYS * 864e5;
@@ -50248,8 +50798,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       setAnnGateQueue(queue);
       setAnnGateIdx(0);
     }, [user?.id, user?.userType, announcements, annGateDone, announcementsDismissed]);
-    const annBackfillRef = useRef8(false);
-    useEffect20(() => {
+    const annBackfillRef = useRef9(false);
+    useEffect21(() => {
       if (!user || annBackfillRef.current || user.userType?.startsWith("kiosk")) return;
       if (!announcements || announcements.length === 0) return;
       annBackfillRef.current = true;
@@ -50627,6 +51177,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       { key: "ops", id: "ops-hub", icon: (c) => /* @__PURE__ */ React.createElement(Icon, { color: c, d: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("polyline", { points: "23 6 13.5 15.5 8.5 10.5 1 18" }), /* @__PURE__ */ React.createElement("polyline", { points: "17 6 23 6 23 12" })) }), label: "Operations", color: "#2F6FA8" },
       { key: "fin", id: "finance", icon: (c) => /* @__PURE__ */ React.createElement(Icon, { color: c, d: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("line", { x1: "12", y1: "1", x2: "12", y2: "23" }), /* @__PURE__ */ React.createElement("path", { d: "M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" })) }), label: "Finance", color: "#1B8F5C" },
       { key: "team", id: "team-hub", icon: (c) => /* @__PURE__ */ React.createElement(Icon, { color: c, d: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("polygon", { points: "12 2 2 7 12 12 22 7 12 2" }), /* @__PURE__ */ React.createElement("polyline", { points: "2 17 12 22 22 17" }), /* @__PURE__ */ React.createElement("polyline", { points: "2 12 12 17 22 12" })) }), label: "Team & Sites", color: "#7C5CD9" },
+      { key: "property", id: "property", icon: (c) => /* @__PURE__ */ React.createElement(Icon, { color: c, d: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M3 21h18" }), /* @__PURE__ */ React.createElement("path", { d: "M5 21V7l7-4 7 4v14" }), /* @__PURE__ */ React.createElement("path", { d: "M9 21v-6h6v6" })) }), label: "Property", color: "#2E7D6B" },
       { key: "system", id: "system-hub", icon: (c) => /* @__PURE__ */ React.createElement(Icon, { color: c, d: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("line", { x1: "4", y1: "21", x2: "4", y2: "14" }), /* @__PURE__ */ React.createElement("line", { x1: "4", y1: "10", x2: "4", y2: "3" }), /* @__PURE__ */ React.createElement("line", { x1: "12", y1: "21", x2: "12", y2: "12" }), /* @__PURE__ */ React.createElement("line", { x1: "12", y1: "8", x2: "12", y2: "3" }), /* @__PURE__ */ React.createElement("line", { x1: "20", y1: "21", x2: "20", y2: "16" }), /* @__PURE__ */ React.createElement("line", { x1: "20", y1: "12", x2: "20", y2: "3" }), /* @__PURE__ */ React.createElement("line", { x1: "1", y1: "14", x2: "7", y2: "14" }), /* @__PURE__ */ React.createElement("line", { x1: "9", y1: "8", x2: "15", y2: "8" }), /* @__PURE__ */ React.createElement("line", { x1: "17", y1: "16", x2: "23", y2: "16" })) }), label: "System", color: "#726A5C" }
     ];
     const SidebarContent = ({ onNav, collapsed, navRef, onNavScroll }) => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { padding: collapsed ? "16px 8px 10px" : "20px 16px 6px", transition: "padding .25s" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: collapsed ? "column" : "row", alignItems: "center", justifyContent: collapsed ? "center" : "flex-start", gap: collapsed ? 0 : "0.7rem", padding: collapsed ? 0 : "0 0.15rem" } }, /* @__PURE__ */ React.createElement(
@@ -50714,9 +51265,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         },
         a.icon
       ))));
-    })(), !collapsed && /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.65rem" } }, /* @__PURE__ */ React.createElement(QuickFindBar, { th, tabs: TABS, onNavigate: setTab, compact: true }))), /* @__PURE__ */ React.createElement("div", { ref: navRef, onScroll: onNavScroll, className: "sidebar-nav-scroll", style: { padding: collapsed ? "8px 8px 12px" : "2px 12px 14px", flex: 1, overflowY: "auto", transition: "padding .25s" } }, (() => {
-      const dashTab = TABS.find((t) => t.id === "dashboard");
-      const pinnedTabs = pinnedNavIds.map((id) => TABS.find((t) => t.id === id)).filter(Boolean);
+    })(), !collapsed && /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.65rem" } }, /* @__PURE__ */ React.createElement(QuickFindBar, { th, tabs: TABS2, onNavigate: setTab, compact: true }))), /* @__PURE__ */ React.createElement("div", { ref: navRef, onScroll: onNavScroll, className: "sidebar-nav-scroll", style: { padding: collapsed ? "8px 8px 12px" : "2px 12px 14px", flex: 1, overflowY: "auto", transition: "padding .25s" } }, (() => {
+      const dashTab = TABS2.find((t) => t.id === "dashboard");
+      const pinnedTabs = pinnedNavIds.map((id) => TABS2.find((t) => t.id === id)).filter(Boolean);
       const quickTabs = [dashTab, ...pinnedTabs.filter((t) => t.id !== "dashboard")].filter(Boolean);
       if (quickTabs.length === 0) return null;
       return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SectionHeader, { label: "Favorites", accent: O, collapsed, first: true, right: !collapsed && /* @__PURE__ */ React.createElement(
@@ -50753,7 +51304,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }));
     })(), (() => {
       const baseIds = /* @__PURE__ */ new Set([...ESSENTIAL_BASE_IDS, ...WORKSPACE_BASE_IDS]);
-      const wsTabs = BASE_TABS.filter((t) => baseIds.has(t.id) && t.id !== "dashboard" && !pinnedNavIds.includes(t.id) && TABS.some((x) => x.id === t.id));
+      const wsTabs = BASE_TABS.filter((t) => baseIds.has(t.id) && t.id !== "dashboard" && !pinnedNavIds.includes(t.id) && TABS2.some((x) => x.id === t.id));
       if (wsTabs.length === 0) return null;
       const hasActiveChild = wsTabs.some((t) => t.id === tab);
       const sectionOpen = collapsed || hasActiveChild || !!sidebarSectionsOpen["sec_workspace"];
@@ -50784,7 +51335,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         }
       )));
     })(), (() => {
-      const toolsTabDef = TABS.find((t) => t.id === "tools-hub");
+      const toolsTabDef = TABS2.find((t) => t.id === "tools-hub");
       if (!toolsTabDef || pinnedNavIds.includes("tools-hub")) return null;
       const sectionOpen = collapsed || tab === "tools-hub" || !!sidebarSectionsOpen["sec_tools"];
       return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
@@ -51140,9 +51691,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       flexShrink: 0,
       touchAction: "manipulation"
     } }, ICONS.dashboard(th.text)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h1", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: isMobile ? 17 : 18, color: th.text, letterSpacing: -0.5, lineHeight: 1.1 } }, tab === MOBILE_LAUNCHER_TAB_ID ? "Menu" : (() => {
-      const ct = TABS.find((t) => t.id === tab);
+      const ct = TABS2.find((t) => t.id === tab);
       return ct ? /* @__PURE__ */ React.createElement(React.Fragment, null, typeof ct.icon === "function" ? ct.icon(th.text) : ct.icon, " ", ct.label) : null;
-    })()), /* @__PURE__ */ React.createElement("p", { className: "hide-mobile", style: { color: th.muted, fontSize: "0.7rem", marginTop: "0.1rem", lineHeight: 1.1 } }, tab === MOBILE_LAUNCHER_TAB_ID && "Jump to any part of the portal.", tab === "dashboard" && "Your operations command center.", tab === "links" && "All your key resources in one place.", tab === "contacts" && "Team directory and vendor contacts.", tab === "notes" && "Personal notes \u2014 only visible to you when logged in.", tab === "todos" && "Create tasks, assign to teammates, and track progress.", tab === "chat" && "Team messaging and direct messages.", tab === "announcements" && "Company-wide announcements and updates.", tab === "map" && "Real-time view of all 45+ stores \u2014 color-coded by labor %, live who's clocked in, open tickets per pin.", tab === "anomalies" && "Rolling per-store baselines \u2014 flags unusual sales or labor patterns for this store's day-of-week history.", tab === "scorecard" && "Weekly DM ranking \u2014 composite score across labor efficiency, sales growth, alert response time, and ticket health.", tab === "calendar" && "Tickets, equipment maintenance schedules, project milestones, and tasks with due dates.", tab === "locations" && "Store locations and operational details.", tab === "analytics" && "Sales data and performance metrics.", tab === "pulse" && "Live sales monitoring and weekly trends.", tab === "finance" && "P&L, NDCP orders, cash deposits, reconciliation, and expenses in one place.", tab === "ops-hub" && "Tasks, Pulse, Analytics, Anomalies, DM Scorecard, and Audits in one place.", tab === "team-hub" && "Locations, Impact Radar, Projects, Deal Pipeline, and Users in one place.", tab === "system-hub" && "Admin, Email, and Reports in one place.", tab === "tools-hub" && "Handy tools, available to everyone.", tab === "district-alignment" && "A sandbox for planning district groupings \u2014 separate from the real Locations data.", tab === "system-health" && "Pipeline health, feed freshness, and outage alerts.", tab === "executive" && "Today, the week, districts and DMs, development and supply, and data health - one read each, no live POS calls.", tab === "reports" && "Dashboards, slide decks, and scheduled reports from Orion.", tab === "audits" && "Field operations audits \u2014 conduct on-site, scored automatically, critical failures cap the result.", tab === "projects" && "Track construction, remodels, and new store builds.", tab === "users" && "User accounts and access management.", tab === "kb" && "Company guides, SOPs, training materials, and reference articles.", tab === "admin" && "Users, configuration, audit log, and system data.", tab === "network-complaints" && "Worst-tier guest complaints across the network this month \u2014 add internal comments.", tab === "email" && "Shared inbox and outbound email from the portal.", tab === "tickets" && "Submit and track maintenance & service tickets.", tab === "incident-reports" && "File and review workplace incident reports.", tab === "minor-timecard" && "Weekly PA minor-labor-law timecard review \u2014 who needs a fix, and who's already been notified."))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.75rem" } }, isMobile && (isDirector(user) || user?.userType === "dm" || user?.userType === "executive" || user?.userType === "it") && /* @__PURE__ */ React.createElement("button", { onClick: () => togglePortalMode(false), style: { background: `${O}12`, border: `1px solid ${O}44`, borderRadius: 7, color: O, fontSize: 11, fontWeight: 700, padding: "4px 10px", cursor: "pointer", fontFamily: "'Source Sans 3'", whiteSpace: "nowrap" } }, "\u2726 Orion"), isMobile && user?.userType === "manager" && /* @__PURE__ */ React.createElement("button", { onClick: () => togglePortalMode(false), style: { background: `${O}12`, border: `1px solid ${O}44`, borderRadius: 7, color: O, fontSize: 11, fontWeight: 700, padding: "4px 10px", cursor: "pointer", fontFamily: "'Source Sans 3'", whiteSpace: "nowrap" } }, "\u229E My Store"), isMobile && user?.userType === "maintenance" && /* @__PURE__ */ React.createElement("button", { onClick: () => togglePortalMode(false), style: { background: `${O}12`, border: `1px solid ${O}44`, borderRadius: 7, color: O, fontSize: 11, fontWeight: 700, padding: "4px 10px", cursor: "pointer", fontFamily: "'Source Sans 3'", whiteSpace: "nowrap" } }, "Mobile View"), isMobile && user?.userType === "construction" && isConstructionMobileTester(user) && /* @__PURE__ */ React.createElement("button", { onClick: () => togglePortalMode(false), style: { background: `${O}12`, border: `1px solid ${O}44`, borderRadius: 7, color: O, fontSize: 11, fontWeight: 700, padding: "4px 10px", cursor: "pointer", fontFamily: "'Source Sans 3'", whiteSpace: "nowrap" } }, "Mobile View"), false, (canViewProjects(user) || user?.userType === "manager" || user?.userType === "dm") && /* @__PURE__ */ React.createElement("div", { ref: notifRef }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    })()), /* @__PURE__ */ React.createElement("p", { className: "hide-mobile", style: { color: th.muted, fontSize: "0.7rem", marginTop: "0.1rem", lineHeight: 1.1 } }, tab === MOBILE_LAUNCHER_TAB_ID && "Jump to any part of the portal.", tab === "dashboard" && "Your operations command center.", tab === "links" && "All your key resources in one place.", tab === "contacts" && "Team directory and vendor contacts.", tab === "notes" && "Personal notes \u2014 only visible to you when logged in.", tab === "todos" && "Create tasks, assign to teammates, and track progress.", tab === "chat" && "Team messaging and direct messages.", tab === "announcements" && "Company-wide announcements and updates.", tab === "map" && "Real-time view of all 45+ stores \u2014 color-coded by labor %, live who's clocked in, open tickets per pin.", tab === "anomalies" && "Rolling per-store baselines \u2014 flags unusual sales or labor patterns for this store's day-of-week history.", tab === "scorecard" && "Weekly DM ranking \u2014 composite score across labor efficiency, sales growth, alert response time, and ticket health.", tab === "calendar" && "Tickets, equipment maintenance schedules, project milestones, and tasks with due dates.", tab === "locations" && "Store locations and operational details.", tab === "analytics" && "Sales data and performance metrics.", tab === "pulse" && "Live sales monitoring and weekly trends.", tab === "finance" && "P&L, NDCP orders, cash deposits, reconciliation, and expenses in one place.", tab === "ops-hub" && "Tasks, Pulse, Analytics, Anomalies, DM Scorecard, and Audits in one place.", tab === "team-hub" && "Locations, Impact Radar, Projects, Deal Pipeline, and Users in one place.", tab === "system-hub" && "Admin, Email, and Reports in one place.", tab === "tools-hub" && "Handy tools, available to everyone.", tab === "district-alignment" && "A sandbox for planning district groupings \u2014 separate from the real Locations data.", tab === "system-health" && "Pipeline health, feed freshness, and outage alerts.", tab === "property" && "Leases we pay and leases that pay us: terms, dates, clauses and documents.", tab === "executive" && "Today, the week, districts and DMs, development and supply, and data health - one read each, no live POS calls.", tab === "reports" && "Dashboards, slide decks, and scheduled reports from Orion.", tab === "audits" && "Field operations audits \u2014 conduct on-site, scored automatically, critical failures cap the result.", tab === "projects" && "Track construction, remodels, and new store builds.", tab === "users" && "User accounts and access management.", tab === "kb" && "Company guides, SOPs, training materials, and reference articles.", tab === "admin" && "Users, configuration, audit log, and system data.", tab === "network-complaints" && "Worst-tier guest complaints across the network this month \u2014 add internal comments.", tab === "email" && "Shared inbox and outbound email from the portal.", tab === "tickets" && "Submit and track maintenance & service tickets.", tab === "incident-reports" && "File and review workplace incident reports.", tab === "minor-timecard" && "Weekly PA minor-labor-law timecard review \u2014 who needs a fix, and who's already been notified."))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.75rem" } }, isMobile && (isDirector(user) || user?.userType === "dm" || user?.userType === "executive" || user?.userType === "it") && /* @__PURE__ */ React.createElement("button", { onClick: () => togglePortalMode(false), style: { background: `${O}12`, border: `1px solid ${O}44`, borderRadius: 7, color: O, fontSize: 11, fontWeight: 700, padding: "4px 10px", cursor: "pointer", fontFamily: "'Source Sans 3'", whiteSpace: "nowrap" } }, "\u2726 Orion"), isMobile && user?.userType === "manager" && /* @__PURE__ */ React.createElement("button", { onClick: () => togglePortalMode(false), style: { background: `${O}12`, border: `1px solid ${O}44`, borderRadius: 7, color: O, fontSize: 11, fontWeight: 700, padding: "4px 10px", cursor: "pointer", fontFamily: "'Source Sans 3'", whiteSpace: "nowrap" } }, "\u229E My Store"), isMobile && user?.userType === "maintenance" && /* @__PURE__ */ React.createElement("button", { onClick: () => togglePortalMode(false), style: { background: `${O}12`, border: `1px solid ${O}44`, borderRadius: 7, color: O, fontSize: 11, fontWeight: 700, padding: "4px 10px", cursor: "pointer", fontFamily: "'Source Sans 3'", whiteSpace: "nowrap" } }, "Mobile View"), isMobile && user?.userType === "construction" && isConstructionMobileTester(user) && /* @__PURE__ */ React.createElement("button", { onClick: () => togglePortalMode(false), style: { background: `${O}12`, border: `1px solid ${O}44`, borderRadius: 7, color: O, fontSize: 11, fontWeight: 700, padding: "4px 10px", cursor: "pointer", fontFamily: "'Source Sans 3'", whiteSpace: "nowrap" } }, "Mobile View"), false, (canViewProjects(user) || user?.userType === "manager" || user?.userType === "dm") && /* @__PURE__ */ React.createElement("div", { ref: notifRef }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
       setShowNotifs((s) => !s);
       setShowChatPanel(false);
     }, style: { background: "none", border: "none", cursor: "pointer", fontSize: "1.25rem", position: "relative", padding: 4, display: "flex", alignItems: "center" } }, ICONS.bell(th.text), filterNotifsByRole(notifications, user).filter((n) => !n.read).length > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: -2, right: -4, minWidth: 18, height: 18, padding: "0 4px", borderRadius: 9, background: "#ff4444", color: "#fff", fontSize: "0.5625rem", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 0 2px " + (th.headerBg || th.bg) } }, filterNotifsByRole(notifications, user).filter((n) => !n.read).length)), showNotifs && (() => {
@@ -51155,15 +51706,15 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         new_ticket: { emoji: "\u{1F3AB}", tint: "#8b5cf6" },
         manager_change_pending: { emoji: "\u{1F464}", tint: "#f59e0b" }
       };
-      const relTime = (iso) => {
-        const t = iso ? new Date(iso).getTime() : NaN;
+      const relTime = (iso2) => {
+        const t = iso2 ? new Date(iso2).getTime() : NaN;
         if (!Number.isFinite(t)) return "";
         const d = (Date.now() - t) / 1e3;
         if (d < 60) return "just now";
         if (d < 3600) return `${Math.floor(d / 60)}m ago`;
         if (d < 86400) return `${Math.floor(d / 3600)}h ago`;
         if (d < 604800) return `${Math.floor(d / 86400)}d ago`;
-        return new Date(iso).toLocaleDateString();
+        return new Date(iso2).toLocaleDateString();
       };
       return /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", right: 0, top: "100%", marginTop: 10, width: "min(360px, calc(100vw - 24px))", maxHeight: 440, display: "flex", flexDirection: "column", ...card(th), padding: 0, overflow: "hidden", boxShadow: "0 12px 40px #00000050", border: `1px solid ${th.cardBorder}`, borderRadius: 14, zIndex: 999 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.875rem 1rem", borderBottom: `1px solid ${th.cardBorder}`, flexShrink: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 800, fontSize: "0.9375rem", color: th.text, letterSpacing: "-0.01em" } }, "Notifications"), unreadCount > 0 && /* @__PURE__ */ React.createElement("span", { style: { background: O, color: "#fff", fontSize: "0.625rem", fontWeight: 700, padding: "1px 7px", borderRadius: 10 } }, unreadCount)), unreadCount > 0 && /* @__PURE__ */ React.createElement("button", { onClick: () => setNotifications((ns) => ns.map((n) => ({ ...n, read: true }))), style: { background: "none", border: "none", color: O, fontSize: "0.6875rem", cursor: "pointer", fontWeight: 700 } }, "Mark all read")), /* @__PURE__ */ React.createElement("div", { style: { overflowY: "auto", flex: 1 } }, visibleNotifs.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { padding: "2.5rem 1.5rem", textAlign: "center", color: th.muted } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "1.75rem", marginBottom: 8, opacity: 0.5 } }, "\u{1F514}"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8125rem", fontWeight: 600 } }, "You're all caught up"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.6875rem", marginTop: 2, opacity: 0.8 } }, "No notifications right now")), visibleNotifs.slice(0, 30).map((n) => {
         const m = meta[n.type] || { emoji: "\u{1F195}", tint: O };
@@ -51405,10 +51956,10 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         /* @__PURE__ */ React.createElement(OrionIcon, { size: 40 })
       ),
       document.body
-    ), /* @__PURE__ */ React.createElement("div", { className: "main-content-padding", style: { viewTransitionName: "pcg-page", padding: tab === "map" || tab === "locations" && locationsMapMode ? "0.75rem 1rem" : tab === "locations" ? "1.5rem 1.25rem 1rem" : tab === "district-alignment" || tab === "tools-hub" ? "1.5rem 1.25rem 1rem" : tab === "admin" || tab === "users" ? "1.5rem 5vw 1rem" : tab === "pulse" ? "0.75rem 5vw 0.75rem" : "3vw 5vw" } }, /* @__PURE__ */ React.createElement(Guard, { key: tab, name: "tab-content", fallback: /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", margin: "2rem auto", maxWidth: 520, textAlign: "center", color: th.muted } }, "This section hit an error and couldn't load. Pick another tab from the menu, or refresh the page.") }, tab === MOBILE_LAUNCHER_TAB_ID && /* @__PURE__ */ React.createElement(MobileAppLauncher, { user, th, dark, tabs: TABS, onNavigate: setTab, pinnedNavIds, togglePinNav, navBadge, onOpenProfile: () => setShowProfile(true), onToggleTheme: handleToggle, onLogout: handleLogout }), tab === "dashboard" && /* @__PURE__ */ React.createElement(Guard, { name: "dashboard", fallback: /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", margin: "1rem 0", textAlign: "center", color: th.muted } }, "Something went wrong loading the dashboard. Use the menu to open another tab, or refresh.") }, /* @__PURE__ */ React.createElement(SimpleDashboard, { user, th, links, todos, stores: openStores, projects, announcements, setAnnouncements, announcementsDismissed, setAnnouncementsDismissed, setTab, notifications, chatUnreadCount, isMobile, salesWeeks, districts, todoDeepLinkRef, onAskOrion: (q) => {
+    ), /* @__PURE__ */ React.createElement("div", { className: "main-content-padding", style: { viewTransitionName: "pcg-page", padding: tab === "map" || tab === "locations" && locationsMapMode ? "0.75rem 1rem" : tab === "locations" ? "1.5rem 1.25rem 1rem" : tab === "district-alignment" || tab === "tools-hub" ? "1.5rem 1.25rem 1rem" : tab === "admin" || tab === "users" ? "1.5rem 5vw 1rem" : tab === "pulse" ? "0.75rem 5vw 0.75rem" : "3vw 5vw" } }, /* @__PURE__ */ React.createElement(Guard, { key: tab, name: "tab-content", fallback: /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", margin: "2rem auto", maxWidth: 520, textAlign: "center", color: th.muted } }, "This section hit an error and couldn't load. Pick another tab from the menu, or refresh the page.") }, tab === MOBILE_LAUNCHER_TAB_ID && /* @__PURE__ */ React.createElement(MobileAppLauncher, { user, th, dark, tabs: TABS2, onNavigate: setTab, pinnedNavIds, togglePinNav, navBadge, onOpenProfile: () => setShowProfile(true), onToggleTheme: handleToggle, onLogout: handleLogout }), tab === "dashboard" && /* @__PURE__ */ React.createElement(Guard, { name: "dashboard", fallback: /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", margin: "1rem 0", textAlign: "center", color: th.muted } }, "Something went wrong loading the dashboard. Use the menu to open another tab, or refresh.") }, /* @__PURE__ */ React.createElement(SimpleDashboard, { user, th, links, todos, stores: openStores, projects, announcements, setAnnouncements, announcementsDismissed, setAnnouncementsDismissed, setTab, notifications, chatUnreadCount, isMobile, salesWeeks, districts, todoDeepLinkRef, onAskOrion: (q) => {
       setPendingOrionQuestion(q);
       setTab("chat");
-    }, showAlert: showAlert2, users })), tab === "links" && /* @__PURE__ */ React.createElement(LinksHub, { links, setLinks, th, user }), tab === "contacts" && /* @__PURE__ */ React.createElement(ContactsPage, { contacts, setContacts, vendors, setVendors, isAdmin: isFullAdmin(user), th }), tab === "notes" && /* @__PURE__ */ React.createElement(Notes, { allNotes: notes, setAllNotes: setNotes, user, th }), tab === "todos" && /* @__PURE__ */ React.createElement(Todos, { todos, setTodos, user, users, th, deepLinkRef: todoDeepLinkRef }), tab === "map" && (isFullAdmin(user) || isOfficeStaff || isDM || isAuditor) && /* @__PURE__ */ React.createElement(StoreMap, { stores: openStores.filter((s) => isFullAdmin(user) || isOfficeStaff || isAuditor ? true : isDirector(user) ? (user.districts || []).map(Number).includes(Number(s.district)) : s.district == user?.district), th, setTab, users }), tab === "anomalies" && (isFullAdmin(user) || isOfficeStaff || isDM) && /* @__PURE__ */ React.createElement(AnomaliesTab, { stores: isFullAdmin(user) || isOfficeStaff || isDirector(user) ? openStores : openStores.filter((s) => String(s.district) === String(user?.district)), th, user, setTab }), tab === "scorecard" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(DmScorecardTab, { th, users, districts, stores: openStores, salesWeeks }), tab === "locations" && (isFullAdmin(user) || isOfficeStaff || isDM || isManager || isConstruction || user?.userType === "maintenance") && /* @__PURE__ */ React.createElement(AdminLocations, { stores: isDirector(user) ? openStores : stores, setStores, districts, user, th, setTab, users, onMapModeChange: setLocationsMapMode }), tab === "districts" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(AdminDistricts, { districts, setDistricts, stores: openStores, setStores, users, th }), tab === "users" && (isFullAdmin(user) || user?.userType === "office_staff") && /* @__PURE__ */ React.createElement(AdminUsers, { users, setUsers, currentUser: user, th, showAlert: showAlert2, stores, managerPendingCount, districts, setDistricts, setStores }), tab === "analytics" && (isFullAdmin(user) || isOfficeStaff || isDM) && /* @__PURE__ */ React.createElement(AdminAnalytics, { stores: openStores, users, districts, th, salesWeeks, setSalesWeeks, cloudStatus, user }), tab === "pulse" && (isFullAdmin(user) || isOfficeStaff || isAuditor || isDM) && /* @__PURE__ */ React.createElement(AdminPulse, { stores: openStores, districts, th, user, users, drillInStore, onClearDrillIn: () => setDrillInStore(null), txnDeepLinkRef }), tab === "pulse" && isManager && /* @__PURE__ */ React.createElement(ManagerPulse, { stores: openStores, th, user, txnDeepLinkRef, initialTab: pulseInitialTab }), tab === "schedule" && (isFullAdmin(user) || isOfficeStaff || isDM) && /* @__PURE__ */ React.createElement(AdminSchedule, { stores: openStores, th, user }), tab === "schedule" && isManager && /* @__PURE__ */ React.createElement(ManagerSchedule, { stores: openStores, th, user }), tab === "labor" && (isFullAdmin(user) || isOfficeStaff || isDM || isManager) && /* @__PURE__ */ React.createElement(AdminLabor, { stores: openStores, districts, th, user, drillInStore, onClearDrillIn: () => setDrillInStore(null), users }), tab === "finance" && /* @__PURE__ */ React.createElement(AdminFinance, { stores: openStores, districts, th, user, users, drillInStore, onClearDrillIn: () => setDrillInStore(null), showAlert: showAlert2, isMobile, cashDeposits, setCashDeposits, cashUploads, setCashUploads, cashNotes, setCashNotes, cashPOS, setCashPOS, canPnl, accessOverrides, pinnedNavIds, togglePinNav, cashMissingCount }), tab === "ops-hub" && (() => {
+    }, showAlert: showAlert2, users })), tab === "links" && /* @__PURE__ */ React.createElement(LinksHub, { links, setLinks, th, user }), tab === "contacts" && /* @__PURE__ */ React.createElement(ContactsPage, { contacts, setContacts, vendors, setVendors, isAdmin: isFullAdmin(user), th }), tab === "notes" && /* @__PURE__ */ React.createElement(Notes2, { allNotes: notes, setAllNotes: setNotes, user, th }), tab === "todos" && /* @__PURE__ */ React.createElement(Todos, { todos, setTodos, user, users, th, deepLinkRef: todoDeepLinkRef }), tab === "map" && (isFullAdmin(user) || isOfficeStaff || isDM || isAuditor) && /* @__PURE__ */ React.createElement(StoreMap, { stores: openStores.filter((s) => isFullAdmin(user) || isOfficeStaff || isAuditor ? true : isDirector(user) ? (user.districts || []).map(Number).includes(Number(s.district)) : s.district == user?.district), th, setTab, users }), tab === "anomalies" && (isFullAdmin(user) || isOfficeStaff || isDM) && /* @__PURE__ */ React.createElement(AnomaliesTab, { stores: isFullAdmin(user) || isOfficeStaff || isDirector(user) ? openStores : openStores.filter((s) => String(s.district) === String(user?.district)), th, user, setTab }), tab === "scorecard" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(DmScorecardTab, { th, users, districts, stores: openStores, salesWeeks }), tab === "locations" && (isFullAdmin(user) || isOfficeStaff || isDM || isManager || isConstruction || user?.userType === "maintenance") && /* @__PURE__ */ React.createElement(AdminLocations, { stores: isDirector(user) ? openStores : stores, setStores, districts, user, th, setTab, users, onMapModeChange: setLocationsMapMode }), tab === "districts" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(AdminDistricts, { districts, setDistricts, stores: openStores, setStores, users, th }), tab === "users" && (isFullAdmin(user) || user?.userType === "office_staff") && /* @__PURE__ */ React.createElement(AdminUsers, { users, setUsers, currentUser: user, th, showAlert: showAlert2, stores, managerPendingCount, districts, setDistricts, setStores }), tab === "analytics" && (isFullAdmin(user) || isOfficeStaff || isDM) && /* @__PURE__ */ React.createElement(AdminAnalytics, { stores: openStores, users, districts, th, salesWeeks, setSalesWeeks, cloudStatus, user }), tab === "pulse" && (isFullAdmin(user) || isOfficeStaff || isAuditor || isDM) && /* @__PURE__ */ React.createElement(AdminPulse, { stores: openStores, districts, th, user, users, drillInStore, onClearDrillIn: () => setDrillInStore(null), txnDeepLinkRef }), tab === "pulse" && isManager && /* @__PURE__ */ React.createElement(ManagerPulse, { stores: openStores, th, user, txnDeepLinkRef, initialTab: pulseInitialTab }), tab === "schedule" && (isFullAdmin(user) || isOfficeStaff || isDM) && /* @__PURE__ */ React.createElement(AdminSchedule, { stores: openStores, th, user }), tab === "schedule" && isManager && /* @__PURE__ */ React.createElement(ManagerSchedule, { stores: openStores, th, user }), tab === "labor" && (isFullAdmin(user) || isOfficeStaff || isDM || isManager) && /* @__PURE__ */ React.createElement(AdminLabor, { stores: openStores, districts, th, user, drillInStore, onClearDrillIn: () => setDrillInStore(null), users }), tab === "finance" && /* @__PURE__ */ React.createElement(AdminFinance, { stores: openStores, districts, th, user, users, drillInStore, onClearDrillIn: () => setDrillInStore(null), showAlert: showAlert2, isMobile, cashDeposits, setCashDeposits, cashUploads, setCashUploads, cashNotes, setCashNotes, cashPOS, setCashPOS, canPnl, accessOverrides, pinnedNavIds, togglePinNav, cashMissingCount }), tab === "ops-hub" && (() => {
       const OPS = "#2F6FA8";
       const opsTiles = [
         { id: "tasks", name: "Tasks", sub: "Checklists, GPS-verified completions, DM escalation.", show: (isFullAdmin(user) || isOfficeStaff || isDM || isManager) && accessSubOn(accessOverrides, user?.userType, "ops-hub", "tasks"), icon: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "m9 11 3 3L22 4" }), /* @__PURE__ */ React.createElement("path", { d: "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" })) },
@@ -51476,7 +52027,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         { id: "pay-increase", name: "Pay Rate Change", sub: "HR\u2019s Pay Rate Change Form filled from Paycor (a raise, or a lower rate after a move), signed by the Store Manager and the DM or Director, and sent to the office.", show: PAY_INCREASE_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "pay-increase"), icon: /* @__PURE__ */ React.createElement(React.Fragment, null, ICONS.payIncrease(TOOLS)) }
       ].filter((t) => t.show);
       return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(TileGrid, { title: "Tools", subtitle: "Quick access to your workplace tools", tiles: toolsTiles, color: TOOLS, th, isMobile, onNavigate: setTab, pinnedNavIds, togglePinNav }), toolsTiles.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1.5rem", textAlign: "center", color: th.muted, fontSize: "0.85rem", marginTop: "0.5rem" } }, "Nothing here yet \u2014 tools will show up in this section as they're added."));
-    })(), tab === "district-alignment" && /* @__PURE__ */ React.createElement(DistrictAlignmentTool, { user, th, stores: openStores, users, onBack: () => setTab("tools-hub"), setStores, districts, setDistricts, setUsers }), tab === "hours-report" && (isFullAdmin(user) || isOfficeStaff) && /* @__PURE__ */ React.createElement(EmployeeHoursReport, { th, stores: openStores, user }), tab === "tax-forms" && taxFormsOk && /* @__PURE__ */ React.createElement(TaxForms, { th, isMobile, onBack: () => setTab("tools-hub") }), tab === "crew-time-off" && CREW_TIME_OFF_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "crew-time-off") && /* @__PURE__ */ React.createElement(CrewTimeOff, { th, isMobile, onBack: () => setTab("tools-hub"), onOpen: (t) => setTab(t) }), tab === "leader-terminations" && (user?.userType === "executive" || user?.userType === "it") && accessSubOn(accessOverrides, user?.userType, "tools-hub", "leader-terminations") && /* @__PURE__ */ React.createElement(LeaderTerminations, { th, isMobile, onBack: () => setTab("tools-hub") }), tab === "terminations" && accessSubOn(accessOverrides, user?.userType, "tools-hub", "terminations") && /* @__PURE__ */ React.createElement(TerminationsReport, { th, user, isMobile, onBack: () => setTab("tools-hub") }), tab === "transfer-notice" && TRANSFER_NOTICE_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "transfer-notice") && /* @__PURE__ */ React.createElement(TransferNotice, { th, isMobile, onBack: () => setTab("tools-hub") }), tab === "violation-notice" && VIOLATION_NOTICE_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "violation-notice") && /* @__PURE__ */ React.createElement(ViolationNotice, { th, isMobile, onBack: () => setTab("tools-hub") }), tab === "resignation-letter" && RESIGNATION_LETTER_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "resignation-letter") && /* @__PURE__ */ React.createElement(ResignationLetter, { th, isMobile, onBack: () => setTab("tools-hub"), storeAddresses: STORE_ADDRESSES }), tab === "missing-hours" && MISSING_HOURS_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "missing-hours") && /* @__PURE__ */ React.createElement(MissingHours, { th, isMobile, onBack: () => setTab("tools-hub"), userType: user?.userType, username: user?.username }), tab === "time-off-request" && TIME_OFF_REQUEST_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "time-off-request") && /* @__PURE__ */ React.createElement(TimeOffRequest, { th, isMobile, onBack: () => setTab("tools-hub"), onOpen: (t) => setTab(t) }), tab === "pay-increase" && PAY_INCREASE_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "pay-increase") && /* @__PURE__ */ React.createElement(PayIncrease, { th, isMobile, onBack: () => setTab("tools-hub") }), tab === "pnl" && canPnl && /* @__PURE__ */ React.createElement(AdminPnL, { stores: openStores, th, user, drillInStore, onClearDrillIn: () => setDrillInStore(null) }), tab === "impact" && (isFullAdmin(user) || isOfficeStaff) && /* @__PURE__ */ React.createElement(ImpactRadar, { th, user, dark, salesWeeks }), tab === "tasks" && (isFullAdmin(user) || isOfficeStaff || isDM || isManager) && /* @__PURE__ */ React.createElement(OpsTasks, { stores: openStores, th, user }), tab === "deals" && canDeals && /* @__PURE__ */ React.createElement(AdminDeals, { th, user, dealAuth }), tab === "reports" && /* @__PURE__ */ React.createElement(ReportsTab, { th, user, showAlert: showAlert2, reportsIndex, reportsReadIds, setReportsReadIds, setReportsUnreadCount }), tab === "audits" && (auditCanView(user) || safeCanView(user)) && /* @__PURE__ */ React.createElement(AuditsTab, { user, th, stores: openStores, showAlert: showAlert2, setTab }), tab === "projects" && canViewProjects(user) && /* @__PURE__ */ React.createElement(AdminProjects, { projects, setProjects: setProjectsUser, stores: openStores, districts, user, th, showAlert: showAlert2, notifications, setNotifications, setTab, dailyReports, setDailyReports: setDailyReportsUser, deepLinkRef, chatChannels, setChatChannels, chatMessages, setChatMessages, chatReadState, setChatReadState, users, professionals, setProfessionals }), tab === "project-gallery" && (user?.userType === "construction" || user?.userType === "executive" || user?.userType === "it") && /* @__PURE__ */ React.createElement(ProjectGalleryTab, { user, th, projects, setProjects: setProjectsUser, dailyReports, isMobile }), tab === "network-complaints" && (isFullAdmin(user) || isOfficeStaff) && /* @__PURE__ */ React.createElement(NetworkComplaintsTab, { th, user, stores: openStores, showAlert: showAlert2 }), tab === "system-health" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(SystemHealth, { th, user }), tab === "executive" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(ExecutiveView, { th, user, stores: openStores, isMobile, go: setTab }), tab === "admin" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(AdminConsole, { setDistricts, setStores, globalNotifyEmails, setGlobalNotifyEmails, ticketNotifyEmails, setTicketNotifyEmails, ticketNotifyPhones, setTicketNotifyPhones, ticketNotifyEmailOwners, setTicketNotifyEmailOwners, ticketNotifyPhoneOwners, setTicketNotifyPhoneOwners, th, showAlert: showAlert2, user, users, setUsers, stores, districts, version: APP_VERSION, accessOverrides, setAccessOverrides, announcements, setAnnouncements, professionals, setProfessionals }), tab === "chat" && /* @__PURE__ */ React.createElement(ChatSection, { user, users, projects, channels: chatChannels, setChannels: setChatChannels, messages: chatMessages, setMessages: setChatMessages, readState: chatReadState, setReadState: setChatReadState, th, showAlert: showAlert2, pendingOrionQuestion, clearPendingOrion: () => setPendingOrionQuestion(null), stores: openStores, onDrillIn: handleDrillIn, initialChannelId: orionIntent ? `analyst_${user.id}` : void 0 }), tab === "announcements" && /* @__PURE__ */ React.createElement(AnnouncementsPage, { announcements, setAnnouncements, user, th, showAlert: showAlert2, users }), tab === "kb" && /* @__PURE__ */ React.createElement(KnowledgeBase, { th, user, showAlert: showAlert2, stores: openStores }), tab === "email" && (isFullAdmin(user) || isOfficeStaff) && /* @__PURE__ */ React.createElement(EmailTab, { th, user }), tab === "tickets" && /* @__PURE__ */ React.createElement(AdminTickets, { user, users, stores: openStores, th, showAlert: showAlert2, ticketNotifyEmails, ticketNotifyPhones, setNotifications, setTab, deepLinkRef: ticketDeepLinkRef }), tab === "expenses" && /* @__PURE__ */ React.createElement(ExpensesTab, { user, th, stores: openStores }), tab === "incident-reports" && /* @__PURE__ */ React.createElement(IncidentReportsTab, { user, th, stores: openStores, showAlert: showAlert2 }), tab === "minor-timecard" && /* @__PURE__ */ React.createElement(MinorTimecardComplianceTab, { user, th, showAlert: showAlert2 }), tab === "office-clock" && user?.userType === "office_staff" && /* @__PURE__ */ React.createElement(OfficeClockTab, { user, th, showAlert: showAlert2 }), tab === "office-clock-admin" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(OfficeClockAdmin, { user, th, showAlert: showAlert2, users, setUsers }), tab === "office-clock-review" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(OfficeClockReview, { user, th, showAlert: showAlert2 }), tab === "calendar" && user?.userType === "maintenance" && /* @__PURE__ */ React.createElement(MaintenanceCalendar, { th, user, stores: openStores, todos, setTodos }), tab === "calendar" && user?.userType !== "maintenance" && /* @__PURE__ */ React.createElement(PortalCalendar, { th, user, stores: openStores, todos, projects })))), showProfile && /* @__PURE__ */ React.createElement(ProfileModal, { user, setUser, setUsers, th, onClose: () => setShowProfile(false) }));
+    })(), tab === "district-alignment" && /* @__PURE__ */ React.createElement(DistrictAlignmentTool, { user, th, stores: openStores, users, onBack: () => setTab("tools-hub"), setStores, districts, setDistricts, setUsers }), tab === "hours-report" && (isFullAdmin(user) || isOfficeStaff) && /* @__PURE__ */ React.createElement(EmployeeHoursReport, { th, stores: openStores, user }), tab === "tax-forms" && taxFormsOk && /* @__PURE__ */ React.createElement(TaxForms, { th, isMobile, onBack: () => setTab("tools-hub") }), tab === "crew-time-off" && CREW_TIME_OFF_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "crew-time-off") && /* @__PURE__ */ React.createElement(CrewTimeOff, { th, isMobile, onBack: () => setTab("tools-hub"), onOpen: (t) => setTab(t) }), tab === "leader-terminations" && (user?.userType === "executive" || user?.userType === "it") && accessSubOn(accessOverrides, user?.userType, "tools-hub", "leader-terminations") && /* @__PURE__ */ React.createElement(LeaderTerminations, { th, isMobile, onBack: () => setTab("tools-hub") }), tab === "terminations" && accessSubOn(accessOverrides, user?.userType, "tools-hub", "terminations") && /* @__PURE__ */ React.createElement(TerminationsReport, { th, user, isMobile, onBack: () => setTab("tools-hub") }), tab === "transfer-notice" && TRANSFER_NOTICE_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "transfer-notice") && /* @__PURE__ */ React.createElement(TransferNotice, { th, isMobile, onBack: () => setTab("tools-hub") }), tab === "violation-notice" && VIOLATION_NOTICE_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "violation-notice") && /* @__PURE__ */ React.createElement(ViolationNotice, { th, isMobile, onBack: () => setTab("tools-hub") }), tab === "resignation-letter" && RESIGNATION_LETTER_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "resignation-letter") && /* @__PURE__ */ React.createElement(ResignationLetter, { th, isMobile, onBack: () => setTab("tools-hub"), storeAddresses: STORE_ADDRESSES }), tab === "missing-hours" && MISSING_HOURS_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "missing-hours") && /* @__PURE__ */ React.createElement(MissingHours, { th, isMobile, onBack: () => setTab("tools-hub"), userType: user?.userType, username: user?.username }), tab === "time-off-request" && TIME_OFF_REQUEST_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "time-off-request") && /* @__PURE__ */ React.createElement(TimeOffRequest, { th, isMobile, onBack: () => setTab("tools-hub"), onOpen: (t) => setTab(t) }), tab === "pay-increase" && PAY_INCREASE_ROLES.has(user?.userType) && accessSubOn(accessOverrides, user?.userType, "tools-hub", "pay-increase") && /* @__PURE__ */ React.createElement(PayIncrease, { th, isMobile, onBack: () => setTab("tools-hub") }), tab === "pnl" && canPnl && /* @__PURE__ */ React.createElement(AdminPnL, { stores: openStores, th, user, drillInStore, onClearDrillIn: () => setDrillInStore(null) }), tab === "impact" && (isFullAdmin(user) || isOfficeStaff) && /* @__PURE__ */ React.createElement(ImpactRadar, { th, user, dark, salesWeeks }), tab === "tasks" && (isFullAdmin(user) || isOfficeStaff || isDM || isManager) && /* @__PURE__ */ React.createElement(OpsTasks, { stores: openStores, th, user }), tab === "deals" && canDeals && /* @__PURE__ */ React.createElement(AdminDeals, { th, user, dealAuth }), tab === "reports" && /* @__PURE__ */ React.createElement(ReportsTab, { th, user, showAlert: showAlert2, reportsIndex, reportsReadIds, setReportsReadIds, setReportsUnreadCount }), tab === "audits" && (auditCanView(user) || safeCanView(user)) && /* @__PURE__ */ React.createElement(AuditsTab, { user, th, stores: openStores, showAlert: showAlert2, setTab }), tab === "projects" && canViewProjects(user) && /* @__PURE__ */ React.createElement(AdminProjects, { projects, setProjects: setProjectsUser, stores: openStores, districts, user, th, showAlert: showAlert2, notifications, setNotifications, setTab, dailyReports, setDailyReports: setDailyReportsUser, deepLinkRef, chatChannels, setChatChannels, chatMessages, setChatMessages, chatReadState, setChatReadState, users, professionals, setProfessionals }), tab === "project-gallery" && (user?.userType === "construction" || user?.userType === "executive" || user?.userType === "it") && /* @__PURE__ */ React.createElement(ProjectGalleryTab, { user, th, projects, setProjects: setProjectsUser, dailyReports, isMobile }), tab === "network-complaints" && (isFullAdmin(user) || isOfficeStaff) && /* @__PURE__ */ React.createElement(NetworkComplaintsTab, { th, user, stores: openStores, showAlert: showAlert2 }), tab === "system-health" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(SystemHealth, { th, user }), tab === "property" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(PropertyMgmt, { th, user }), tab === "executive" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(ExecutiveView, { th, user, stores: openStores, isMobile, go: setTab }), tab === "admin" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(AdminConsole, { setDistricts, setStores, globalNotifyEmails, setGlobalNotifyEmails, ticketNotifyEmails, setTicketNotifyEmails, ticketNotifyPhones, setTicketNotifyPhones, ticketNotifyEmailOwners, setTicketNotifyEmailOwners, ticketNotifyPhoneOwners, setTicketNotifyPhoneOwners, th, showAlert: showAlert2, user, users, setUsers, stores, districts, version: APP_VERSION, accessOverrides, setAccessOverrides, announcements, setAnnouncements, professionals, setProfessionals }), tab === "chat" && /* @__PURE__ */ React.createElement(ChatSection, { user, users, projects, channels: chatChannels, setChannels: setChatChannels, messages: chatMessages, setMessages: setChatMessages, readState: chatReadState, setReadState: setChatReadState, th, showAlert: showAlert2, pendingOrionQuestion, clearPendingOrion: () => setPendingOrionQuestion(null), stores: openStores, onDrillIn: handleDrillIn, initialChannelId: orionIntent ? `analyst_${user.id}` : void 0 }), tab === "announcements" && /* @__PURE__ */ React.createElement(AnnouncementsPage, { announcements, setAnnouncements, user, th, showAlert: showAlert2, users }), tab === "kb" && /* @__PURE__ */ React.createElement(KnowledgeBase, { th, user, showAlert: showAlert2, stores: openStores }), tab === "email" && (isFullAdmin(user) || isOfficeStaff) && /* @__PURE__ */ React.createElement(EmailTab, { th, user }), tab === "tickets" && /* @__PURE__ */ React.createElement(AdminTickets, { user, users, stores: openStores, th, showAlert: showAlert2, ticketNotifyEmails, ticketNotifyPhones, setNotifications, setTab, deepLinkRef: ticketDeepLinkRef }), tab === "expenses" && /* @__PURE__ */ React.createElement(ExpensesTab, { user, th, stores: openStores }), tab === "incident-reports" && /* @__PURE__ */ React.createElement(IncidentReportsTab, { user, th, stores: openStores, showAlert: showAlert2 }), tab === "minor-timecard" && /* @__PURE__ */ React.createElement(MinorTimecardComplianceTab, { user, th, showAlert: showAlert2 }), tab === "office-clock" && user?.userType === "office_staff" && /* @__PURE__ */ React.createElement(OfficeClockTab, { user, th, showAlert: showAlert2 }), tab === "office-clock-admin" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(OfficeClockAdmin, { user, th, showAlert: showAlert2, users, setUsers }), tab === "office-clock-review" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(OfficeClockReview, { user, th, showAlert: showAlert2 }), tab === "calendar" && user?.userType === "maintenance" && /* @__PURE__ */ React.createElement(MaintenanceCalendar, { th, user, stores: openStores, todos, setTodos }), tab === "calendar" && user?.userType !== "maintenance" && /* @__PURE__ */ React.createElement(PortalCalendar, { th, user, stores: openStores, todos, projects })))), showProfile && /* @__PURE__ */ React.createElement(ProfileModal, { user, setUser, setUsers, th, onClose: () => setShowProfile(false) }));
   }
   var SIGN_TOKEN = new URLSearchParams(window.location.search).get("sign");
   var CREW_TOKEN = new URLSearchParams(window.location.search).get("crew");
