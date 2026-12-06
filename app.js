@@ -12727,16 +12727,19 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       }
       await reload();
     };
-    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(ErrorLine, { error, th }), viewing && /* @__PURE__ */ React.createElement(
-      "div",
-      {
-        role: "dialog",
-        "aria-modal": "true",
-        "aria-label": viewing.name,
-        style: { position: "fixed", inset: 0, zIndex: 5e3, background: "rgba(0,0,0,0.75)", display: "flex", flexDirection: "column", padding: "max(0.75rem, env(safe-area-inset-top)) 0.75rem 0.75rem" }
-      },
-      /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.6rem", alignItems: "center", marginBottom: "0.5rem", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { color: "#fff", fontWeight: 700, fontSize: "0.9rem", flex: "1 1 200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, viewing.name), /* @__PURE__ */ React.createElement("a", { href: viewing.url, download: viewing.name, style: { ...small(th), textDecoration: "none" } }, "Download"), /* @__PURE__ */ React.createElement("button", { style: small(th, { background: "#fff", color: "#111" }), onClick: closeViewer }, "Close")),
-      /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minHeight: 0, background: "#fff", borderRadius: 8, overflow: "auto", display: "flex", alignItems: "center", justifyContent: "center" } }, !viewing.inline ? /* @__PURE__ */ React.createElement("div", { style: { color: "#333", padding: "2rem", textAlign: "center" } }, "This type of file can't be shown here. Use Download.") : viewing.type === "application/pdf" ? /* @__PURE__ */ React.createElement("iframe", { title: viewing.name, src: viewing.url, style: { width: "100%", height: "100%", border: "none" } }) : /* @__PURE__ */ React.createElement("img", { alt: viewing.name, src: viewing.url, style: { maxWidth: "100%", maxHeight: "100%" } }))
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(ErrorLine, { error, th }), viewing && ReactDOM.createPortal(
+      /* @__PURE__ */ React.createElement(
+        "div",
+        {
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-label": viewing.name,
+          style: { position: "fixed", inset: 0, zIndex: 1e5, background: "rgba(0,0,0,0.75)", display: "flex", flexDirection: "column", padding: "max(0.75rem, env(safe-area-inset-top)) 0.75rem 0.75rem" }
+        },
+        /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.6rem", alignItems: "center", marginBottom: "0.5rem", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { color: "#fff", fontWeight: 700, fontSize: "0.9rem", flex: "1 1 200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, viewing.name), /* @__PURE__ */ React.createElement("a", { href: viewing.url, download: viewing.name, style: { ...small(th), textDecoration: "none" } }, "Download"), /* @__PURE__ */ React.createElement("button", { style: small(th, { background: "#fff", color: "#111" }), onClick: closeViewer }, "Close")),
+        /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minHeight: 0, background: "#fff", borderRadius: 8, overflow: "auto", display: "flex", alignItems: "center", justifyContent: "center" } }, !viewing.inline ? /* @__PURE__ */ React.createElement("div", { style: { color: "#333", padding: "2rem", textAlign: "center" } }, "This type of file can't be shown here. Use Download.") : viewing.type === "application/pdf" ? /* @__PURE__ */ React.createElement("iframe", { title: viewing.name, src: viewing.url, style: { width: "100%", height: "100%", border: "none" } }) : /* @__PURE__ */ React.createElement("img", { alt: viewing.name, src: viewing.url, style: { maxWidth: "100%", maxHeight: "100%" } }))
+      ),
+      document.body
     ), !d.documents.length && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, marginBottom: "0.6rem" } }, "No documents on this lease yet."), groups.map(([folder, docs]) => /* @__PURE__ */ React.createElement("div", { key: folder || "_", style: { marginBottom: "0.75rem" } }, folder && /* @__PURE__ */ React.createElement("div", { style: microLabel(th, { marginBottom: 4 }) }, folder), docs.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.id, style: { display: "flex", gap: "0.6rem", alignItems: "center", borderTop: `1px solid ${th.cardBorder}`, padding: "0.45rem 0", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(
       "button",
       {
@@ -36882,7 +36885,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.59";
+  var APP_VERSION = "v23.60";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {

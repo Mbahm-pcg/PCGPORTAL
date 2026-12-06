@@ -444,9 +444,9 @@ function Documents({ th, d, reload }) {
   return (
     <div>
       <ErrorLine error={error} th={th} />
-      {viewing && (
+      {viewing && ReactDOM.createPortal(
         <div role="dialog" aria-modal="true" aria-label={viewing.name}
-          style={{ position: 'fixed', inset: 0, zIndex: 5000, background: 'rgba(0,0,0,0.75)', display: 'flex', flexDirection: 'column', padding: 'max(0.75rem, env(safe-area-inset-top)) 0.75rem 0.75rem' }}>
+          style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(0,0,0,0.75)', display: 'flex', flexDirection: 'column', padding: 'max(0.75rem, env(safe-area-inset-top)) 0.75rem 0.75rem' }}>
           <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
             <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.9rem', flex: '1 1 200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{viewing.name}</div>
             <a href={viewing.url} download={viewing.name} style={{ ...small(th), textDecoration: 'none' }}>Download</a>
@@ -457,7 +457,8 @@ function Documents({ th, d, reload }) {
               : viewing.type === 'application/pdf' ? <iframe title={viewing.name} src={viewing.url} style={{ width: '100%', height: '100%', border: 'none' }} />
               : <img alt={viewing.name} src={viewing.url} style={{ maxWidth: '100%', maxHeight: '100%' }} />}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
       {!d.documents.length && <div style={{ color: th.muted, marginBottom: '0.6rem' }}>No documents on this lease yet.</div>}
       {groups.map(([folder, docs]) => (
