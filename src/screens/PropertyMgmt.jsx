@@ -3,6 +3,7 @@
 // List logic lives in ../pm-view.mjs (tested); calls in ../pm-api.mjs.
 import { O, btn, card, inp, pill, thCell, tdCell, microLabel, sectionTitle, FONTS } from '../theme.js';
 import { pmCall, pmUploadDoc, pmDownloadDoc } from '../pm-api.mjs';
+import { PropertyImport } from './PropertyImport.jsx';
 import { fmtDate, fmtStamp, daysUntil, todayIso, leaseFlags, FLAG_LABELS, filterLeases, sortLeases, totals, counterparty, sideLabel } from '../pm-view.mjs';
 
 const { useEffect, useState, useMemo, useCallback, useRef } = React;
@@ -29,6 +30,7 @@ export function PropertyMgmt({ th, user }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState(null);
+  const [importing, setImporting] = useState(false);
   const load = useCallback(async () => {
     setError('');
     try { setData(await pmCall('list')); } catch (e) { setError(e.message); }
@@ -36,12 +38,13 @@ export function PropertyMgmt({ th, user }) {
   useEffect(() => { load(); }, [load]);
 
   if (openId) return <LeasePage th={th} id={openId} onBack={() => { setOpenId(null); load(); }} />;
+  if (importing) return <PropertyImport th={th} onClose={() => { setImporting(false); load(); }} onChanged={load} />;
   if (!data) return <div style={{ padding: '1rem', color: th.muted }}>{error ? <ErrorLine error={error} onRetry={load} th={th} /> : 'Loading leases…'}</div>;
-  return <Portfolio th={th} leases={data.leases} error={error} onRetry={load} onOpen={setOpenId} />;
+  return <Portfolio th={th} leases={data.leases} error={error} onRetry={load} onOpen={setOpenId} onImport={() => setImporting(true)} />;
 }
 
 // ── Portfolio ────────────────────────────────────────────────────────────────────────────────────
-function Portfolio({ th, leases, error, onRetry, onOpen }) {
+function Portfolio({ th, leases, error, onRetry, onOpen, onImport }) {
   const today = todayIso();
   const [q, setQ] = useState('');
   const [side, setSide] = useState('');
@@ -76,6 +79,13 @@ function Portfolio({ th, leases, error, onRetry, onOpen }) {
   return (
     <div>
       <ErrorLine error={error} onRetry={onRetry} th={th} />
+      {leases.length === 0 && (
+        <div style={{ ...card(th), padding: '1rem', marginBottom: '1rem' }}>
+          <div style={{ fontWeight: 700, color: th.text, marginBottom: 4 }}>No leases yet</div>
+          <div style={{ fontSize: '0.85rem', color: th.muted, marginBottom: '0.6rem' }}>Bring the leases, dates, clauses, contacts and documents over from the Occupier export.</div>
+          <button style={btn(th)} onClick={onImport}>Import from Occupier</button>
+        </div>
+      )}
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
         {tile('Leases', t.count, `${t.payable} we pay · ${t.receivable} pay us`)}
         {tile('Rent we pay / month', money(t.payableMonthly))}
@@ -97,7 +107,10 @@ function Portfolio({ th, leases, error, onRetry, onOpen }) {
           {chip(unverified, 'Not verified', () => setUnverified(v => !v))}
           {chip(expiring, 'Expiring in 12 months', () => setExpiring(v => !v))}
         </div>
-        <div style={{ fontSize: '0.75rem', color: th.muted, marginBottom: '0.4rem' }}>{shown.length} of {leases.length} leases</div>
+        <div style={{ fontSize: '0.75rem', color: th.muted, marginBottom: '0.4rem', display: 'flex', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <span>{shown.length} of {leases.length} leases</span>
+          {leases.length > 0 && <button onClick={onImport} style={{ background: 'none', border: 'none', color: th.muted, textDecoration: 'underline', cursor: 'pointer', fontSize: '0.75rem', padding: 0 }}>Import from Occupier</button>}
+        </div>
 
         {leases.length === 0 ? (
           <div style={{ padding: '1.5rem 0', color: th.muted }}>No leases yet. The Occupier import has not been run.</div>

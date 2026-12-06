@@ -15,6 +15,8 @@
 //   POST { action: 'setVerified', id, verified }      → { lease }
 //   POST { action: 'addNote', lease_id, body }        → { note }
 //   POST { action: 'history', lease_id }              → { history }
+//   POST { action: 'importPrepare', files: { leasesCsv, contactsCsv, datesCsv, clausesCsv, manifest } }
+//        → { properties, leases, contacts, dates, clauses, problems, counts } — parses only, writes nothing
 //   POST { action: 'import', dryRun?, properties?, leases?, contacts?, dates?, clauses? } → { report }
 //        One-time Occupier import (scripts/pm-import.mjs). Safe to re-run: a record that is already
 //        here is skipped, never overwritten, so edits made in the portal survive.
@@ -24,6 +26,7 @@ import { ensureTables } from './pm-lib/schema.mjs';
 import { pmLevelFresh } from './pm-lib/access.mjs';
 import { cleanProperty, cleanLease, cleanDate, cleanContact, cleanRentStep, cleanClause } from './pm-lib/clean.mjs';
 import { propertyKey } from './pm-lib/import-map.mjs';
+import { buildPayloadFromText } from './pm-lib/import-build.mjs';
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
@@ -296,6 +299,12 @@ export default async (request) => {
       case 'history':
         if (!isId(body.lease_id)) return json(404, { error: 'not found' });
         return json(200, { ok: true, history: await rowsOf(db, `SELECT to_jsonb(t) AS r FROM pm_history t WHERE t.lease_id = $1 ORDER BY t.at DESC, t.id DESC LIMIT 500`, [body.lease_id]) });
+      case 'importPrepare': {
+        // Reads the export files' text and hands back the records to import. Writes nothing.
+        const f = body.files || {};
+        if (![f.leasesCsv, f.contactsCsv, f.datesCsv, f.clausesCsv].every(x => typeof x === 'string')) return json(400, { error: 'The four export files are required.' });
+        return json(200, { ok: true, ...buildPayloadFromText(f) });
+      }
       case 'import':
         return json(200, { ok: true, dryRun: !!body.dryRun, report: await runImport(db, by, body) });
       default:
