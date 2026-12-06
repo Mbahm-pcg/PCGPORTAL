@@ -12336,7 +12336,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     if (Number(lease.doc_count || 0) === 0) flags.push("no-documents");
     if (!lease.verified_at) flags.push("unverified");
     const rent = num2(lease.monthly_base_rent);
-    if (rent === null || rent <= 1 || num2(lease.sqft) === null || (lease.tags || []).some((t) => /placeholder/i.test(t))) flags.push("placeholder");
+    if (rent === null || rent <= 1 || (lease.tags || []).some((t) => /placeholder/i.test(t))) flags.push("placeholder");
     if (lease.status === "active" && left !== null && left >= 0 && left <= 365) flags.push("expiring-soon");
     return flags;
   }
@@ -36885,7 +36885,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.60";
+  var APP_VERSION = "v23.61";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {

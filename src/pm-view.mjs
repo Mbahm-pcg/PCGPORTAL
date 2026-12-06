@@ -34,7 +34,8 @@ export function leaseFlags(lease, today) {
   if (Number(lease.doc_count || 0) === 0) flags.push('no-documents');
   if (!lease.verified_at) flags.push('unverified');
   const rent = num(lease.monthly_base_rent);
-  if (rent === null || rent <= 1 || num(lease.sqft) === null || (lease.tags || []).some(t => /placeholder/i.test(t))) flags.push('placeholder');
+  // Missing square footage alone is not a placeholder: Occupier has none for over half the leases.
+  if (rent === null || rent <= 1 || (lease.tags || []).some(t => /placeholder/i.test(t))) flags.push('placeholder');
   if (lease.status === 'active' && left !== null && left >= 0 && left <= 365) flags.push('expiring-soon');
   return flags;
 }

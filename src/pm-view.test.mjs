@@ -39,7 +39,7 @@ test('each flag turns on for its own reason', () => {
   assert.deepEqual(leaseFlags(lease({ verified_at: null }), TODAY), ['unverified']);
   assert.deepEqual(leaseFlags(lease({ monthly_base_rent: '1.00' }), TODAY), ['placeholder']);
   assert.deepEqual(leaseFlags(lease({ monthly_base_rent: null }), TODAY), ['placeholder']);
-  assert.deepEqual(leaseFlags(lease({ sqft: null }), TODAY), ['placeholder']);
+  assert.deepEqual(leaseFlags(lease({ sqft: null }), TODAY), []);
   assert.deepEqual(leaseFlags(lease({ tags: ['Review - Estimated/Placeholder Term Dates'] }), TODAY), ['placeholder']);
   assert.deepEqual(leaseFlags(lease({ expiration_date: '2027-06-30' }), TODAY), ['expiring-soon']);
   assert.deepEqual(leaseFlags(lease({ expiration_date: '2027-12-07' }), TODAY), []);
