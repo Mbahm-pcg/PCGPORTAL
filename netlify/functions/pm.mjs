@@ -1,4 +1,5 @@
-// pm.mjs — Property Management (v23.58): leases the company pays and leases that pay the company.
+// pm.mjs — Property Management (v23.58; critical-date alerts added in phase 2): leases the company
+// pays and leases that pay the company.
 //
 // Exec / IT only (pm-lib/access.mjs). Every write is validated (pm-lib/clean.mjs) and recorded in
 // pm_history with who, when, before and after. Nothing here deletes, and nothing updates pm_history.
@@ -15,6 +16,13 @@
 //   POST { action: 'setVerified', id, verified }      → { lease }
 //   POST { action: 'addNote', lease_id, body }        → { note }
 //   POST { action: 'history', lease_id }              → { history }
+//   POST { action: 'acknowledgeDate', id }            → { date }   (status → acknowledged; covers the current warning tier)
+//   POST { action: 'unacknowledgeDate', id }          → { date }   (status → open)
+//   POST { action: 'setDateOwners', id, user_ids }    → { date }   ([] or null = back to the default owners)
+//   POST { action: 'upcomingDates' }                  → { today, dates }  every lease: next 365 days and overdue
+//   POST { action: 'alertSettings' }                  → { owner_ids, candidates, mode, shadow_email_set, runs }
+//   POST { action: 'setAlertOwners', user_ids }       → { owner_ids }     (active exec / IT accounts only)
+//   POST { action: 'alertPreview' }                   → { preview }  what pm-alerts-cron would send now; sends nothing
 //   POST { action: 'importPrepare', files: { leasesCsv, contactsCsv, datesCsv, clausesCsv, manifest } }
 //        → { properties, leases, contacts, dates, clauses, problems, counts } — parses only, writes nothing
 //   POST { action: 'import', dryRun?, properties?, leases?, contacts?, dates?, clauses? } → { report }
@@ -27,6 +35,8 @@ import { pmLevelFresh } from './pm-lib/access.mjs';
 import { cleanProperty, cleanLease, cleanDate, cleanContact, cleanRentStep, cleanClause } from './pm-lib/clean.mjs';
 import { propertyKey } from './pm-lib/import-map.mjs';
 import { buildPayloadFromText } from './pm-lib/import-build.mjs';
+import { etDay, ackKey, isAcknowledged, isSettled, upcomingDates, adminsOf, cleanUserIds, alertMode } from './pm-lib/alerts.mjs';
+import { previewAlerts, loadOwnerIds, loadAdminUsers, DATES_SQL, OWNERS_KEY } from './pm-lib/alerts-run.mjs';
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
@@ -121,7 +131,85 @@ async function readLease(db, id) {
     rowsOf(db, `SELECT to_jsonb(c) || jsonb_build_object('role', lc.role) AS r FROM pm_lease_contacts lc JOIN pm_contacts c ON c.id = lc.contact_id
                 WHERE lc.lease_id = $1 ORDER BY lower(COALESCE(c.company, c.last_name, ''))`, [lease.id]),
   ]);
-  return { lease, property, amendments, rent_steps, dates, clauses, contacts, documents, notes };
+  const today = etDay();
+  return { lease, property, amendments, rent_steps, dates: dates.map(x => ({ ...x, ack_current: isAcknowledged(x, today) })), clauses, contacts, documents, notes };
+}
+
+// ── Critical-date alerts: acknowledge, owners, settings ──────────────────────────────────────────
+// A date that hangs off a deleted lease is not there as far as the screen is concerned.
+async function liveDate(db, id) {
+  const d = await byId(db, 'pm_dates', id);
+  if (!d) return null;
+  return d.lease_id == null || (await liveLease(db, d.lease_id)) ? d : null;
+}
+const updateDate = async (db, by, id, sets, params) => (await db.query(
+  `UPDATE pm_dates t SET ${sets}, updated_at = now(), updated_by = $${params.length + 1} WHERE t.id = $${params.length + 2} RETURNING to_jsonb(t) AS r`,
+  [...params, by.name, id]))[0].r;
+
+async function acknowledge(db, by, id, on) {
+  const before = await liveDate(db, id);
+  if (!before) return { status: 404, body: { error: 'not found' } };
+  const today = etDay();
+  if (!on) {
+    if (before.status !== 'acknowledged') return { status: 200, body: { ok: true, date: { ...before, ack_current: false }, unchanged: true } };
+    const date = await updateDate(db, by, before.id, `status = 'open', acknowledged_at = NULL, acknowledged_by = NULL, acknowledged_by_id = NULL, acknowledged_key = NULL`, []);
+    await historyQuery(db, by, 'date', date, 'unacknowledge', { status: 'acknowledged', acknowledged_by: before.acknowledged_by ?? null }, { status: 'open' }, date.lease_id);
+    return { status: 200, body: { ok: true, date: { ...date, ack_current: false } } };
+  }
+  if (isSettled(before)) return { status: 400, body: { error: `This date is already marked ${before.status}.` } };
+  const key = ackKey(before, today);
+  if (!key) return { status: 400, body: { error: 'This date has no deadline to acknowledge.' } };
+  if (isAcknowledged(before, today)) return { status: 200, body: { ok: true, date: { ...before, ack_current: true }, unchanged: true } };
+  const date = await updateDate(db, by, before.id, `status = 'acknowledged', acknowledged_at = now(), acknowledged_by = $1, acknowledged_by_id = $2, acknowledged_key = $3`, [by.name, by.id, key]);
+  await historyQuery(db, by, 'date', date, 'acknowledge', { status: before.status }, { status: 'acknowledged', covers: key }, date.lease_id);
+  return { status: 200, body: { ok: true, date: { ...date, ack_current: true } } };
+}
+
+/** → the ids as strings when every one is an active exec / IT account, else null. */
+async function checkedOwners(db, raw) {
+  if (!Array.isArray(raw) || raw.length > 20) return null;
+  const want = cleanUserIds(raw);
+  if (want.length !== new Set(raw.map(x => String(x ?? '').trim())).size) return null;
+  const allowed = new Set(adminsOf(await loadAdminUsers(db)).map(u => String(u.id)));
+  return want.every(id => allowed.has(id)) ? want : null;
+}
+const BAD_OWNERS = { status: 400, body: { error: 'Owners must be active executive or IT accounts.', problems: ['user_ids'] } };
+
+async function setDateOwners(db, by, id, raw) {
+  const before = await liveDate(db, id);
+  if (!before) return { status: 404, body: { error: 'not found' } };
+  const want = await checkedOwners(db, raw ?? []);
+  if (!want) return BAD_OWNERS;
+  const next = want.length ? want : null; // nobody picked = the default owners
+  if (same(next, before.owner_user_ids ?? null)) return { status: 200, body: { ok: true, date: before, unchanged: true } };
+  const date = await updateDate(db, by, before.id, `owner_user_ids = $1::jsonb`, [next ? JSON.stringify(next) : null]);
+  await historyQuery(db, by, 'date', date, 'owners', { owner_user_ids: before.owner_user_ids ?? null }, { owner_user_ids: next }, date.lease_id);
+  return { status: 200, body: { ok: true, date } };
+}
+
+async function setAlertOwners(db, by, raw) {
+  const want = await checkedOwners(db, raw);
+  if (!want) return BAD_OWNERS;
+  const before = await loadOwnerIds(db);
+  if (same(want, before)) return { status: 200, body: { ok: true, owner_ids: before, unchanged: true } };
+  await db.query(`INSERT INTO pm_settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3)
+                  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(), updated_by = EXCLUDED.updated_by`,
+    [OWNERS_KEY, JSON.stringify({ user_ids: want }), by.name]);
+  await historyQuery(db, by, 'settings', null, 'alert-owners', { user_ids: before }, { user_ids: want }, null);
+  return { status: 200, body: { ok: true, owner_ids: want } };
+}
+
+async function alertSettings(db) {
+  const [owner_ids, users, runs] = await Promise.all([
+    loadOwnerIds(db), loadAdminUsers(db),
+    rowsOf(db, `SELECT to_jsonb(t) AS r FROM pm_alert_runs t ORDER BY t.at DESC LIMIT 10`),
+  ]);
+  const { mode, shadowEmail, note } = alertMode(process.env);
+  return {
+    owner_ids, mode, mode_note: note, shadow_email_set: !!shadowEmail, runs,
+    // Phone numbers stay on the server; the screen only needs to know whether a text can reach the person.
+    candidates: adminsOf(users).map(u => ({ id: String(u.id), name: u.name, email: u.email || null, user_type: u.user_type, has_phone: !!u.phone })),
+  };
 }
 
 // ── Occupier import ──────────────────────────────────────────────────────────────────────────────
@@ -295,6 +383,16 @@ export default async (request) => {
         const note = (await insertQuery(db, 'pm_notes', { lease_id: body.lease_id, body: text, author: by.name }, by))[0].r;
         await historyQuery(db, by, 'note', note, 'create', null, { body: text.slice(0, 500) }, note.lease_id);
         return json(200, { ok: true, note });
+      }
+      case 'acknowledgeDate':   return done(await acknowledge(db, by, body.id, true));
+      case 'unacknowledgeDate': return done(await acknowledge(db, by, body.id, false));
+      case 'setDateOwners':     return done(await setDateOwners(db, by, body.id, body.user_ids));
+      case 'setAlertOwners':    return done(await setAlertOwners(db, by, body.user_ids));
+      case 'alertSettings':     return json(200, { ok: true, ...(await alertSettings(db)) });
+      case 'alertPreview':      return json(200, { ok: true, preview: await previewAlerts({ db }) });
+      case 'upcomingDates': {
+        const today = etDay();
+        return json(200, { ok: true, today, dates: upcomingDates(await rowsOf(db, DATES_SQL), today) });
       }
       case 'history':
         if (!isId(body.lease_id)) return json(404, { error: 'not found' });

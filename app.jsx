@@ -31864,7 +31864,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.61";
+const APP_VERSION = "v23.62";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -54331,7 +54331,7 @@ function PCGPortal() {
                             // already resolved, clicking just marks it read.
                             if (mgrActionable) openMgrReview(); else setShowNotifs(false);
                           } else {
-                            setTab(n.type === "new_ticket" ? "tickets" : "projects");
+                            setTab(n.type === "new_ticket" ? "tickets" : n.type === "property" ? "property" : "projects");
                             setShowNotifs(false);
                           }
                         }}

@@ -5,7 +5,7 @@
 
 **Live URL:** https://pcg-ops.netlify.app
 **Hosting:** Netlify (Pro plan) — bundled static SPA + serverless functions + Netlify Blobs + Neon Postgres
-**Version:** Single source of truth is the `APP_VERSION` constant in `app.jsx` (currently **v23.41**), rendered in both the sidebar footer and the Admin · System "Portal version / live build" field. **Increment on every code change.**
+**Version:** Single source of truth is the `APP_VERSION` constant in `app.jsx` (v23.61 at the time of writing; read the constant, not this line), rendered in both the sidebar footer and the Admin · System "Portal version / live build" field. **Increment on every code change.**
 
 ---
 
@@ -212,6 +212,24 @@ netlify/functions/
                                 scripts/embed-irs-forms.mjs → _shared/irs-forms.mjs), encrypts answers + PDF
                                 (_shared/tax-crypto.mjs), files in Drive, tells the completed list a Drive link only.
                                 The SSN/TIN is typed by the person and never logged / emailed / shown unmasked.
+  # ── Property Management (v23.58, exec/IT only) ──
+  pm.mjs                      — Admin · Property Management API: leases we pay and leases that pay us, properties,
+                                critical dates, clauses, contacts, notes, change history, and the one-time
+                                Occupier import (`importPrepare` parses the export text and writes nothing;
+                                `import` is idempotent on occupier_id / import_key and skips what is there).
+                                Access is `pmLevelFresh` (pm-lib/access.mjs): role re-read from `users` on EVERY
+                                request, and it fails CLOSED (503) on a DB error — unlike requireActiveUser.
+                                Every write is validated (pm-lib/clean.mjs) and appended to `pm_history`.
+                                Changing a term field (dates, rent) clears `verified_at` in the same UPDATE.
+  pm-docs.mjs                 — lease documents: create / chunk / finalize / download, 3 MB pieces, in their OWN
+                                blob store `pcg-property` (never `pcg-portal`: storage.mjs has no sign-in check).
+                                MIME type comes from the file extension only, never from the uploader.
+  pm-alerts-cron.mjs          — daily 12:15 UTC critical-date alerts + Monday digest (v23.62). Rules in
+                                pm-lib/alerts.mjs, delivery in pm-lib/alerts-run.mjs. Sends nothing until default
+                                owners are picked (Property Management › Alert settings) AND `PM_ALERTS_LIVE` is set.
+                                Sent-state lives in `pm_date_alerts` per mode, so a shadow trial can't use up real alerts.
+  pm-lib/                     — schema.mjs (`ensureTables`), access.mjs, clean.mjs, import-map.mjs (Occupier
+                                CSV → records), import-build.mjs (whole export → import payload)
   # ── Construction / Projects (Philadelphia open data) ──
   philly-data.js              — 6 city APIs: property, licenses, violations, 311, crime, appeals
   philly-zoning.js            — Zoning + AIS address normalization (OPA lookup)
@@ -386,6 +404,14 @@ Tables: `users`, `tickets`, `ticket_comments`, `business_cases`, `chat_messages`
   timecard editor. `payPeriodEndFor` in `src/office-clock-lib.mjs` is still the single source of truth
   for period boundaries, shared by the punch, review, and send-background functions.
 
+- Property Management adds self-created `pm_*` tables (same lazy `CREATE TABLE IF NOT EXISTS` pattern, in
+  `netlify/functions/pm-lib/schema.mjs`, not in `db/schema.ts`): `pm_properties`, `pm_leases`
+  (`direction` = payable | receivable; `occupier_id` UNIQUE), `pm_amendments`, `pm_rent_steps`, `pm_dates`,
+  `pm_clauses`, `pm_contacts`, `pm_lease_contacts`, `pm_documents`, `pm_notes`, `pm_history` (append-only),
+  plus `pm_settings`, `pm_date_alerts`, `pm_alert_runs` for alerts.
+  They hold live data (61 Rao Group leases imported from Occupier 2026-12-06): schema changes must be additive.
+  Rows are read as `to_jsonb(t)` so dates arrive as ISO strings and money as numbers.
+
 ### Netlify Blobs (`pcg-portal` store)
 All blobs use `{ savedAt, data }` wrapper for `cloudLoad` compatibility.
 
@@ -450,6 +476,23 @@ Two themes: **DARK** and **LIGHT** (defined in `src/theme.js`). Toggled via `The
 
 ---
 
+## Property Management (v23.58+)
+Admin · Property Management (`tab === "property"`, exec/IT only — `isFullAdmin` on the screen, `pmLevelFresh`
+on the server; store managers, DMs and office staff get nothing). Replaces Occupier for the Rao Group leases.
+- Screens: `src/screens/PropertyMgmt.jsx` (portfolio list + lease page with Summary / Rent / Dates / Clauses /
+  Documents / Contacts / Notes / History) and `src/screens/PropertyImport.jsx` ("Import from Occupier":
+  pick the export folder, Check, Import records, Store documents — all re-runnable).
+- Logic with tests: `src/pm-view.mjs` (filters, totals, flags), `src/pm-import-flow.mjs` (import order, which
+  files in the export folder count), `netlify/functions/pm-lib/*.test.mjs`. Browser calls: `src/pm-api.mjs`.
+- Totals keep "rent we pay" and "rent we collect" apart and leave out expired leases.
+- Imported leases are "not verified" until a person marks them; never present imported terms as checked.
+- **No lease data in the repo.** The Occupier export (CSVs, manifest, PDFs) lives outside the checkout in
+  `../occupier-export`; tests use made-up names. `scripts/pm-import.mjs` is the command-line twin of the
+  in-portal import.
+- The document viewer is rendered with `ReactDOM.createPortal` on `<body>` so the page header can't cover it.
+- Spec and plan: `docs/superpowers/specs/2026-12-06-property-management-design.md`,
+  `docs/superpowers/plans/2026-12-06-property-management-phase1.md`.
+
 ## Development Guidelines
 
 ### Workflow (build before commit!)
@@ -470,7 +513,7 @@ Two themes: **DARK** and **LIGHT** (defined in `src/theme.js`). Toggled via `The
 - Icons and theme come from `src/` — import from `./src/icons.jsx` and `./src/theme.js`
 
 ### Adding New Tabs
-1. Add to the tab list / `getTabs()` in `app.jsx`
+1. Add to the role's tab array in `computeRoleTabs` and to `ADMIN_GROUPS` in `app.jsx` (a new screen goes in its own file under `src/screens/`)
 2. Add the component function
 3. Add routing in the main `PCGPortal` return (search `{tab ===`)
 4. Gate visibility via `userType` checks
@@ -505,6 +548,7 @@ External API → Netlify Function (proxy/cron) → Netlify Blob / Neon → Front
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_EMAIL` / `VAPID_SUBJECT` | Web push |
 | `PAYCOR_WEBHOOK_SECRET` | Event Secret for verifying `paycor-webhook-background.mjs` deliveries — unset = signature verification skipped (loud warning), only safe before the webhook is actually registered with Paycor via `registerWebhook`. Set it to the secret that registration call returns. |
 | `TAX_FORMS_KEY` | Tools · W-4 / W-9 (v23.52): AES-256-GCM key (32 random bytes, base64) that encrypts every W-4 / W-9 answer set and signed PDF in `tax_forms`. **Never change or delete it** — signed forms can only be decrypted with it. Unset = the forms refuse to send / take a submission (fail closed). `W4_DRIVE_FOLDER_ID` / `W9_DRIVE_FOLDER_ID` = their Shared Drives (W-4 falls back to the Time Off folder; W-9 stays in the portal with "File again" until set). |
+| `PM_ALERTS_LIVE` / `PM_ALERTS_SHADOW_EMAIL` | Property Management alerts (same 3-state shape): unset = log-only, `shadow` = email only, everything to `PM_ALERTS_SHADOW_EMAIL` labelled with who it would reach, `true` = real owners (email, push, bell, SMS inside 14 days). The first real run bundles every date already inside a warning tier; unacknowledged ones escalate to all exec/IT after 7 days. |
 | `OFFICE_LEGAL_ENTITY_ID` | Office Hourly Time Clock: the office/corporate Paycor legal entity ID (`193872`, "People Capital Group LLC") — read server-side only, in `office-clock-send-background.mjs`; never client-supplied. |
 
 ---

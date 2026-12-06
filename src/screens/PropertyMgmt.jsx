@@ -4,6 +4,7 @@
 import { O, btn, card, inp, pill, thCell, tdCell, microLabel, sectionTitle, FONTS } from '../theme.js';
 import { pmCall, pmUploadDoc, pmDownloadDoc } from '../pm-api.mjs';
 import { PropertyImport } from './PropertyImport.jsx';
+import { UpcomingDates, AlertSettings, DateAck, DateOwners } from './PropertyAlerts.jsx';
 import { fmtDate, fmtStamp, daysUntil, todayIso, leaseFlags, FLAG_LABELS, filterLeases, sortLeases, totals, counterparty, sideLabel } from '../pm-view.mjs';
 
 const { useEffect, useState, useMemo, useCallback, useRef } = React;
@@ -31,6 +32,7 @@ export function PropertyMgmt({ th, user }) {
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState(null);
   const [importing, setImporting] = useState(false);
+  const [view, setView] = useState('Leases');
   const load = useCallback(async () => {
     setError('');
     try { setData(await pmCall('list')); } catch (e) { setError(e.message); }
@@ -40,8 +42,21 @@ export function PropertyMgmt({ th, user }) {
   if (openId) return <LeasePage th={th} id={openId} onBack={() => { setOpenId(null); load(); }} />;
   if (importing) return <PropertyImport th={th} onClose={() => { setImporting(false); load(); }} onChanged={load} />;
   if (!data) return <div style={{ padding: '1rem', color: th.muted }}>{error ? <ErrorLine error={error} onRetry={load} th={th} /> : 'Loading leases…'}</div>;
-  return <Portfolio th={th} leases={data.leases} error={error} onRetry={load} onOpen={setOpenId} onImport={() => setImporting(true)} />;
+  return (
+    <div>
+      <div role="tablist" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', marginBottom: '0.9rem' }}>
+        {VIEWS.map(name => (
+          <button key={name} role="tab" aria-selected={view === name} onClick={() => setView(name)}
+            style={ghost(th, view === name ? { background: O, color: '#fff', border: `1px solid ${O}` } : {})}>{name}</button>
+        ))}
+      </div>
+      {view === 'Leases' && <Portfolio th={th} leases={data.leases} error={error} onRetry={load} onOpen={setOpenId} onImport={() => setImporting(true)} />}
+      {view === 'Upcoming dates' && <UpcomingDates th={th} onOpen={setOpenId} />}
+      {view === 'Alert settings' && <AlertSettings th={th} />}
+    </div>
+  );
 }
+const VIEWS = ['Leases', 'Upcoming dates', 'Alert settings'];
 
 // ── Portfolio ────────────────────────────────────────────────────────────────────────────────────
 function Portfolio({ th, leases, error, onRetry, onOpen, onImport }) {
@@ -349,15 +364,23 @@ function Rent({ th, d, busy, act }) {
 }
 
 function Dates({ th, d, today, busy, act }) {
+  // Who can own a date and who the default owners are (for the Owners column). The tab works without it.
+  const [settings, setSettings] = useState(null);
+  useEffect(() => { let on = true; pmCall('alertSettings').then(s => { if (on) setSettings(s); }).catch(() => {}); return () => { on = false; }; }, []);
+  // "acknowledged" goes through its own actions so who and when are recorded; the rest is a plain status change.
+  const setStatus = (x, status) => act(() => (status === 'acknowledged' ? pmCall('acknowledgeDate', { id: x.id })
+    : x.status === 'acknowledged' && status === 'open' ? pmCall('unacknowledgeDate', { id: x.id })
+    : pmCall('saveDate', { date: { id: x.id, status } })));
   if (!d.dates.length) return <div style={{ color: th.muted }}>No critical dates on this lease.</div>;
   return (
     <div style={{ overflowX: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-        <thead><tr><th style={thCell(th)}>Type</th><th style={thCell(th)}>Notice opens</th><th style={thCell(th)}>Notice deadline</th><th style={thCell(th)}>Effective</th><th style={thCell(th)}>Days left</th><th style={thCell(th)}>Status</th></tr></thead>
+        <thead><tr><th style={thCell(th)}>Type</th><th style={thCell(th)}>Notice opens</th><th style={thCell(th)}>Notice deadline</th><th style={thCell(th)}>Effective</th><th style={thCell(th)}>Days left</th><th style={thCell(th)}>Status</th><th style={thCell(th)}>Acknowledged</th><th style={thCell(th)}>Alert owners</th></tr></thead>
         <tbody>
           {d.dates.map(x => {
             const left = daysUntil(x.notice_end || x.effective_date, today);
-            const color = x.status !== 'open' || left === null ? th.muted : left < 0 ? RED : left <= 90 ? AMBER : th.text;
+            const quiet = x.ack_current || ['exercised', 'declined', 'done'].includes(x.status);
+            const color = quiet || left === null ? th.muted : left < 0 ? RED : left <= 90 ? AMBER : th.text;
             return (
               <tr key={x.id} style={{ borderTop: `1px solid ${th.cardBorder}` }}>
                 <td style={tdCell(th)}><b>{x.type}</b>{x.description && <div style={{ color: th.muted, fontSize: '0.75rem', maxWidth: 420 }}>{x.description}</div>}</td>
@@ -365,10 +388,14 @@ function Dates({ th, d, today, busy, act }) {
                 <td style={tdCell(th, { color, fontWeight: 700 })}>{left === null ? '—' : left < 0 ? `${-left} days ago` : left}</td>
                 <td style={tdCell(th)}>
                   <select value={x.status} disabled={busy} aria-label={`Status of ${x.type}`} style={inp(th, { padding: '0.35rem 0.5rem', fontSize: '0.8rem', width: 'auto' })}
-                    onChange={e => act(() => pmCall('saveDate', { date: { id: x.id, status: e.target.value } }))}>
+                    onChange={e => setStatus(x, e.target.value)}>
                     {DATE_STATUS.map(s => <option key={s}>{s}</option>)}
                   </select>
                 </td>
+                <td style={tdCell(th)}><DateAck th={th} date={x} acked={x.ack_current} busy={busy}
+                  onAck={() => setStatus(x, 'acknowledged')} onUndo={() => setStatus(x, 'open')} /></td>
+                <td style={tdCell(th)}><DateOwners th={th} date={x} settings={settings} busy={busy}
+                  onSave={(dt, ids) => act(() => pmCall('setDateOwners', { id: dt.id, user_ids: ids }))} /></td>
               </tr>
             );
           })}

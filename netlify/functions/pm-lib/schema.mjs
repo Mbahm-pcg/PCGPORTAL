@@ -5,7 +5,8 @@ let ready = null;
 const COMMON = `id bigserial PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(), updated_by text`;
 export const PM_TABLES = ['pm_properties', 'pm_leases', 'pm_amendments', 'pm_rent_steps', 'pm_dates',
-  'pm_clauses', 'pm_contacts', 'pm_lease_contacts', 'pm_documents', 'pm_notes', 'pm_history'];
+  'pm_clauses', 'pm_contacts', 'pm_lease_contacts', 'pm_documents', 'pm_notes', 'pm_history',
+  'pm_settings', 'pm_date_alerts', 'pm_alert_runs'];
 
 export function ensureTables(db) {
   if (!ready) ready = create(db).catch((e) => { ready = null; throw e; });
@@ -54,4 +55,26 @@ async function create(db) {
   await db.query(`CREATE TABLE IF NOT EXISTS pm_history (id bigserial PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(),
     entity text NOT NULL, entity_id bigint, lease_id bigint, action text NOT NULL, before jsonb, after jsonb, user_id text, user_name text)`);
   await db.query(`CREATE INDEX IF NOT EXISTS pm_history_lease ON pm_history (lease_id, at DESC)`);
+
+  // Phase 2 (critical-date alerts). Additive only: these tables hold live data.
+  //   owner_user_ids   portal user ids for this one date; NULL = the default owners (pm_settings 'alert_owners')
+  //   warning_tiers    days-before list for this one date; NULL = the default for its kind (pm-lib/alerts.mjs)
+  //   acknowledged_key the deadline and warning tier the acknowledgement covers, e.g. '2027-03-31:90'
+  await db.query(`ALTER TABLE pm_dates
+    ADD COLUMN IF NOT EXISTS owner_user_ids jsonb,
+    ADD COLUMN IF NOT EXISTS warning_tiers jsonb,
+    ADD COLUMN IF NOT EXISTS acknowledged_at timestamptz,
+    ADD COLUMN IF NOT EXISTS acknowledged_by text,
+    ADD COLUMN IF NOT EXISTS acknowledged_by_id text,
+    ADD COLUMN IF NOT EXISTS acknowledged_key text`);
+  await db.query(`CREATE TABLE IF NOT EXISTS pm_settings (key text PRIMARY KEY, value jsonb NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT now(), updated_by text)`);
+  // What the alert job has already sent, per date and per mode ('shadow' and 'live' never share a record).
+  await db.query(`CREATE TABLE IF NOT EXISTS pm_date_alerts (
+    date_id bigint NOT NULL REFERENCES pm_dates(id), mode text NOT NULL, deadline date,
+    alerted_tiers jsonb NOT NULL DEFAULT '[]', last_alert_on date, alert_since date, escalated_on date,
+    updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (date_id, mode))`);
+  await db.query(`CREATE TABLE IF NOT EXISTS pm_alert_runs (id bigserial PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(),
+    day date NOT NULL, kind text NOT NULL, mode text NOT NULL, sent boolean NOT NULL DEFAULT false, summary jsonb)`);
+  await db.query(`CREATE INDEX IF NOT EXISTS pm_alert_runs_at ON pm_alert_runs (at DESC)`);
 }

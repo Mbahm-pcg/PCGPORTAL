@@ -71,7 +71,7 @@ export function filterLeases(leases, f = {}, today) {
   });
 }
 
-const NUMERIC = new Set(['monthly_base_rent', 'sqft', 'doc_count', 'security_deposit']);
+const NUMERIC = new Set(['monthly_base_rent', 'sqft', 'doc_count', 'security_deposit', 'days_left']);
 /** Sorted copy. Empty values go last whichever way the sort runs. */
 export function sortLeases(leases, key, dir = 'asc') {
   const sign = dir === 'desc' ? -1 : 1;
