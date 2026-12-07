@@ -24396,6 +24396,15 @@ function AdminDataPanel({ th, user, users, stores, districts, version }) {
   const activeUsers = (users || []).filter(u => u.active !== false);
   const roleCounts = {};
   (users || []).forEach(u => { const t = u.userType || 'unknown'; roleCounts[t] = (roleCounts[t] || 0) + 1; });
+  // v23.68: how many texts are left on the Textbelt account (read-only quota check — sends nothing).
+  const [smsLeft, setSmsLeft] = useState(null); // null = checking, number, or 'error'
+  const checkSms = useCallback(() => {
+    setSmsLeft(null);
+    fetch('/.netlify/functions/sms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'quota' }) })
+      .then(r => r.json()).then(d => setSmsLeft(d && d.success && typeof d.quotaRemaining === 'number' ? d.quotaRemaining : 'error'))
+      .catch(() => setSmsLeft('error'));
+  }, []);
+  useEffect(() => { checkSms(); }, [checkSms]);
 
   const cards = [
     { label: 'Users', value: (users || []).length, sub: `${activeUsers.length} active` },
@@ -24405,6 +24414,11 @@ function AdminDataPanel({ th, user, users, stores, districts, version }) {
       return [{ label: 'Stores', value: open.length, sub: `${new Set(open.map(s => String(s.district)).filter(d => d && d !== 'undefined')).size} districts${closed ? ` · ${closed} closed not counted` : ''}` }]; })(),
     { label: 'Roles in use', value: Object.keys(roleCounts).length, sub: 'distinct types' },
     { label: 'Portal version', value: version || '—', sub: 'live build' },
+    // Textbelt answers -1 for some keys (not in their docs; 0 is their "out of credits"), so a negative
+    // number is shown as "no count", never as running low.
+    { label: 'Texts left', value: smsLeft === null ? '…' : smsLeft === 'error' || smsLeft < 0 ? '—' : smsLeft.toLocaleString(),
+      sub: smsLeft === 'error' ? "Couldn't reach Textbelt" : typeof smsLeft === 'number' && smsLeft < 0 ? 'Textbelt gave no count: check textbelt.com' : typeof smsLeft === 'number' && smsLeft < 200 ? 'Running low: top up Textbelt' : 'Textbelt credits',
+      color: typeof smsLeft === 'number' && smsLeft >= 0 && smsLeft < 200 ? '#dc2626' : null, onClick: checkSms, title: 'Check again' },
   ];
 
   return (
@@ -24412,10 +24426,10 @@ function AdminDataPanel({ th, user, users, stores, districts, version }) {
       {/* System overview cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
         {cards.map(c => (
-          <div key={c.label} style={card(th, { padding: '1rem' })}>
+          <div key={c.label} style={card(th, { padding: '1rem', cursor: c.onClick ? 'pointer' : undefined })} onClick={c.onClick} title={c.title}>
             <div style={{ ...microLabel(th), marginBottom: '0.35rem' }}>{c.label}</div>
-            <div style={{ fontFamily: "'Raleway'", fontWeight: 900, fontSize: '1.5rem', color: th.text, lineHeight: 1 }}>{c.value}</div>
-            <div style={{ fontSize: '0.7rem', color: th.muted, marginTop: '0.3rem' }}>{c.sub}</div>
+            <div style={{ fontFamily: "'Raleway'", fontWeight: 900, fontSize: '1.5rem', color: c.color || th.text, lineHeight: 1 }}>{c.value}</div>
+            <div style={{ fontSize: '0.7rem', color: c.color || th.muted, marginTop: '0.3rem' }}>{c.sub}</div>
           </div>
         ))}
       </div>
@@ -31902,7 +31916,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.67";
+const APP_VERSION = "v23.68";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";

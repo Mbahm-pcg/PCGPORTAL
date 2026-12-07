@@ -296,7 +296,7 @@ export default async function handler(request) {
           WHERE id = ${Number(body.id)} AND status = 'pending' RETURNING *`)[0];
         if (!upd) return json(409, { error: 'This one was already decided — reload.' });
         await auditForm(db, 'time_off', 'sent_back', upd, { id: authed.sub, role, name: myName }, { note: note.slice(0, 120) });
-        await tellPerson(db, upd.user_id, { title: 'Time off request sent back', line: `${myName} sent back your time off request (${usDay(upd.start_date)} to ${usDay(upd.return_date)}). Why: ${note}. Fix it and send it again in Tools > Time Off Request.`, pushTag: `timeoff-${upd.id}`, type: 'time_off_request', path: `/?timeOff=${upd.id}` });
+        await tellPerson(db, upd.user_id, { title: 'Time off request sent back', line: `${myName} sent back your time off request (${usDay(upd.start_date)} to ${usDay(upd.return_date)}). Why: ${note}. Fix it and send it again in Tools > Time Off Request.`, pushTag: `timeoff-${upd.id}`, type: 'time_off_request', path: `/?timeOff=${upd.id}`, text: true });
         return json(200, { ok: true });
       }
       // v23.26 (review): an approved request whose Drive save / HR alert failed can be filed again.
@@ -320,7 +320,7 @@ export default async function handler(request) {
       const filedOk = res.drive.saved && !res.alert?.error;
       if (!refile) await tellDistrictLeaders(db, upd, upd.decided_by_name || myName); // v23.55: DM + DO, once
       // v23.50: not when they approved their own (an approver's own form, approved as it was sent)
-      if ((!refile || filedOk) && String(upd.user_id) !== String(authed.sub)) await tellPerson(db, upd.user_id, { title: 'Time off approved', line: `${upd.decided_by_name || myName} approved your time off request (${usDay(upd.start_date)} to ${usDay(upd.return_date)}, ${Number(upd.total_hours)} h). ${filedOk ? "It's with HR now." : "Sending it to HR didn't fully go through yet; the approver was shown the error and can send it again."}`, pushTag: `timeoff-${upd.id}`, type: 'time_off_request', path: `/?timeOff=${upd.id}` });
+      if ((!refile || filedOk) && String(upd.user_id) !== String(authed.sub)) await tellPerson(db, upd.user_id, { title: 'Time off approved', line: `${upd.decided_by_name || myName} approved your time off request (${usDay(upd.start_date)} to ${usDay(upd.return_date)}, ${Number(upd.total_hours)} h). ${filedOk ? "It's with HR now." : "Sending it to HR didn't fully go through yet; the approver was shown the error and can send it again."}`, pushTag: `timeoff-${upd.id}`, type: 'time_off_request', path: `/?timeOff=${upd.id}`, text: true });
       return json(200, { ok: res.drive.saved && !res.alert?.error, ...res });
     }
     const v = body.values || {};

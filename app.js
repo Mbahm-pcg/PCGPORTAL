@@ -33389,6 +33389,14 @@ ${t2.slice(0, 300)}`);
       const t = u.userType || "unknown";
       roleCounts[t] = (roleCounts[t] || 0) + 1;
     });
+    const [smsLeft, setSmsLeft] = useState36(null);
+    const checkSms = useCallback7(() => {
+      setSmsLeft(null);
+      fetch("/.netlify/functions/sms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "quota" }) }).then((r) => r.json()).then((d) => setSmsLeft(d && d.success && typeof d.quotaRemaining === "number" ? d.quotaRemaining : "error")).catch(() => setSmsLeft("error"));
+    }, []);
+    useEffect31(() => {
+      checkSms();
+    }, [checkSms]);
     const cards = [
       { label: "Users", value: (users || []).length, sub: `${activeUsers.length} active` },
       // v23.43: Admin gets every store (closed ones too, for Locations / Users) — count the open ones, and
@@ -33400,9 +33408,19 @@ ${t2.slice(0, 300)}`);
         return [{ label: "Stores", value: open.length, sub: `${new Set(open.map((s) => String(s.district)).filter((d) => d && d !== "undefined")).size} districts${closed ? ` \xB7 ${closed} closed not counted` : ""}` }];
       })(),
       { label: "Roles in use", value: Object.keys(roleCounts).length, sub: "distinct types" },
-      { label: "Portal version", value: version || "\u2014", sub: "live build" }
+      { label: "Portal version", value: version || "\u2014", sub: "live build" },
+      // Textbelt answers -1 for some keys (not in their docs; 0 is their "out of credits"), so a negative
+      // number is shown as "no count", never as running low.
+      {
+        label: "Texts left",
+        value: smsLeft === null ? "\u2026" : smsLeft === "error" || smsLeft < 0 ? "\u2014" : smsLeft.toLocaleString(),
+        sub: smsLeft === "error" ? "Couldn't reach Textbelt" : typeof smsLeft === "number" && smsLeft < 0 ? "Textbelt gave no count: check textbelt.com" : typeof smsLeft === "number" && smsLeft < 200 ? "Running low: top up Textbelt" : "Textbelt credits",
+        color: typeof smsLeft === "number" && smsLeft >= 0 && smsLeft < 200 ? "#dc2626" : null,
+        onClick: checkSms,
+        title: "Check again"
+      }
     ];
-    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.75rem", marginBottom: "1.25rem" } }, cards.map((c) => /* @__PURE__ */ React.createElement("div", { key: c.label, style: card(th, { padding: "1rem" }) }, /* @__PURE__ */ React.createElement("div", { style: { ...microLabel(th), marginBottom: "0.35rem" } }, c.label), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 900, fontSize: "1.5rem", color: th.text, lineHeight: 1 } }, c.value), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, marginTop: "0.3rem" } }, c.sub)))), /* @__PURE__ */ React.createElement("div", { style: accentCard(th, "#a78bfa", { padding: "1.25rem" }) }, /* @__PURE__ */ React.createElement("div", { style: { ...sectionTitle(th), marginBottom: "0.75rem" } }, "Role Breakdown"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.5rem" } }, Object.entries(roleCounts).sort((a, b) => b[1] - a[1]).map(([t, n]) => /* @__PURE__ */ React.createElement("span", { key: t, style: pill("#a78bfa", { fontSize: "0.72rem", padding: "0.3rem 0.7rem" }) }, ROLE_META[t]?.label || t, " \xB7 ", n)))));
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.75rem", marginBottom: "1.25rem" } }, cards.map((c) => /* @__PURE__ */ React.createElement("div", { key: c.label, style: card(th, { padding: "1rem", cursor: c.onClick ? "pointer" : void 0 }), onClick: c.onClick, title: c.title }, /* @__PURE__ */ React.createElement("div", { style: { ...microLabel(th), marginBottom: "0.35rem" } }, c.label), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 900, fontSize: "1.5rem", color: c.color || th.text, lineHeight: 1 } }, c.value), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: c.color || th.muted, marginTop: "0.3rem" } }, c.sub)))), /* @__PURE__ */ React.createElement("div", { style: accentCard(th, "#a78bfa", { padding: "1.25rem" }) }, /* @__PURE__ */ React.createElement("div", { style: { ...sectionTitle(th), marginBottom: "0.75rem" } }, "Role Breakdown"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.5rem" } }, Object.entries(roleCounts).sort((a, b) => b[1] - a[1]).map(([t, n]) => /* @__PURE__ */ React.createElement("span", { key: t, style: pill("#a78bfa", { fontSize: "0.72rem", padding: "0.3rem 0.7rem" }) }, ROLE_META[t]?.label || t, " \xB7 ", n)))));
   }
   var ROLE_META = {
     executive: { label: "VP / Executive", admin: true, scope: "Full access to every section, network-wide." },
@@ -38786,7 +38804,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.67";
+  var APP_VERSION = "v23.68";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {

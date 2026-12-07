@@ -123,14 +123,16 @@ export async function notifyFormApprovers(db, key, { title, line, link, pushTag,
 }
 
 // One person (the maker): push + bell + email. Never throws.
-export async function tellPerson(db, userId, { title, line, pushTag, type, link, linkLabel, path }) {
+// `text: true` (v23.68) also texts the phone on their account — no link in it (Textbelt refuses links).
+export async function tellPerson(db, userId, { title, line, pushTag, type, link, linkLabel, path, text = false }) {
   try {
-    const u = (await db`SELECT id, email FROM users WHERE id = ${Number(userId) || -1}`)[0];
+    const u = (await db`SELECT id, email, phone FROM users WHERE id = ${Number(userId) || -1}`)[0];
     if (!u) return;
     const b = blobs();
     await Promise.all([
       sendPush(b, [String(u.id)], title, line, pushTag, path),
       u.email ? sendHtmlEmail([u.email], title, `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222"><p>${esc(line)}</p>${link ? button(link, linkLabel || 'Open it') : ''}</div>`) : null,
+      text && u.phone ? sendSms([u.phone], `PCG: ${line}`).then(r => { if (!r.sent) console.error('[form-approval] text not sent', r.results?.[0]?.error || 'no result'); }) : null,
     ]);
     await bell([u.id], line, 'maker', type);
   } catch (e) { console.error('[form-approval] tell person', e.message); }
