@@ -9895,6 +9895,9 @@ function StoreDetail({ pc, stores, storeData, busDt, th, G, setPulseView, user, 
             { label:'Tax',       value: fmtUSD(d.tax),       color: '#20c997' },
             { label:'Err Cor',   value: fmtUSD(d.errCor),    color: '#868e96' },
             { label: viewMode==='week'?'Wk Total':'WTD', value: weekTotals ? fmtUSD(viewMode==='week'?weekTotals.wtdSales:wtdTotalSales) : '—', color: '#4dabf7', sub: weekTotals?(viewMode==='week'?weekTotals.daysLoaded+'d':(weekTotals.daysLoaded+1)+'d'):null },
+            // v23.71 (user): average sales per day this week = the WTD / Wk Total bubble ÷ its days.
+            (() => { const n = weekTotals ? (viewMode==='week' ? weekTotals.daysLoaded : weekTotals.daysLoaded + 1) : 0; const tot = viewMode==='week' ? weekTotals?.wtdSales : wtdTotalSales;
+              return { label:'Wk Avg/Day', value: n > 0 ? fmtUSD(tot / n) : '—', color: '#38bdf8', sub: n > 0 ? n+'d' : null }; })(),
             { label:'Forecast', value: weeklyForecast>0 ? fmtUSD(weeklyForecast) : (weekTotals?'—':'…'), color: '#cc5de8', sub: weekTotals?.lyWeekSales>0?'LY+2%':null },
             ...(upsellEntry ? [{ label:'Upsell Rate', value: upsellEntry.upsellRate.toFixed(1)+'%', color: '#22d3ee', sub: upsellEntry.date }] : []),
           ].map(k => (
@@ -11824,6 +11827,8 @@ function DistrictDetail({ distNum, stores, storeData, busDt, districts, th, G, s
           { label: 'Tax Collected', value: fmtUSD(d.tax), color: '#20c997' },
           { label: 'Error Corrections', value: fmtUSD(d.errCor), color: '#868e96' },
           { label: viewMode === 'week' ? 'Week Total' : 'Week to Date', value: weekTotals ? fmtUSD(viewMode === 'week' ? weekTotals.wtdSales : wtdTotalSales) : '\u2014', color: '#4dabf7', sub: weekTotals ? (viewMode === 'week' ? weekTotals.daysLoaded + ' days' : (weekTotals.daysLoaded + 1) + ' days') : 'Loading\u2026' },
+          (() => { const n = weekTotals ? (viewMode === 'week' ? weekTotals.daysLoaded : weekTotals.daysLoaded + 1) : 0; const tot = viewMode === 'week' ? weekTotals?.wtdSales : wtdTotalSales;
+            return { label: 'Weekly Avg / Day', value: n > 0 ? fmtUSD(tot / n) : (weekTotals ? '\u2014' : 'Loading\u2026'), color: '#38bdf8', sub: n > 0 ? `over ${n} day${n === 1 ? '' : 's'}` : null }; })(), // v23.71
           { label: 'Weekly Forecast', value: weeklyForecast > 0 ? fmtUSD(weeklyForecast) : (weekTotals ? '\u2014' : 'Loading\u2026'), color: '#cc5de8', sub: weekTotals?.lyWeekSales > 0 ? 'LY + 2%' : (weekTotals ? 'No LY data' : null) },
         ].map(k => (
           <div key={k.label} style={{
@@ -13369,7 +13374,8 @@ function AdminPulse({ stores, districts, th, user, users, drillInStore, onClearD
                     <th style={lblS2}>Avg Check</th>
                     <th style={lblS2}>Discounts</th>
                     <th style={lblS2}>Void Rate</th>
-                    <th style={{ ...lblS2, ...divL }}>Weekly Forecast <span style={{ opacity:0.7, textTransform:'none' }}>(LY + 2%)</span></th>
+                    <th style={{ ...lblS2, ...divL }}>Avg / Day</th>
+                    <th style={lblS2}>Weekly Forecast <span style={{ opacity:0.7, textTransform:'none' }}>(LY + 2%)</span></th>
                     <th style={lblS2}>Pace</th>
                   </tr>
                 </thead>
@@ -13383,6 +13389,7 @@ function AdminPulse({ stores, districts, th, user, users, drillInStore, onClearD
                     <td style={{ ...valS2, color:vColor(totals) }}>{vCell(totals)}</td>
                     <td style={{ ...valS2, ...divL, color:`${G}66`, fontSize:'0.8rem', fontWeight:600 }}>—</td>
                     <td style={{ ...valS2, color:`${G}66`, fontSize:'0.8rem', fontWeight:600 }}>—</td>
+                    <td style={{ ...valS2, color:`${G}66`, fontSize:'0.8rem', fontWeight:600 }}>—</td>
                   </tr>
                   {hasWTD && (
                     <tr>
@@ -13392,7 +13399,9 @@ function AdminPulse({ stores, districts, th, user, users, drillInStore, onClearD
                       <td style={{ ...valS2, color:'#ffd43b' }}>{wtdTotals.guests > 0 ? fmtAvg(wtdTotals.netSales / wtdTotals.guests) : '—'}</td>
                       <td style={{ ...valS2, color:'#f06595' }}>{fmtUSD(wtdTotals.discounts)}</td>
                       <td style={{ ...valS2, color:vColor(wtdTotals) }}>{vCell(wtdTotals)}</td>
-                      <td style={{ ...valS2, ...divL, color:'#cc5de8' }}>
+                      {/* v23.71 (user): the week's average day, all stores = WTD ÷ its days */}
+                      <td style={{ ...valS2, ...divL, color:'#38bdf8' }}>{wtdLoaded > 0 ? fmtUSD(wtdTotals.netSales / wtdLoaded) : '—'}</td>
+                      <td style={{ ...valS2, color:'#cc5de8' }}>
                         {hasLYWeek && lyDaysLoaded === 7 ? fmtUSD(weeklyForecastLY) : (hasLYWeek ? `${lyDaysLoaded}/7…` : 'Loading…')}
                       </td>
                       <td style={{ ...valS2, color: wtdTotals.netSales >= (weeklyForecastLY * wtdLoaded / 7) ? '#69db7c' : '#ff6b6b' }}>
@@ -13422,6 +13431,7 @@ function AdminPulse({ stores, districts, th, user, users, drillInStore, onClearD
                         <td style={subVal}></td>
                         <td style={{ ...subVal, ...divL }}></td>
                         <td style={subVal}></td>
+                        <td style={subVal}></td>
                       </tr>
                     );
                   })}
@@ -13430,7 +13440,7 @@ function AdminPulse({ stores, districts, th, user, users, drillInStore, onClearD
                       <td style={{ ...lblS2, fontSize:'0.62rem', paddingLeft:'0.9rem', color:`${G}66`, textTransform:'none' }}>
                         loading comparisons…
                       </td>
-                      <td colSpan={7}></td>
+                      <td colSpan={8}></td>
                     </tr>
                   )}
                 </tbody>
@@ -13613,7 +13623,7 @@ function AdminPulse({ stores, districts, th, user, users, drillInStore, onClearD
             <table style={{ width:'100%', borderCollapse:'collapse', fontSize:'0.78rem' }}>
               <thead style={{ position:'sticky', top:0, zIndex:2 }}>
                 <tr style={{ borderBottom:`2px solid ${th.cardBorder}`, background:th.card }}>
-                  {['Store','City','Status','Net Sales','Labor','Guests','Tips','Avg Check'].map(h => (
+                  {['Store','City','Status','Net Sales','Labor','Guests','Avg Check'].map(h => (
                     <th key={h} style={{ ...thS, textAlign: h==='Store'||h==='City'||h==='Status' ? 'left' : 'right' }}>{h}</th>
                   ))}
                 </tr>
@@ -13630,7 +13640,6 @@ function AdminPulse({ stores, districts, th, user, users, drillInStore, onClearD
                     forecast: a.forecast + (s.live.data.forecast || 0),
                   }), { netSales:0, guests:0, forecast:0 });
                   distTotals.avgCheck = distTotals.guests > 0 ? distTotals.netSales / distTotals.guests : 0;
-                  const distTips = tipsSnapshot ? distRows.reduce((sum, s) => sum + (tipsSnapshot[s.pc] || 0), 0) : null;
                   const distLaborRows = distRows.map(s => laborForDate(s.pc)).filter(Boolean);
                   const distLaborSales = distLaborRows.reduce((sum, t) => sum + (t.sales || 0), 0);
                   const distLaborDollars = distLaborRows.reduce((sum, t) => sum + (t.laborDollars || 0), 0);
@@ -13676,7 +13685,6 @@ function AdminPulse({ stores, districts, th, user, users, drillInStore, onClearD
                         <td style={{ ...tdS, textAlign:'right', fontWeight:800, color:G }}>{fmtUSD(distTotals.netSales)}</td>
                         <td style={{ ...tdS, textAlign:'right', fontWeight:700, color:distLaborColor }}>{distLaborPct != null ? fmtPct(distLaborPct) : '—'}</td>
                         <td style={{ ...tdS, textAlign:'right', color:'#74c0fc', fontWeight:700 }}>{fmtNum(distTotals.guests)}</td>
-                        <td style={{ ...tdS, textAlign:'right', color:'#63e6be', fontWeight:700 }}>{distTips != null ? '$' + distTips.toFixed(2) : '—'}</td>
                         <td style={{ ...tdS, textAlign:'right', color:'#ffd43b', fontWeight:700 }}>{fmtAvg(distTotals.avgCheck)}</td>
                       </tr>
                       {/* Store rows */}
@@ -13719,9 +13727,6 @@ function AdminPulse({ stores, districts, th, user, users, drillInStore, onClearD
                             </td>
                             <td style={{ ...tdS, textAlign:'right', color: isOk ? '#74c0fc' : th.muted }}>
                               {isOk ? fmtNum(live.data.guests) : '—'}
-                            </td>
-                            <td style={{ ...tdS, textAlign:'right', color: isOk && tipsSnapshot?.[s.pc] != null ? '#63e6be' : th.muted }}>
-                              {isOk && tipsSnapshot?.[s.pc] != null ? '$' + tipsSnapshot[s.pc].toFixed(2) : '—'}
                             </td>
                             <td style={{ ...tdS, textAlign:'right', color: isOk ? '#ffd43b' : th.muted }}>
                               {isOk ? fmtAvg(live.data.avgCheck) : '—'}
@@ -31925,7 +31930,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.70";
+const APP_VERSION = "v23.71";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -47214,6 +47219,9 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
   const [pulseDate, setPulseDate] = React.useState(new Date().toISOString().slice(0,10));
   const [pulseViewMode, setPulseViewMode] = React.useState('day');
   const [pulseWtdData, setPulseWtdData] = React.useState({});
+  // v23.71 (user): Wk Avg/Day (header + each store card). Day view: this week's EARLIER days, per store,
+  // loaded once per date ({ date, byPc: { pc: netSales }, loading }); the chosen day itself is the live number.
+  const [pulsePastWeek, setPulsePastWeek] = React.useState(null);
   const [pulseWtdLoading, setPulseWtdLoading] = React.useState(false);
   const [taskAlerts, setTaskAlerts] = React.useState(null);
   const [alertSending, setAlertSending] = React.useState(new Set());
@@ -47491,6 +47499,52 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
     setPulseWtdData(sums); setPulseWtdLoading(false);
   };
 
+  // v23.71: the Pulse week's days — Sun → the chosen day (Day view), Sun → today (Week view, the same
+  // days fetchPulseWtd sums).
+  const pulseWeekDates = (date, mode) => {
+    const d = new Date(date + 'T12:00:00');
+    const sun = new Date(d); sun.setDate(d.getDate() - d.getDay());
+    const out = [];
+    for (let i = 0; i < 7; i++) {
+      const dd = new Date(sun); dd.setDate(sun.getDate() + i);
+      const ds = `${dd.getFullYear()}-${String(dd.getMonth()+1).padStart(2,'0')}-${String(dd.getDate()).padStart(2,'0')}`;
+      if (ds <= today && (mode === 'week' || ds <= date)) out.push(ds);
+    }
+    return out;
+  };
+  // Earlier days of the week for every store in scope: finished days come from the same browser day
+  // cache the desktop Pulse fills, and the rest in one batch call per day (15 stores a call).
+  const loadPulsePastWeek = async (date) => {
+    const pcs = (stores||[]).filter(s => inScope(s.district) && s.status === 'Open').map(s => String(s.pc));
+    const past = pulseWeekDates(date, 'day').filter(ds => ds !== date);
+    setPulsePastWeek({ date, byPc: {}, loading: past.length > 0 });
+    if (!past.length || !pcs.length) return;
+    const todayStr = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
+    const byPc = {}; let failed = false;
+    for (const ds of past) {
+      const results = { ...(readPulseDayCache(ds, todayStr, pcs) || {}) };
+      const missing = pcs.filter(pc => !results[pc]);
+      const chunks = [];
+      for (let i = 0; i < missing.length; i += 15) chunks.push(missing.slice(i, i + 15));
+      await Promise.all(chunks.map(async part => {
+        try {
+          const got = await fetchOpsTotalsBatch(part, ds);
+          for (const pc of part) {
+            const r = got[pc];
+            if (r && r.status >= 200 && r.status < 300 && r.data && (r.data.revenueCenters || !r.data.error)) results[pc] = { status: 'ok', data: sumRVC(r.data.revenueCenters), rcs: r.data.revenueCenters || [] };
+            else failed = true;
+          }
+        } catch { failed = true; }
+      }));
+      writePulseDayCache(ds, todayStr, results);
+      for (const pc of pcs) byPc[pc] = (byPc[pc] || 0) + (results[pc]?.data?.netSales || 0);
+    }
+    setPulsePastWeek(cur => cur && cur.date === date ? { date, byPc, loading: false, failed } : cur);
+  };
+  React.useEffect(() => {
+    if (activeTab === 'pulse' && pulseViewMode === 'day' && (!pulsePastWeek || pulsePastWeek.date !== pulseDate)) loadPulsePastWeek(pulseDate);
+  }, [activeTab, pulseViewMode, pulseDate, (stores || []).length]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const severityColor = s => s === 'high' ? '#f44336' : s === 'medium' ? '#ff9800' : '#4caf50';
   const laborColor = p => !p ? th.muted : p < 23 ? '#4caf50' : p < 26 ? '#ff9800' : '#f44336';
   const fmtDollars = n => n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${Math.round(n)}`;
@@ -47555,6 +47609,23 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
           const fmtUSD = n => n === 0 ? '—' : (Math.abs(n) >= 1000 ? `$${(n/1000).toFixed(1)}k` : `$${Math.round(n)}`);
           const fmtNum = n => n > 0 ? n.toLocaleString() : '—';
           const isActive = pulseLoading || pulseWtdLoading;
+          // v23.71 (user): the week's average day. Day view = (earlier days this week + the chosen day) ÷
+          // days; Week view = the week so far ÷ its days. pc = one store, null = everything in scope.
+          const wkDays = pulseWeekDates(pulseDate, pulseViewMode).length;
+          const wkAvgFor = (pc, dayOrWeekSales) => {
+            if (!wkDays) return { days: 0, value: null };
+            if (isWeek) {
+              if (pulseWtdLoading || Object.keys(pulseWtdData).length === 0) return { days: wkDays, loading: pulseWtdLoading, value: null };
+              const tot = pc ? (pulseWtdData[pc]?.netSales || 0) : dayOrWeekSales;
+              return { days: wkDays, value: tot > 0 ? tot / wkDays : null };
+            }
+            const pw = pulsePastWeek && pulsePastWeek.date === pulseDate ? pulsePastWeek : null;
+            if (wkDays > 1 && (!pw || pw.loading)) return { days: wkDays, loading: true, value: null };
+            const past = wkDays > 1 ? (pc ? (pw.byPc[String(pc)] || 0) : Object.values(pw.byPc).reduce((a, b) => a + b, 0)) : 0;
+            const tot = past + (dayOrWeekSales || 0);
+            return { days: wkDays, value: tot > 0 ? tot / wkDays : null };
+          };
+          const netWk = wkAvgFor(null, agg.netSales);
           return (
             <div>
               <div style={{background:'linear-gradient(135deg,#001a0d 0%,#00120a 50%,#001810 100%)',border:`1px solid ${G}33`,borderRadius:16,padding:'14px 16px',margin:'14px 0 10px',position:'relative',overflow:'hidden'}}>
@@ -47573,18 +47644,18 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
                   </div>
                 </div>
                 <HeartbeatLine />
-                <div style={{display:'flex',alignItems:'center',gap:8,marginTop:8}}>
-                  <div style={{display:'inline-flex',background:'#001a0d',border:`1px solid ${G}44`,borderRadius:8,padding:'2px'}}>
+                <div style={{display:'flex',alignItems:'center',gap:8,marginTop:8,flexWrap:'wrap'}}>
+                  <div style={{display:'inline-flex',background:'#001a0d',border:`1px solid ${G}44`,borderRadius:8,padding:'2px',flexShrink:0}}>
                     {['day','week'].map(m => (
                       <button key={m} onClick={() => { setPulseViewMode(m); if (m === 'week' && Object.keys(pulseWtdData).length === 0 && !pulseWtdLoading) fetchPulseWtd(pulseDate); }} style={{background:pulseViewMode===m?G:'transparent',color:pulseViewMode===m?'#0a2e0a':`${G}88`,border:'none',borderRadius:6,padding:'4px 12px',fontSize:'0.68rem',fontWeight:800,cursor:'pointer',textTransform:'uppercase',letterSpacing:1,fontFamily:"'Source Sans 3'",transition:'all .15s'}}>{m}</button>
                     ))}
                   </div>
-                  <div style={{display:'inline-flex',alignItems:'center',gap:4,background:'#001a0d',border:`1px solid ${G}44`,borderRadius:8,padding:'3px 6px',flex:1}}>
+                  <div style={{display:'inline-flex',alignItems:'center',gap:4,background:'#001a0d',border:`1px solid ${G}44`,borderRadius:8,padding:'3px 6px',flex:'1 1 150px',minWidth:0}}>
                     <button onClick={()=>{const d=new Date(pulseDate+'T12:00:00');d.setDate(d.getDate()-1);setPulseDate(d.toISOString().slice(0,10));}} style={{background:'none',border:'none',color:G,cursor:'pointer',fontWeight:800,fontSize:16,padding:'0 4px',lineHeight:1}}>‹</button>
-                    <input type="date" value={pulseDate} max={today} onChange={e=>setPulseDate(e.target.value)} style={{background:'transparent',border:'none',color:G,fontSize:12,fontWeight:700,fontFamily:"'Raleway'",outline:'none',flex:1,textAlign:'center'}}/>
+                    <input type="date" value={pulseDate} max={today} onChange={e=>setPulseDate(e.target.value)} style={{background:'transparent',border:'none',color:G,fontSize:12,fontWeight:700,fontFamily:"'Raleway'",outline:'none',flex:1,minWidth:0,width:'100%',textAlign:'center'}}/>
                     <button onClick={()=>{const d=new Date(pulseDate+'T12:00:00');d.setDate(d.getDate()+1);if(d.toISOString().slice(0,10)<=today)setPulseDate(d.toISOString().slice(0,10));}} style={{background:'none',border:'none',color:pulseDate>=today?`${G}33`:G,cursor:'pointer',fontWeight:800,fontSize:16,padding:'0 4px',lineHeight:1}}>›</button>
                   </div>
-                  <button onClick={()=>{ fetchPulseData(pulseDate); if(isWeek) fetchPulseWtd(pulseDate); }} disabled={isActive} style={{background:`${G}22`,border:`1px solid ${G}55`,color:G,borderRadius:8,padding:'6px 12px',fontSize:12,fontWeight:700,cursor:'pointer',flexShrink:0}}>{isActive?'⏳':'⚡'} {isActive?'…':'Refresh'}</button>
+                  <button onClick={()=>{ fetchPulseData(pulseDate); if(isWeek) fetchPulseWtd(pulseDate); }} disabled={isActive} style={{background:`${G}22`,border:`1px solid ${G}55`,color:G,borderRadius:8,padding:'6px 12px',fontSize:12,fontWeight:700,cursor:'pointer',flexShrink:0,marginLeft:'auto'}}>{isActive?'⏳':'⚡'} {isActive?'…':'Refresh'}</button>
                 </div>
                 {(agg.netSales > 0 || agg.guests > 0) && (
                   <div style={{display:'flex',flexWrap:'wrap',gap:'0.35rem',marginTop:'0.75rem',paddingTop:'0.65rem',borderTop:'1px solid rgba(34,197,94,0.15)'}}>
@@ -47597,11 +47668,12 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
                       {label:'Tax',        value: fmtUSD(agg.tax),         color: '#20c997'},
                       {label:'Err Cor',    value: fmtUSD(agg.errCor),      color: '#868e96'},
                       {label: isWeek?'Wk Total':'WTD', value: wtdFromLabor>0?fmtUSD(wtdFromLabor):'—', color: '#4dabf7'},
+                      {label: netWk.days ? `Wk Avg/Day · ${netWk.days}d` : 'Wk Avg/Day', value: netWk.loading ? '…' : netWk.value != null ? fmtUSD(netWk.value) : '—', color: '#38bdf8'},
                       {label:'Forecast',   value: agg.forecast>0?fmtUSD(agg.forecast):'—', color: '#cc5de8'},
                     ].map(k=>(
                       <div key={k.label} style={{display:'flex',flexDirection:'column',alignItems:'center',background:`${k.color}12`,border:`1px solid ${k.color}30`,borderRadius:999,padding:'0.25rem 0.7rem',minWidth:56}}>
                         <span style={{fontFamily:"'Raleway'",fontWeight:800,fontSize:'0.78rem',color:k.color,lineHeight:1.1,whiteSpace:'nowrap'}}>{k.value}</span>
-                        <span style={{fontSize:'0.48rem',color:`${k.color}77`,textTransform:'uppercase',letterSpacing:0.8,fontWeight:700,whiteSpace:'nowrap'}}>{k.label}</span>
+                        <span style={{fontSize:'0.56rem',color:`${k.color}aa`,textTransform:'uppercase',letterSpacing:0.8,fontWeight:700,whiteSpace:'nowrap'}}>{k.label}</span>
                       </div>
                     ))}
                   </div>
@@ -47650,10 +47722,12 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
                             {label:'Tax',        value:tax>0?`$${Math.round(tax).toLocaleString()}`:'—',color:'#20c997'},
                             {label:'Err Cor',    value:errCor!==0?`$${Math.round(Math.abs(errCor)).toLocaleString()}`:'—',color:'#868e96'},
                             {label:'Labor',      value:laborPct>0?`${laborPct.toFixed(1)}%`:'—',color:lColor},
+                            (() => { const w = wkAvgFor(s.pc, sales);
+                              return { label: w.days ? `Wk Avg/Day · ${w.days}d` : 'Wk Avg/Day', value: w.loading ? '…' : w.value != null ? `$${Math.round(w.value).toLocaleString()}` : '—', color:'#38bdf8' }; })(),
                           ].map(k=>(
                             <div key={k.label} style={{display:'flex',flexDirection:'column',alignItems:'center',background:`${k.color}12`,border:`1px solid ${k.color}30`,borderRadius:999,padding:'0.22rem 0.6rem',minWidth:50}}>
                               <span style={{fontFamily:"'Raleway'",fontWeight:800,fontSize:'0.75rem',color:k.color,lineHeight:1.1,whiteSpace:'nowrap'}}>{k.value}</span>
-                              <span style={{fontSize:'0.45rem',color:`${k.color}77`,textTransform:'uppercase',letterSpacing:0.7,fontWeight:700,whiteSpace:'nowrap'}}>{k.label}</span>
+                              <span style={{fontSize:'0.56rem',color:`${k.color}aa`,textTransform:'uppercase',letterSpacing:0.7,fontWeight:700,whiteSpace:'nowrap'}}>{k.label}</span>
                             </div>
                           ))}
                         </div>

@@ -22997,6 +22997,12 @@ ${pendingEmail.emails.join("\n")}`,
       { label: "Tax", value: fmtUSD(d.tax), color: "#20c997" },
       { label: "Err Cor", value: fmtUSD(d.errCor), color: "#868e96" },
       { label: viewMode === "week" ? "Wk Total" : "WTD", value: weekTotals2 ? fmtUSD(viewMode === "week" ? weekTotals2.wtdSales : wtdTotalSales) : "\u2014", color: "#4dabf7", sub: weekTotals2 ? viewMode === "week" ? weekTotals2.daysLoaded + "d" : weekTotals2.daysLoaded + 1 + "d" : null },
+      // v23.71 (user): average sales per day this week = the WTD / Wk Total bubble ÷ its days.
+      (() => {
+        const n = weekTotals2 ? viewMode === "week" ? weekTotals2.daysLoaded : weekTotals2.daysLoaded + 1 : 0;
+        const tot = viewMode === "week" ? weekTotals2?.wtdSales : wtdTotalSales;
+        return { label: "Wk Avg/Day", value: n > 0 ? fmtUSD(tot / n) : "\u2014", color: "#38bdf8", sub: n > 0 ? n + "d" : null };
+      })(),
       { label: "Forecast", value: weeklyForecast > 0 ? fmtUSD(weeklyForecast) : weekTotals2 ? "\u2014" : "\u2026", color: "#cc5de8", sub: weekTotals2?.lyWeekSales > 0 ? "LY+2%" : null },
       ...upsellEntry ? [{ label: "Upsell Rate", value: upsellEntry.upsellRate.toFixed(1) + "%", color: "#22d3ee", sub: upsellEntry.date }] : []
     ].map((k) => /* @__PURE__ */ React.createElement("div", { key: k.label, style: { display: "flex", flexDirection: "column", alignItems: "center", background: k.color + "12", border: `1px solid ${k.color}30`, borderRadius: "999px", padding: "0.28rem 0.75rem", minWidth: 64 } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "0.8rem", color: k.color, lineHeight: 1.1, whiteSpace: "nowrap" } }, k.value), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.5rem", color: k.color + "77", textTransform: "uppercase", letterSpacing: 0.8, fontWeight: 700, whiteSpace: "nowrap" } }, k.label, k.sub ? " \xB7 " + k.sub : "")))))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minHeight: 0, display: "flex", flexDirection: isNarrow ? "column" : "row", gap: isNarrow ? "0.6rem" : "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", flexShrink: 0, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { ref: tabRailRef, onScroll: isNarrow ? checkTabRailOverflow : void 0, style: isNarrow ? { display: "flex", flexDirection: "row", gap: "0.4rem", overflowX: "auto", flexShrink: 0, paddingBottom: "0.25rem", WebkitOverflowScrolling: "touch" } : { display: "flex", flexDirection: "column", gap: "0.4rem", width: 168, flexShrink: 0, overflowY: "auto" } }, [{ id: "sales", label: "\u{1F4CA} Sales" }, { id: "forecast", label: "\u{1F52E} Forecast" }, { id: "daypart", label: "\u{1F550} Daypart" }, { id: "foodcost", label: "\u{1F369} Food Cost" }, { id: "transactions", label: "\u{1F9FE} Transactions" }, ...s?.baseAsset === "DT" ? [{ id: "driveThru", label: "\u{1F697} Drive-Thru" }] : [], { id: "reviews", label: "\u2B50 Reviews" }, { id: "complaints", label: "\u{1F4E3} Complaints" }].map((t) => /* @__PURE__ */ React.createElement(
@@ -24275,6 +24281,12 @@ ${pendingEmail.emails.join("\n")}`,
       { label: "Tax Collected", value: fmtUSD(d.tax), color: "#20c997" },
       { label: "Error Corrections", value: fmtUSD(d.errCor), color: "#868e96" },
       { label: viewMode === "week" ? "Week Total" : "Week to Date", value: weekTotals2 ? fmtUSD(viewMode === "week" ? weekTotals2.wtdSales : wtdTotalSales) : "\u2014", color: "#4dabf7", sub: weekTotals2 ? viewMode === "week" ? weekTotals2.daysLoaded + " days" : weekTotals2.daysLoaded + 1 + " days" : "Loading\u2026" },
+      (() => {
+        const n = weekTotals2 ? viewMode === "week" ? weekTotals2.daysLoaded : weekTotals2.daysLoaded + 1 : 0;
+        const tot = viewMode === "week" ? weekTotals2?.wtdSales : wtdTotalSales;
+        return { label: "Weekly Avg / Day", value: n > 0 ? fmtUSD(tot / n) : weekTotals2 ? "\u2014" : "Loading\u2026", color: "#38bdf8", sub: n > 0 ? `over ${n} day${n === 1 ? "" : "s"}` : null };
+      })(),
+      // v23.71
       { label: "Weekly Forecast", value: weeklyForecast > 0 ? fmtUSD(weeklyForecast) : weekTotals2 ? "\u2014" : "Loading\u2026", color: "#cc5de8", sub: weekTotals2?.lyWeekSales > 0 ? "LY + 2%" : weekTotals2 ? "No LY data" : null }
     ].map((k) => /* @__PURE__ */ React.createElement(
       "div",
@@ -25419,7 +25431,7 @@ ${t2.slice(0, 300)}`);
       const valS2 = { padding: "0.2rem 1.1rem 0.2rem 0", fontFamily: "'Raleway'", fontWeight: 900, fontSize: "1.15rem", whiteSpace: "nowrap" };
       const divL = { borderLeft: `1px solid ${G}33`, paddingLeft: "1.1rem" };
       const onPace = hasLYWeek && lyDaysLoaded === 7 && weeklyForecastLY > 0;
-      return /* @__PURE__ */ React.createElement("div", { style: { marginTop: "1rem", paddingTop: "0.85rem", borderTop: `1px solid ${G}33`, overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: lblS2 }), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Net Sales"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Guests"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Avg Check"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Discounts"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Void Rate"), /* @__PURE__ */ React.createElement("th", { style: { ...lblS2, ...divL } }, "Weekly Forecast ", /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.7, textTransform: "none" } }, "(LY + 2%)")), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Pace"))), /* @__PURE__ */ React.createElement("tbody", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { style: { ...lblS2, fontSize: "0.7rem", color: "#e9fff4" } }, "Today"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: G, textShadow: `0 0 12px ${G}66` } }, fmtUSD(totals2.netSales)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#74c0fc" } }, fmtNum(totals2.guests)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#ffd43b" } }, fmtAvg(totals2.avgCheck)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#f06595" } }, fmtUSD(totals2.discounts)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: vColor(totals2) } }, vCell(totals2)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, ...divL, color: `${G}66`, fontSize: "0.8rem", fontWeight: 600 } }, "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: `${G}66`, fontSize: "0.8rem", fontWeight: 600 } }, "\u2014")), hasWTD && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { style: { ...lblS2, fontSize: "0.7rem", color: "#e9fff4" } }, "WTD (", wtdLoaded, "d)"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: G } }, fmtUSD(wtdTotals.netSales)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#74c0fc" } }, fmtNum(wtdTotals.guests)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#ffd43b" } }, wtdTotals.guests > 0 ? fmtAvg(wtdTotals.netSales / wtdTotals.guests) : "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#f06595" } }, fmtUSD(wtdTotals.discounts)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: vColor(wtdTotals) } }, vCell(wtdTotals)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, ...divL, color: "#cc5de8" } }, hasLYWeek && lyDaysLoaded === 7 ? fmtUSD(weeklyForecastLY) : hasLYWeek ? `${lyDaysLoaded}/7\u2026` : "Loading\u2026"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: wtdTotals.netSales >= weeklyForecastLY * wtdLoaded / 7 ? "#69db7c" : "#ff6b6b" } }, onPace ? (wtdTotals.netSales / (weeklyForecastLY * wtdLoaded / 7) * 100).toFixed(0) + "%" : "\u2014")), comparisonRows && [comparisonRows.lw, comparisonRows.ly].filter(Boolean).map((row) => {
+      return /* @__PURE__ */ React.createElement("div", { style: { marginTop: "1rem", paddingTop: "0.85rem", borderTop: `1px solid ${G}33`, overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: lblS2 }), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Net Sales"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Guests"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Avg Check"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Discounts"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Void Rate"), /* @__PURE__ */ React.createElement("th", { style: { ...lblS2, ...divL } }, "Avg / Day"), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Weekly Forecast ", /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.7, textTransform: "none" } }, "(LY + 2%)")), /* @__PURE__ */ React.createElement("th", { style: lblS2 }, "Pace"))), /* @__PURE__ */ React.createElement("tbody", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { style: { ...lblS2, fontSize: "0.7rem", color: "#e9fff4" } }, "Today"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: G, textShadow: `0 0 12px ${G}66` } }, fmtUSD(totals2.netSales)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#74c0fc" } }, fmtNum(totals2.guests)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#ffd43b" } }, fmtAvg(totals2.avgCheck)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#f06595" } }, fmtUSD(totals2.discounts)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: vColor(totals2) } }, vCell(totals2)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, ...divL, color: `${G}66`, fontSize: "0.8rem", fontWeight: 600 } }, "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: `${G}66`, fontSize: "0.8rem", fontWeight: 600 } }, "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: `${G}66`, fontSize: "0.8rem", fontWeight: 600 } }, "\u2014")), hasWTD && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { style: { ...lblS2, fontSize: "0.7rem", color: "#e9fff4" } }, "WTD (", wtdLoaded, "d)"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: G } }, fmtUSD(wtdTotals.netSales)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#74c0fc" } }, fmtNum(wtdTotals.guests)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#ffd43b" } }, wtdTotals.guests > 0 ? fmtAvg(wtdTotals.netSales / wtdTotals.guests) : "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#f06595" } }, fmtUSD(wtdTotals.discounts)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: vColor(wtdTotals) } }, vCell(wtdTotals)), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, ...divL, color: "#38bdf8" } }, wtdLoaded > 0 ? fmtUSD(wtdTotals.netSales / wtdLoaded) : "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: "#cc5de8" } }, hasLYWeek && lyDaysLoaded === 7 ? fmtUSD(weeklyForecastLY) : hasLYWeek ? `${lyDaysLoaded}/7\u2026` : "Loading\u2026"), /* @__PURE__ */ React.createElement("td", { style: { ...valS2, color: wtdTotals.netSales >= weeklyForecastLY * wtdLoaded / 7 ? "#69db7c" : "#ff6b6b" } }, onPace ? (wtdTotals.netSales / (weeklyForecastLY * wtdLoaded / 7) * 100).toFixed(0) + "%" : "\u2014")), comparisonRows && [comparisonRows.lw, comparisonRows.ly].filter(Boolean).map((row) => {
         const subVal = { ...valS2, fontSize: "0.8rem", fontWeight: 700 };
         return /* @__PURE__ */ React.createElement("tr", { key: row.label }, /* @__PURE__ */ React.createElement("td", { style: { ...lblS2, fontSize: "0.62rem", paddingLeft: "0.9rem", color: `${G}99`, textTransform: "none" } }, row.label, pulseEstLabel(comparisonRows.estimatedHour), row.comparableCount < row.totalCount && /* @__PURE__ */ React.createElement(
           "span",
@@ -25428,8 +25440,8 @@ ${t2.slice(0, 300)}`);
             style: { marginLeft: 4, color: "#ffd43b" }
           },
           "\u2020"
-        )), /* @__PURE__ */ React.createElement("td", { style: { ...subVal, color: `${G}cc` } }, fmtUSD(row.netSales), " ", /* @__PURE__ */ React.createElement(PulseDelta, { d: row.netSalesDelta, G })), /* @__PURE__ */ React.createElement("td", { style: { ...subVal, color: "#74c0fc" } }, fmtNum(Math.round(row.guests)), " ", /* @__PURE__ */ React.createElement(PulseDelta, { d: row.guestsDelta, G })), /* @__PURE__ */ React.createElement("td", { style: subVal }), /* @__PURE__ */ React.createElement("td", { style: subVal }), /* @__PURE__ */ React.createElement("td", { style: subVal }), /* @__PURE__ */ React.createElement("td", { style: { ...subVal, ...divL } }), /* @__PURE__ */ React.createElement("td", { style: subVal }));
-      }), comparisonsLoading && !comparisonRows && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { style: { ...lblS2, fontSize: "0.62rem", paddingLeft: "0.9rem", color: `${G}66`, textTransform: "none" } }, "loading comparisons\u2026"), /* @__PURE__ */ React.createElement("td", { colSpan: 7 })))), /* @__PURE__ */ React.createElement(PulseComparisonFootnote, { rows: comparisonRows, G }));
+        )), /* @__PURE__ */ React.createElement("td", { style: { ...subVal, color: `${G}cc` } }, fmtUSD(row.netSales), " ", /* @__PURE__ */ React.createElement(PulseDelta, { d: row.netSalesDelta, G })), /* @__PURE__ */ React.createElement("td", { style: { ...subVal, color: "#74c0fc" } }, fmtNum(Math.round(row.guests)), " ", /* @__PURE__ */ React.createElement(PulseDelta, { d: row.guestsDelta, G })), /* @__PURE__ */ React.createElement("td", { style: subVal }), /* @__PURE__ */ React.createElement("td", { style: subVal }), /* @__PURE__ */ React.createElement("td", { style: subVal }), /* @__PURE__ */ React.createElement("td", { style: { ...subVal, ...divL } }), /* @__PURE__ */ React.createElement("td", { style: subVal }), /* @__PURE__ */ React.createElement("td", { style: subVal }));
+      }), comparisonsLoading && !comparisonRows && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { style: { ...lblS2, fontSize: "0.62rem", paddingLeft: "0.9rem", color: `${G}66`, textTransform: "none" } }, "loading comparisons\u2026"), /* @__PURE__ */ React.createElement("td", { colSpan: 8 })))), /* @__PURE__ */ React.createElement(PulseComparisonFootnote, { rows: comparisonRows, G }));
     })()), (() => {
       const onDMDistrict = isDMUser && pulseView?.level === "district" && pulseView.num === dmDistrict;
       if (pulseView !== "network" && !onDMDistrict) return null;
@@ -25495,7 +25507,7 @@ ${t2.slice(0, 300)}`);
           /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "0.4rem" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.58rem", color: th.muted, textTransform: "uppercase" } }, "Sales"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", fontWeight: 700, color: isOk ? th.text : th.muted } }, isOk ? fmtUSD(live.data.netSales) : "\u2014")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.58rem", color: th.muted, textTransform: "uppercase" } }, "Labor"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", fontWeight: 700, color: lPct != null ? laborColor2(lPct) : th.muted } }, lPct != null ? fmtPct(lPct) : "\u2014")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.58rem", color: th.muted, textTransform: "uppercase" } }, "Guests"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", fontWeight: 700, color: isOk ? "#74c0fc" : th.muted } }, isOk ? fmtNum(live.data.guests) : "\u2014")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.58rem", color: th.muted, textTransform: "uppercase" } }, "Avg Chk"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", fontWeight: 700, color: isOk ? "#ffd43b" : th.muted } }, isOk ? fmtAvg(live.data.avgCheck) : "\u2014")))
         );
       }));
-    })) : /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.78rem" } }, /* @__PURE__ */ React.createElement("thead", { style: { position: "sticky", top: 0, zIndex: 2 } }, /* @__PURE__ */ React.createElement("tr", { style: { borderBottom: `2px solid ${th.cardBorder}`, background: th.card } }, ["Store", "City", "Status", "Net Sales", "Labor", "Guests", "Tips", "Avg Check"].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { ...thS, textAlign: h === "Store" || h === "City" || h === "Status" ? "left" : "right" } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, distNums.map((distNum2) => {
+    })) : /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.78rem" } }, /* @__PURE__ */ React.createElement("thead", { style: { position: "sticky", top: 0, zIndex: 2 } }, /* @__PURE__ */ React.createElement("tr", { style: { borderBottom: `2px solid ${th.cardBorder}`, background: th.card } }, ["Store", "City", "Status", "Net Sales", "Labor", "Guests", "Avg Check"].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { ...thS, textAlign: h === "Store" || h === "City" || h === "Status" ? "left" : "right" } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, distNums.map((distNum2) => {
       const distRows = allRows.filter((s) => s.district === distNum2).sort((a, b) => (b.live?.data?.netSales || 0) - (a.live?.data?.netSales || 0));
       if (!distRows.length) return null;
       const distOk = distRows.filter((s) => s.live?.status === "ok");
@@ -25505,7 +25517,6 @@ ${t2.slice(0, 300)}`);
         forecast: a.forecast + (s.live.data.forecast || 0)
       }), { netSales: 0, guests: 0, forecast: 0 });
       distTotals.avgCheck = distTotals.guests > 0 ? distTotals.netSales / distTotals.guests : 0;
-      const distTips = tipsSnapshot ? distRows.reduce((sum, s) => sum + (tipsSnapshot[s.pc] || 0), 0) : null;
       const distLaborRows = distRows.map((s) => laborForDate(s.pc)).filter(Boolean);
       const distLaborSales = distLaborRows.reduce((sum, t) => sum + (t.sales || 0), 0);
       const distLaborDollars = distLaborRows.reduce((sum, t) => sum + (t.laborDollars || 0), 0);
@@ -25559,7 +25570,6 @@ ${t2.slice(0, 300)}`);
         /* @__PURE__ */ React.createElement("td", { style: { ...tdS, textAlign: "right", fontWeight: 800, color: G } }, fmtUSD(distTotals.netSales)),
         /* @__PURE__ */ React.createElement("td", { style: { ...tdS, textAlign: "right", fontWeight: 700, color: distLaborColor } }, distLaborPct != null ? fmtPct(distLaborPct) : "\u2014"),
         /* @__PURE__ */ React.createElement("td", { style: { ...tdS, textAlign: "right", color: "#74c0fc", fontWeight: 700 } }, fmtNum(distTotals.guests)),
-        /* @__PURE__ */ React.createElement("td", { style: { ...tdS, textAlign: "right", color: "#63e6be", fontWeight: 700 } }, distTips != null ? "$" + distTips.toFixed(2) : "\u2014"),
         /* @__PURE__ */ React.createElement("td", { style: { ...tdS, textAlign: "right", color: "#ffd43b", fontWeight: 700 } }, fmtAvg(distTotals.avgCheck))
       ), !isCollapsed && distRows.map((s, i) => {
         const live = s.live;
@@ -25594,7 +25604,6 @@ ${t2.slice(0, 300)}`);
             return /* @__PURE__ */ React.createElement("span", { style: { color: lColor } }, fmtPct(lPct));
           })()),
           /* @__PURE__ */ React.createElement("td", { style: { ...tdS, textAlign: "right", color: isOk ? "#74c0fc" : th.muted } }, isOk ? fmtNum(live.data.guests) : "\u2014"),
-          /* @__PURE__ */ React.createElement("td", { style: { ...tdS, textAlign: "right", color: isOk && tipsSnapshot?.[s.pc] != null ? "#63e6be" : th.muted } }, isOk && tipsSnapshot?.[s.pc] != null ? "$" + tipsSnapshot[s.pc].toFixed(2) : "\u2014"),
           /* @__PURE__ */ React.createElement("td", { style: { ...tdS, textAlign: "right", color: isOk ? "#ffd43b" : th.muted } }, isOk ? fmtAvg(live.data.avgCheck) : "\u2014")
         );
       }));
@@ -38810,7 +38819,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.70";
+  var APP_VERSION = "v23.71";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
@@ -48530,6 +48539,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const [pulseDate, setPulseDate] = React.useState((/* @__PURE__ */ new Date()).toISOString().slice(0, 10));
     const [pulseViewMode, setPulseViewMode] = React.useState("day");
     const [pulseWtdData, setPulseWtdData] = React.useState({});
+    const [pulsePastWeek, setPulsePastWeek] = React.useState(null);
     const [pulseWtdLoading, setPulseWtdLoading] = React.useState(false);
     const [taskAlerts, setTaskAlerts] = React.useState(null);
     const [alertSending, setAlertSending] = React.useState(/* @__PURE__ */ new Set());
@@ -48808,6 +48818,55 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       setPulseWtdData(sums);
       setPulseWtdLoading(false);
     };
+    const pulseWeekDates = (date, mode) => {
+      const d = /* @__PURE__ */ new Date(date + "T12:00:00");
+      const sun = new Date(d);
+      sun.setDate(d.getDate() - d.getDay());
+      const out = [];
+      for (let i = 0; i < 7; i++) {
+        const dd = new Date(sun);
+        dd.setDate(sun.getDate() + i);
+        const ds = `${dd.getFullYear()}-${String(dd.getMonth() + 1).padStart(2, "0")}-${String(dd.getDate()).padStart(2, "0")}`;
+        if (ds <= today && (mode === "week" || ds <= date)) out.push(ds);
+      }
+      return out;
+    };
+    const loadPulsePastWeek = async (date) => {
+      const pcs = (stores || []).filter((s) => inScope(s.district) && s.status === "Open").map((s) => String(s.pc));
+      const past = pulseWeekDates(date, "day").filter((ds) => ds !== date);
+      setPulsePastWeek({ date, byPc: {}, loading: past.length > 0 });
+      if (!past.length || !pcs.length) return;
+      const todayStr = (() => {
+        const d = /* @__PURE__ */ new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      })();
+      const byPc = {};
+      let failed = false;
+      for (const ds of past) {
+        const results = { ...readPulseDayCache(ds, todayStr, pcs) || {} };
+        const missing = pcs.filter((pc) => !results[pc]);
+        const chunks = [];
+        for (let i = 0; i < missing.length; i += 15) chunks.push(missing.slice(i, i + 15));
+        await Promise.all(chunks.map(async (part) => {
+          try {
+            const got = await fetchOpsTotalsBatch(part, ds);
+            for (const pc of part) {
+              const r = got[pc];
+              if (r && r.status >= 200 && r.status < 300 && r.data && (r.data.revenueCenters || !r.data.error)) results[pc] = { status: "ok", data: sumRVC(r.data.revenueCenters), rcs: r.data.revenueCenters || [] };
+              else failed = true;
+            }
+          } catch {
+            failed = true;
+          }
+        }));
+        writePulseDayCache(ds, todayStr, results);
+        for (const pc of pcs) byPc[pc] = (byPc[pc] || 0) + (results[pc]?.data?.netSales || 0);
+      }
+      setPulsePastWeek((cur) => cur && cur.date === date ? { date, byPc, loading: false, failed } : cur);
+    };
+    React.useEffect(() => {
+      if (activeTab === "pulse" && pulseViewMode === "day" && (!pulsePastWeek || pulsePastWeek.date !== pulseDate)) loadPulsePastWeek(pulseDate);
+    }, [activeTab, pulseViewMode, pulseDate, (stores || []).length]);
     const severityColor = (s) => s === "high" ? "#f44336" : s === "medium" ? "#ff9800" : "#4caf50";
     const laborColor3 = (p) => !p ? th.muted : p < 23 ? "#4caf50" : p < 26 ? "#ff9800" : "#f44336";
     const fmtDollars2 = (n) => n >= 1e3 ? `$${(n / 1e3).toFixed(1)}k` : `$${Math.round(n)}`;
@@ -48847,21 +48906,36 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       const fmtUSD = (n) => n === 0 ? "\u2014" : Math.abs(n) >= 1e3 ? `$${(n / 1e3).toFixed(1)}k` : `$${Math.round(n)}`;
       const fmtNum = (n) => n > 0 ? n.toLocaleString() : "\u2014";
       const isActive2 = pulseLoading || pulseWtdLoading;
-      return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { background: "linear-gradient(135deg,#001a0d 0%,#00120a 50%,#001810 100%)", border: `1px solid ${G}33`, borderRadius: 16, padding: "14px 16px", margin: "14px 0 10px", position: "relative", overflow: "hidden" } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: -60, right: -60, width: 200, height: 200, borderRadius: "50%", background: `${G}15`, pointerEvents: "none" } }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: "50%", background: `${G}22`, border: `2px solid ${G}`, boxShadow: `0 0 14px ${G}66`, flexShrink: 0 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "1.1rem", filter: `drop-shadow(0 0 6px ${G})` } }, "\u{1F49A}"), /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: "50%", border: `2px solid ${G}`, animation: "pulseRing 2s ease-out infinite" } })), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 900, fontSize: "1.3rem", color: G, textShadow: `0 0 20px ${G}99`, letterSpacing: 1, lineHeight: 1 } }, "PULSE"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.65rem", color: `${G}99`, fontWeight: 600, letterSpacing: 2 } }, "LIVE ", isExec ? "NETWORK" : "DISTRICT", " MONITOR")), /* @__PURE__ */ React.createElement("div", { style: { textAlign: "right" } }, isActive2 ? /* @__PURE__ */ React.createElement("div", { style: { color: `${G}88`, fontSize: 11, fontWeight: 700 } }, "\u23F3 ", pulseProgress, "%") : /* @__PURE__ */ React.createElement("div", { style: { color: `${G}88`, fontSize: 11 } }, "\u25CF API connected"))), /* @__PURE__ */ React.createElement(HeartbeatLine, null), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "inline-flex", background: "#001a0d", border: `1px solid ${G}44`, borderRadius: 8, padding: "2px" } }, ["day", "week"].map((m) => /* @__PURE__ */ React.createElement("button", { key: m, onClick: () => {
+      const wkDays = pulseWeekDates(pulseDate, pulseViewMode).length;
+      const wkAvgFor = (pc, dayOrWeekSales) => {
+        if (!wkDays) return { days: 0, value: null };
+        if (isWeek) {
+          if (pulseWtdLoading || Object.keys(pulseWtdData).length === 0) return { days: wkDays, loading: pulseWtdLoading, value: null };
+          const tot2 = pc ? pulseWtdData[pc]?.netSales || 0 : dayOrWeekSales;
+          return { days: wkDays, value: tot2 > 0 ? tot2 / wkDays : null };
+        }
+        const pw = pulsePastWeek && pulsePastWeek.date === pulseDate ? pulsePastWeek : null;
+        if (wkDays > 1 && (!pw || pw.loading)) return { days: wkDays, loading: true, value: null };
+        const past = wkDays > 1 ? pc ? pw.byPc[String(pc)] || 0 : Object.values(pw.byPc).reduce((a, b) => a + b, 0) : 0;
+        const tot = past + (dayOrWeekSales || 0);
+        return { days: wkDays, value: tot > 0 ? tot / wkDays : null };
+      };
+      const netWk = wkAvgFor(null, agg.netSales);
+      return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { background: "linear-gradient(135deg,#001a0d 0%,#00120a 50%,#001810 100%)", border: `1px solid ${G}33`, borderRadius: 16, padding: "14px 16px", margin: "14px 0 10px", position: "relative", overflow: "hidden" } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: -60, right: -60, width: 200, height: 200, borderRadius: "50%", background: `${G}15`, pointerEvents: "none" } }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: "50%", background: `${G}22`, border: `2px solid ${G}`, boxShadow: `0 0 14px ${G}66`, flexShrink: 0 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "1.1rem", filter: `drop-shadow(0 0 6px ${G})` } }, "\u{1F49A}"), /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: "50%", border: `2px solid ${G}`, animation: "pulseRing 2s ease-out infinite" } })), /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 900, fontSize: "1.3rem", color: G, textShadow: `0 0 20px ${G}99`, letterSpacing: 1, lineHeight: 1 } }, "PULSE"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.65rem", color: `${G}99`, fontWeight: 600, letterSpacing: 2 } }, "LIVE ", isExec ? "NETWORK" : "DISTRICT", " MONITOR")), /* @__PURE__ */ React.createElement("div", { style: { textAlign: "right" } }, isActive2 ? /* @__PURE__ */ React.createElement("div", { style: { color: `${G}88`, fontSize: 11, fontWeight: 700 } }, "\u23F3 ", pulseProgress, "%") : /* @__PURE__ */ React.createElement("div", { style: { color: `${G}88`, fontSize: 11 } }, "\u25CF API connected"))), /* @__PURE__ */ React.createElement(HeartbeatLine, null), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "inline-flex", background: "#001a0d", border: `1px solid ${G}44`, borderRadius: 8, padding: "2px", flexShrink: 0 } }, ["day", "week"].map((m) => /* @__PURE__ */ React.createElement("button", { key: m, onClick: () => {
         setPulseViewMode(m);
         if (m === "week" && Object.keys(pulseWtdData).length === 0 && !pulseWtdLoading) fetchPulseWtd(pulseDate);
-      }, style: { background: pulseViewMode === m ? G : "transparent", color: pulseViewMode === m ? "#0a2e0a" : `${G}88`, border: "none", borderRadius: 6, padding: "4px 12px", fontSize: "0.68rem", fontWeight: 800, cursor: "pointer", textTransform: "uppercase", letterSpacing: 1, fontFamily: "'Source Sans 3'", transition: "all .15s" } }, m))), /* @__PURE__ */ React.createElement("div", { style: { display: "inline-flex", alignItems: "center", gap: 4, background: "#001a0d", border: `1px solid ${G}44`, borderRadius: 8, padding: "3px 6px", flex: 1 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
+      }, style: { background: pulseViewMode === m ? G : "transparent", color: pulseViewMode === m ? "#0a2e0a" : `${G}88`, border: "none", borderRadius: 6, padding: "4px 12px", fontSize: "0.68rem", fontWeight: 800, cursor: "pointer", textTransform: "uppercase", letterSpacing: 1, fontFamily: "'Source Sans 3'", transition: "all .15s" } }, m))), /* @__PURE__ */ React.createElement("div", { style: { display: "inline-flex", alignItems: "center", gap: 4, background: "#001a0d", border: `1px solid ${G}44`, borderRadius: 8, padding: "3px 6px", flex: "1 1 150px", minWidth: 0 } }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
         const d = /* @__PURE__ */ new Date(pulseDate + "T12:00:00");
         d.setDate(d.getDate() - 1);
         setPulseDate(d.toISOString().slice(0, 10));
-      }, style: { background: "none", border: "none", color: G, cursor: "pointer", fontWeight: 800, fontSize: 16, padding: "0 4px", lineHeight: 1 } }, "\u2039"), /* @__PURE__ */ React.createElement("input", { type: "date", value: pulseDate, max: today, onChange: (e) => setPulseDate(e.target.value), style: { background: "transparent", border: "none", color: G, fontSize: 12, fontWeight: 700, fontFamily: "'Raleway'", outline: "none", flex: 1, textAlign: "center" } }), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+      }, style: { background: "none", border: "none", color: G, cursor: "pointer", fontWeight: 800, fontSize: 16, padding: "0 4px", lineHeight: 1 } }, "\u2039"), /* @__PURE__ */ React.createElement("input", { type: "date", value: pulseDate, max: today, onChange: (e) => setPulseDate(e.target.value), style: { background: "transparent", border: "none", color: G, fontSize: 12, fontWeight: 700, fontFamily: "'Raleway'", outline: "none", flex: 1, minWidth: 0, width: "100%", textAlign: "center" } }), /* @__PURE__ */ React.createElement("button", { onClick: () => {
         const d = /* @__PURE__ */ new Date(pulseDate + "T12:00:00");
         d.setDate(d.getDate() + 1);
         if (d.toISOString().slice(0, 10) <= today) setPulseDate(d.toISOString().slice(0, 10));
       }, style: { background: "none", border: "none", color: pulseDate >= today ? `${G}33` : G, cursor: "pointer", fontWeight: 800, fontSize: 16, padding: "0 4px", lineHeight: 1 } }, "\u203A")), /* @__PURE__ */ React.createElement("button", { onClick: () => {
         fetchPulseData(pulseDate);
         if (isWeek) fetchPulseWtd(pulseDate);
-      }, disabled: isActive2, style: { background: `${G}22`, border: `1px solid ${G}55`, color: G, borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", flexShrink: 0 } }, isActive2 ? "\u23F3" : "\u26A1", " ", isActive2 ? "\u2026" : "Refresh")), (agg.netSales > 0 || agg.guests > 0) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.75rem", paddingTop: "0.65rem", borderTop: "1px solid rgba(34,197,94,0.15)" } }, [
+      }, disabled: isActive2, style: { background: `${G}22`, border: `1px solid ${G}55`, color: G, borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", flexShrink: 0, marginLeft: "auto" } }, isActive2 ? "\u23F3" : "\u26A1", " ", isActive2 ? "\u2026" : "Refresh")), (agg.netSales > 0 || agg.guests > 0) && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.75rem", paddingTop: "0.65rem", borderTop: "1px solid rgba(34,197,94,0.15)" } }, [
         { label: "Net Sales", value: fmtUSD(agg.netSales), color: G },
         { label: "Checks", value: fmtNum(agg.guests), color: "#74c0fc" },
         { label: "Avg Check", value: avgCheck > 0 ? `$${avgCheck.toFixed(2)}` : "\u2014", color: "#ffd43b" },
@@ -48870,8 +48944,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         { label: "Tax", value: fmtUSD(agg.tax), color: "#20c997" },
         { label: "Err Cor", value: fmtUSD(agg.errCor), color: "#868e96" },
         { label: isWeek ? "Wk Total" : "WTD", value: wtdFromLabor > 0 ? fmtUSD(wtdFromLabor) : "\u2014", color: "#4dabf7" },
+        { label: netWk.days ? `Wk Avg/Day \xB7 ${netWk.days}d` : "Wk Avg/Day", value: netWk.loading ? "\u2026" : netWk.value != null ? fmtUSD(netWk.value) : "\u2014", color: "#38bdf8" },
         { label: "Forecast", value: agg.forecast > 0 ? fmtUSD(agg.forecast) : "\u2014", color: "#cc5de8" }
-      ].map((k) => /* @__PURE__ */ React.createElement("div", { key: k.label, style: { display: "flex", flexDirection: "column", alignItems: "center", background: `${k.color}12`, border: `1px solid ${k.color}30`, borderRadius: 999, padding: "0.25rem 0.7rem", minWidth: 56 } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "0.78rem", color: k.color, lineHeight: 1.1, whiteSpace: "nowrap" } }, k.value), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.48rem", color: `${k.color}77`, textTransform: "uppercase", letterSpacing: 0.8, fontWeight: 700, whiteSpace: "nowrap" } }, k.label))))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: th.muted, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 8 } }, "Store Breakdown"), storeRows.length === 0 && loading && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", color: th.muted, padding: 20, fontSize: 13 } }, "Loading stores..."), pulseWtdLoading && isWeek && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", color: G, padding: 12, fontSize: 12, fontWeight: 600 } }, "\u23F3 Loading week data\u2026"), storeRows.map((s) => {
+      ].map((k) => /* @__PURE__ */ React.createElement("div", { key: k.label, style: { display: "flex", flexDirection: "column", alignItems: "center", background: `${k.color}12`, border: `1px solid ${k.color}30`, borderRadius: 999, padding: "0.25rem 0.7rem", minWidth: 56 } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "0.78rem", color: k.color, lineHeight: 1.1, whiteSpace: "nowrap" } }, k.value), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.56rem", color: `${k.color}aa`, textTransform: "uppercase", letterSpacing: 0.8, fontWeight: 700, whiteSpace: "nowrap" } }, k.label))))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: th.muted, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 8 } }, "Store Breakdown"), storeRows.length === 0 && loading && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", color: th.muted, padding: 20, fontSize: 13 } }, "Loading stores..."), pulseWtdLoading && isWeek && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", color: G, padding: 12, fontSize: 12, fontWeight: 600 } }, "\u23F3 Loading week data\u2026"), storeRows.map((s) => {
         const isOpen = expandedStore === s.pc;
         const api4 = isWeek ? pulseWtdData[s.pc] : pulseApiData[s.pc];
         const sales = api4?.netSales || (isWeek ? s.wtdSales : s.todaySales);
@@ -48893,8 +48968,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
           { label: "Void Rate", value: sales > 0 ? `${voidR.toFixed(2)}%` : "\u2014", color: voidR > 1 ? "#ff6b6b" : "#69db7c" },
           { label: "Tax", value: tax > 0 ? `$${Math.round(tax).toLocaleString()}` : "\u2014", color: "#20c997" },
           { label: "Err Cor", value: errCor !== 0 ? `$${Math.round(Math.abs(errCor)).toLocaleString()}` : "\u2014", color: "#868e96" },
-          { label: "Labor", value: laborPct > 0 ? `${laborPct.toFixed(1)}%` : "\u2014", color: lColor }
-        ].map((k) => /* @__PURE__ */ React.createElement("div", { key: k.label, style: { display: "flex", flexDirection: "column", alignItems: "center", background: `${k.color}12`, border: `1px solid ${k.color}30`, borderRadius: 999, padding: "0.22rem 0.6rem", minWidth: 50 } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "0.75rem", color: k.color, lineHeight: 1.1, whiteSpace: "nowrap" } }, k.value), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.45rem", color: `${k.color}77`, textTransform: "uppercase", letterSpacing: 0.7, fontWeight: 700, whiteSpace: "nowrap" } }, k.label)))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: th.muted, textAlign: "right" } }, "PC# ", s.pc)));
+          { label: "Labor", value: laborPct > 0 ? `${laborPct.toFixed(1)}%` : "\u2014", color: lColor },
+          (() => {
+            const w = wkAvgFor(s.pc, sales);
+            return { label: w.days ? `Wk Avg/Day \xB7 ${w.days}d` : "Wk Avg/Day", value: w.loading ? "\u2026" : w.value != null ? `$${Math.round(w.value).toLocaleString()}` : "\u2014", color: "#38bdf8" };
+          })()
+        ].map((k) => /* @__PURE__ */ React.createElement("div", { key: k.label, style: { display: "flex", flexDirection: "column", alignItems: "center", background: `${k.color}12`, border: `1px solid ${k.color}30`, borderRadius: 999, padding: "0.22rem 0.6rem", minWidth: 50 } }, /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "0.75rem", color: k.color, lineHeight: 1.1, whiteSpace: "nowrap" } }, k.value), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.56rem", color: `${k.color}aa`, textTransform: "uppercase", letterSpacing: 0.7, fontWeight: 700, whiteSpace: "nowrap" } }, k.label)))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: th.muted, textAlign: "right" } }, "PC# ", s.pc)));
       }));
     })(), activeTab === "brief" && (() => {
       const hour = (/* @__PURE__ */ new Date()).getHours();
