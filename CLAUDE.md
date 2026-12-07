@@ -231,6 +231,13 @@ netlify/functions/
   pm-calendar.mjs             — GET ?t=<64 hex>: per-user ICS feed of the dates that user owns (v23.63). Token stored as a
                                 sha256 hash in pm_calendar_tokens; role re-read on every request; 404 on anything invalid.
                                 Logic in pm-lib/calendar-feed.mjs + pm-lib/ics.mjs. Created/revoked via pm.mjs calendar* actions.
+  pm-review.mjs               — AI lease review (v23.65): get / status / start / approve / edit / reject / approveAll.
+                                Claude reads a lease's PDFs and PROPOSES values (page + verbatim quote, quote checked
+                                against pm_doc_pages). Nothing changes a lease until a person approves; approvals go
+                                through pm.mjs `save` (same validation + history). Dates, rent, deposit, rent steps and
+                                options are never in "approve all". OFF until env `PM_REVIEW_ENABLED=true`; one lease
+                                per start, no bulk start; cost ceiling per run in pm-lib/review-config.mjs.
+  pm-review-background.mjs    — the 15-minute runner for one review run (pm-lib/review-run.mjs). Costs API money.
   pm-lib/                     — schema.mjs (`ensureTables`), access.mjs, clean.mjs, import-map.mjs (Occupier
                                 CSV → records), import-build.mjs (whole export → import payload)
   # ── Construction / Projects (Philadelphia open data) ──
@@ -497,6 +504,10 @@ on the server; store managers, DMs and office staff get nothing). Replaces Occup
   `../occupier-export`; tests use made-up names. `scripts/pm-import.mjs` is the command-line twin of the
   in-portal import.
 - The document viewer is rendered with `ReactDOM.createPortal` on `<body>` so the page header can't cover it.
+- v23.65: lease list is `src/screens/PropertyPortfolio.jsx` (search, filters, preset + saved views in `pm_saved_views`,
+  column chooser, CSV); also PropertyRentRoll / PropertyMap / PropertyOccupancy / PropertyReview. Lease status
+  `inactive` = kept on file, out of totals, rent roll, map, alerts. Locations store cards link to the store's
+  lease for exec/IT (`src/pm-store-match.mjs`: pc_number first, else street number + ZIP).
 - Spec and plan: `docs/superpowers/specs/2026-12-06-property-management-design.md`,
   `docs/superpowers/plans/2026-12-06-property-management-phase1.md`.
 
@@ -555,6 +566,7 @@ External API → Netlify Function (proxy/cron) → Netlify Blob / Neon → Front
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_EMAIL` / `VAPID_SUBJECT` | Web push |
 | `PAYCOR_WEBHOOK_SECRET` | Event Secret for verifying `paycor-webhook-background.mjs` deliveries — unset = signature verification skipped (loud warning), only safe before the webhook is actually registered with Paycor via `registerWebhook`. Set it to the secret that registration call returns. |
 | `TAX_FORMS_KEY` | Tools · W-4 / W-9 (v23.52): AES-256-GCM key (32 random bytes, base64) that encrypts every W-4 / W-9 answer set and signed PDF in `tax_forms`. **Never change or delete it** — signed forms can only be decrypted with it. Unset = the forms refuse to send / take a submission (fail closed). `W4_DRIVE_FOLDER_ID` / `W9_DRIVE_FOLDER_ID` = their Shared Drives (W-4 falls back to the Time Off folder; W-9 stays in the portal with "File again" until set). |
+| `PM_REVIEW_ENABLED` | Property Management AI lease review: unset = the Start button is refused (nothing is sent to Claude). `true` = exec/IT can start a review for one lease at a time; each run is billed to `ANTHROPIC_API_KEY`. |
 | `PM_ALERTS_LIVE` / `PM_ALERTS_SHADOW_EMAIL` | Property Management alerts (same 3-state shape): unset = log-only, `shadow` = email only, everything to `PM_ALERTS_SHADOW_EMAIL` labelled with who it would reach, `true` = real owners (email, push, bell, SMS inside 14 days). The first real run bundles every date already inside a warning tier; unacknowledged ones escalate to all exec/IT after 7 days. |
 | `OFFICE_LEGAL_ENTITY_ID` | Office Hourly Time Clock: the office/corporate Paycor legal entity ID (`193872`, "People Capital Group LLC") — read server-side only, in `office-clock-send-background.mjs`; never client-supplied. |
 

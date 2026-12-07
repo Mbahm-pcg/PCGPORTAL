@@ -32,6 +32,13 @@
 //   POST { action: 'calendarFeed' }                   → { exists, created_at, last_used_at }  the caller's own calendar link; never the token
 //   POST { action: 'createCalendarFeed' }             → { url, replaced }  url = path + token, returned this once only; revokes the old link
 //   POST { action: 'revokeCalendarFeed' }             → { revoked }        (the feed itself: pm-calendar.mjs)
+//   POST { action: 'search', q }                      → { q, groups: [{ kind, label, results, more }] }  (pm-lib/search.mjs;
+//        kind = leases | contacts | clauses; a result = { key, lease_id, title, subtitle, snippet?, open: { tab, clause_id? } })
+//   POST { action: 'rentSteps' }                      → { rent_steps }  every live lease's rent schedule, for the rent roll
+//   POST { action: 'views' }                          → { views }  the caller's own saved views of the lease list (pm-lib/views.mjs)
+//   POST { action: 'saveView', id?, name, view }      → { view }   view = { q, filters, sort: { key, dir }, columns }; with id = replace
+//   POST { action: 'renameView', id, name }           → { view }
+//   POST { action: 'deleteView', id }                 → { deleted }   (a saved view is a personal setting: no pm_history row, really removed)
 //   POST { action: 'importPrepare', files: { leasesCsv, contactsCsv, datesCsv, clausesCsv, manifest } }
 //        → { properties, leases, contacts, dates, clauses, problems, counts } — parses only, writes nothing
 //   POST { action: 'import', dryRun?, properties?, leases?, contacts?, dates?, clauses? } → { report }
@@ -50,6 +57,8 @@ import { previewAlerts, loadOwnerIds, loadAdminUsers, DATES_SQL, OWNERS_KEY } fr
 import { loadTierSettings, TIERS_KEY, USER_TIERS_KEY } from './pm-lib/alerts-run.mjs';
 import { ANCHOR_FIELDS, recomputeDates, applyAnchor } from './pm-lib/anchors.mjs';
 import { feedStatus, createFeed, revokeFeed } from './pm-lib/calendar-feed.mjs';
+import { runSearch } from './pm-lib/search.mjs';
+import { listViews, saveView, renameView, deleteView } from './pm-lib/views.mjs';
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
@@ -59,7 +68,10 @@ const ENTITIES = {
   date:      { table: 'pm_dates',      clean: cleanDate },
   rent_step: { table: 'pm_rent_steps', clean: cleanRentStep },
   contact:   { table: 'pm_contacts',   clean: cleanContact },
+  clause:    { table: 'pm_clauses',    clean: cleanClause },   // written only by an approved AI review proposal
 };
+// pm-review.mjs applies an approved proposal through this file's own save, so it follows the same rules as a manual edit.
+export { save, readLease };
 // Changing any of these on a verified lease means it has to be checked against the documents again.
 const TERM_FIELDS = ['execution_date', 'possession_date', 'commencement_date', 'rent_commencement_date', 'expiration_date', 'monthly_base_rent'];
 
@@ -155,11 +167,19 @@ const LIST_SQL = `
     'pc_number', p.pc_number, 'ownership', p.ownership,
     'doc_count', (SELECT count(*) FROM pm_documents d WHERE d.lease_id = l.id AND d.deleted_at IS NULL AND d.status = 'ready'),
     'next_date', (SELECT LEAST(min(CASE WHEN d.notice_end >= td.d THEN d.notice_end END), min(CASE WHEN d.effective_date >= td.d THEN d.effective_date END))
-                  FROM pm_dates d WHERE d.lease_id = l.id AND d.status = 'open')
+                  FROM pm_dates d WHERE d.lease_id = l.id AND d.status = 'open'),
+    'next_notice', (SELECT min(d.notice_end) FROM pm_dates d WHERE d.lease_id = l.id AND d.status = 'open' AND d.notice_end >= td.d)
   ) AS r
   FROM pm_leases l JOIN pm_properties p ON p.id = l.property_id
   CROSS JOIN (SELECT (now() AT TIME ZONE 'America/New_York')::date AS d) td
   WHERE l.deleted_at IS NULL ORDER BY lower(l.name)`;
+
+// Every live lease's rent schedule in one read, for the rent roll by month (src/pm-rent-roll.mjs).
+const RENT_STEPS_SQL = `
+  SELECT jsonb_build_object('id', s.id, 'lease_id', s.lease_id, 'start_date', s.start_date, 'end_date', s.end_date,
+    'monthly_amount', s.monthly_amount, 'kind', s.kind) AS r
+  FROM pm_rent_steps s JOIN pm_leases l ON l.id = s.lease_id
+  WHERE l.deleted_at IS NULL ORDER BY s.lease_id, s.start_date, s.id`;
 
 async function readLease(db, id) {
   const lease = await byId(db, 'pm_leases', id);
@@ -503,6 +523,13 @@ export default async (request) => {
         const [all, tiers] = await Promise.all([rowsOf(db, DATES_SQL), loadTierSettings(db)]);
         return json(200, { ok: true, today, dates: upcomingDates(all, today, UPCOMING_AHEAD_DAYS, tiers.defaults) });
       }
+      // Phase 3: search and views. Saved views are the caller's own (by.id), never anyone else's.
+      case 'search':     return json(200, { ok: true, ...(await runSearch(db, body.q)) });
+      case 'rentSteps':  return json(200, { ok: true, rent_steps: await rowsOf(db, RENT_STEPS_SQL) });
+      case 'views':      return json(200, { ok: true, views: await listViews(db, by.id) });
+      case 'saveView':   return done(await saveView(db, by.id, body));
+      case 'renameView': return done(await renameView(db, by.id, body));
+      case 'deleteView': return done(await deleteView(db, by.id, body));
       case 'history':
         if (!isId(body.lease_id)) return json(404, { error: 'not found' });
         return json(200, { ok: true, history: await rowsOf(db, `SELECT to_jsonb(t) AS r FROM pm_history t WHERE t.lease_id = $1 ORDER BY t.at DESC, t.id DESC LIMIT 500`, [body.lease_id]) });

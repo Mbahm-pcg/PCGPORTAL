@@ -6,7 +6,8 @@ const COMMON = `id bigserial PRIMARY KEY, created_at timestamptz NOT NULL DEFAUL
   updated_at timestamptz NOT NULL DEFAULT now(), updated_by text`;
 export const PM_TABLES = ['pm_properties', 'pm_leases', 'pm_amendments', 'pm_rent_steps', 'pm_dates',
   'pm_clauses', 'pm_contacts', 'pm_lease_contacts', 'pm_documents', 'pm_notes', 'pm_history',
-  'pm_settings', 'pm_date_alerts', 'pm_alert_runs', 'pm_calendar_tokens'];
+  'pm_settings', 'pm_date_alerts', 'pm_alert_runs', 'pm_calendar_tokens', 'pm_saved_views',
+  'pm_doc_pages', 'pm_review_runs', 'pm_review_proposals'];
 
 export function ensureTables(db) {
   if (!ready) ready = create(db).catch((e) => { ready = null; throw e; });
@@ -83,4 +84,39 @@ async function create(db) {
   await db.query(`CREATE TABLE IF NOT EXISTS pm_calendar_tokens (id bigserial PRIMARY KEY, user_id text NOT NULL,
     token_hash text NOT NULL UNIQUE, created_at timestamptz NOT NULL DEFAULT now(), last_used_at timestamptz, revoked_at timestamptz)`);
   await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS pm_calendar_tokens_live ON pm_calendar_tokens (user_id) WHERE revoked_at IS NULL`);
+
+  // Phase 4 (AI lease review: pm-lib/review-*.mjs). Additive only.
+  // The text of each page of a stored PDF ('' = a scanned page with no text behind it). Quote checks read it.
+  await db.query(`CREATE TABLE IF NOT EXISTS pm_doc_pages (document_id bigint NOT NULL REFERENCES pm_documents(id), page int NOT NULL,
+    text text NOT NULL DEFAULT '', created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (document_id, page))`);
+  // One review of one lease. status: queued | running | done | failed. estimate = the cost shown before it ran;
+  // usage / cost_estimate = tokens the API reported and what they cost; summary = documents read, pages, what was not found.
+  await db.query(`CREATE TABLE IF NOT EXISTS pm_review_runs (id bigserial PRIMARY KEY, lease_id bigint NOT NULL REFERENCES pm_leases(id),
+    status text NOT NULL DEFAULT 'queued', model text, progress text, error text, estimate jsonb, usage jsonb, cost_estimate numeric(10,4),
+    summary jsonb, requested_by text, requested_by_id text, created_at timestamptz NOT NULL DEFAULT now(),
+    started_at timestamptz, finished_at timestamptz)`);
+  await db.query(`CREATE INDEX IF NOT EXISTS pm_review_runs_lease ON pm_review_runs (lease_id, id DESC)`);
+  // At most one review queued or running per lease, whatever two people click at the same moment.
+  await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS pm_review_runs_active ON pm_review_runs (lease_id) WHERE status IN ('queued', 'running')`);
+  // What a review proposes. Nothing here is part of the lease until a person approves it.
+  //   quote_check   found | not_found | no_text (scanned page, cannot be checked)
+  //   status        pending | approved | edited | rejected
+  //   superseded    a later document replaced this value; superseded_by = the proposal that replaced it, when there is one
+  //   applied_*     what was actually written on approval, and to which record
+  await db.query(`CREATE TABLE IF NOT EXISTS pm_review_proposals (id bigserial PRIMARY KEY, run_id bigint NOT NULL REFERENCES pm_review_runs(id),
+    lease_id bigint NOT NULL REFERENCES pm_leases(id), field_key text NOT NULL, item_key text NOT NULL, proposed_value jsonb,
+    document_id bigint REFERENCES pm_documents(id), page int, quote text, confidence text, quote_check text,
+    superseded boolean NOT NULL DEFAULT false, superseded_by bigint, status text NOT NULL DEFAULT 'pending',
+    decided_by text, decided_by_id text, decided_at timestamptz, applied_value jsonb, applied_entity text, applied_entity_id bigint,
+    created_at timestamptz NOT NULL DEFAULT now())`);
+  await db.query(`CREATE INDEX IF NOT EXISTS pm_review_proposals_run ON pm_review_proposals (run_id)`);
+
+  // Phase 3 (search and views). Additive only.
+  // Saved views of the lease list (pm-lib/views.mjs): one row per view, per user; a name is used once per user.
+  await db.query(`CREATE TABLE IF NOT EXISTS pm_saved_views (id bigserial PRIMARY KEY, user_id text NOT NULL, name text NOT NULL,
+    view jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())`);
+  await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS pm_saved_views_user_name ON pm_saved_views (user_id, lower(name))`);
+  // Full-text search over clause text. The expression must stay the same as CLAUSE_TSV in pm-lib/search.mjs.
+  await db.query(`CREATE INDEX IF NOT EXISTS pm_clauses_fts ON pm_clauses USING gin (
+    to_tsvector('english', coalesce(title, '') || ' ' || coalesce(summary, '') || ' ' || coalesce(body, '')))`);
 }

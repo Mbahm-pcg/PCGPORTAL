@@ -53,7 +53,7 @@ test('cleanRentStep needs a start date and an amount', () => {
 test('constants are the documented enums', () => {
   assert.deepEqual(DIRECTIONS, ['payable', 'receivable']);
   assert.deepEqual(OWNERSHIPS, ['leased', 'owned', 'ground_lease', 'sublease']);
-  assert.deepEqual(LEASE_STATUSES, ['active', 'committed', 'expired', 'terminated']);
+  assert.deepEqual(LEASE_STATUSES, ['active', 'committed', 'expired', 'terminated', 'inactive']);
   assert.deepEqual(DATE_STATUSES, ['open', 'acknowledged', 'exercised', 'declined', 'done']);
 });
 test('isoDate edge cases', () => {

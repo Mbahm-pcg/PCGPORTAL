@@ -11,7 +11,8 @@
 
 export const DIRECTIONS = ['payable', 'receivable'];
 export const OWNERSHIPS = ['leased', 'owned', 'ground_lease', 'sublease'];
-export const LEASE_STATUSES = ['active', 'committed', 'expired', 'terminated'];
+// 'inactive' = switched off by a person: kept on file, out of the totals, sends no alerts.
+export const LEASE_STATUSES = ['active', 'committed', 'expired', 'terminated', 'inactive'];
 export const DATE_STATUSES = ['open', 'acknowledged', 'exercised', 'declined', 'done'];
 // Which lease date a critical date is counted from (pm-lib/anchors.mjs); 'none' = a fixed date.
 export const DATE_ANCHORS = ['commencement', 'expiration', 'rent_commencement', 'possession', 'none'];

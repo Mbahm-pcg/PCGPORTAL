@@ -52,6 +52,8 @@ import { TipsReportBuilder } from './src/screens/TipsReportBuilder.jsx';
 import { DistrictAlignmentTool } from './src/screens/DistrictAlignmentTool.jsx';
 import { StoreMap } from './src/screens/StoreMap.jsx';
 import { PropertyMgmt } from './src/screens/PropertyMgmt.jsx';
+import { pmCall } from './src/pm-api.mjs';
+import { leasesForStore } from './src/pm-store-match.mjs';
 // (runLimited: PDF photo loading; form uploads use the hook's own queue)
 
 const { useState, useRef, useCallback, useEffect } = React;
@@ -4504,6 +4506,16 @@ function ClosestToFinder({ th, onClose }) {
 }
 
 function AdminLocations({ stores, setStores, districts, user, th, setTab, users, onMapModeChange }) {
+  // Exec / IT only: the Property Management leases, so each store can link to its lease. Anyone else
+  // never asks (the server would refuse them anyway). A failure just means no link is shown.
+  const [pmLeases, setPmLeases] = useState(null);
+  useEffect(() => {
+    if (!isFullAdmin(user)) return;
+    let live = true;
+    pmCall('list').then(d => { if (live) setPmLeases(d.leases || []); }).catch(() => {});
+    return () => { live = false; };
+  }, [user?.userType]);
+  const openLease = (leaseId) => { try { sessionStorage.setItem('pm_open_lease', String(leaseId)); } catch {} setTab('property'); };
   // Manager name from the assigned user account (falls back to store.mgr config).
   const mgrOf = (s) => storeMgrName(s, users);
   // Live active-employee count — labor-cron already pulls every store's full Paycor
@@ -5279,6 +5291,25 @@ function AdminLocations({ stores, setStores, districts, user, th, setTab, users,
                     📍 {s.address}, {s.city}, {s.state} {s.zip}
                   </a>
                 </div>
+
+                {/* Lease (exec / IT only) */}
+                {isFullAdmin(user) && pmLeases && (() => {
+                  const found = leasesForStore(s, pmLeases);
+                  if (!found.length) return null;
+                  return (
+                    <div style={{ gridColumn:"1/-1" }}>
+                      <div style={{ fontSize:"0.625rem", fontWeight:700, color:th.muted, textTransform:"uppercase", letterSpacing:1, marginBottom:"0.188rem" }}>{found.length === 1 ? "Lease" : "Leases"}</div>
+                      <div style={{ display:"flex", gap:"0.4rem", flexWrap:"wrap" }}>
+                        {found.map(l => (
+                          <button key={l.id} onClick={() => openLease(l.id)} title="Open this lease in Property Management"
+                            style={{ fontSize:"0.75rem", fontWeight:700, padding:"0.3rem 0.6rem", borderRadius:8, cursor:"pointer", background:"transparent", color:O, border:`1px solid ${O}` }}>
+                            📄 {l.name}{l.status !== "active" ? ` (${l.status})` : ""}{l.direction === "receivable" ? " · pays us" : ""}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Asset + District */}
                 <div>
@@ -31864,7 +31895,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.64";
+const APP_VERSION = "v23.65";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";

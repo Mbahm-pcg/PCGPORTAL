@@ -7,6 +7,11 @@ import { PropertyImport } from './PropertyImport.jsx';
 import { UpcomingDates, AlertSettings, DateAck, DateOwners } from './PropertyAlerts.jsx';
 import { DateWarnings } from './PropertyWarnings.jsx';
 import { DateEditor } from './PropertyDateEditor.jsx';
+import { PropertyPortfolio } from './PropertyPortfolio.jsx';
+import { PropertyRentRoll } from './PropertyRentRoll.jsx';
+import { PropertyMap } from './PropertyMap.jsx';
+import { PropertyOccupancy } from './PropertyOccupancy.jsx';
+import { PropertyReview } from './PropertyReview.jsx';
 import { fmtDate, fmtStamp, daysUntil, todayIso, leaseFlags, FLAG_LABELS, filterLeases, sortLeases, totals, counterparty, sideLabel, anchorPhrase } from '../pm-view.mjs';
 
 const { useEffect, useState, useMemo, useCallback, useRef } = React;
@@ -33,6 +38,9 @@ export function PropertyMgmt({ th, user }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState(null);
+  // Where to land inside the lease: { tab, clause_id } from a search result, else the Summary tab.
+  const [openAt, setOpenAt] = useState(null);
+  const openLease = useCallback((leaseId, at) => { setOpenAt(at || null); setOpenId(leaseId); }, []);
   const [importing, setImporting] = useState(false);
   const [view, setView] = useState('Leases');
   const load = useCallback(async () => {
@@ -45,12 +53,14 @@ export function PropertyMgmt({ th, user }) {
   useEffect(() => {
     let want = null;
     try { want = new URLSearchParams(window.location.search).get('lease'); } catch {}
+    // The Locations page hands a lease over this way (it switches tabs without a new address).
+    try { const handed = sessionStorage.getItem('pm_open_lease'); if (handed) { sessionStorage.removeItem('pm_open_lease'); want = want || handed; } } catch {}
     if (!want || !/^[1-9]\d{0,17}$/.test(want)) return;
     setOpenId(Number(want));
     try { window.history.replaceState(window.history.state, '', window.location.pathname); } catch {}
   }, []);
 
-  if (openId) return <LeasePage th={th} id={openId} onBack={() => { setOpenId(null); load(); }} />;
+  if (openId) return <LeasePage th={th} id={openId} at={openAt} onBack={() => { setOpenId(null); setOpenAt(null); load(); }} />;
   if (importing) return <PropertyImport th={th} onClose={() => { setImporting(false); load(); }} onChanged={load} />;
   if (!data) return <div style={{ padding: '1rem', color: th.muted }}>{error ? <ErrorLine error={error} onRetry={load} th={th} /> : 'Loading leases…'}</div>;
   return (
@@ -61,13 +71,16 @@ export function PropertyMgmt({ th, user }) {
             style={ghost(th, view === name ? { background: O, color: '#fff', border: `1px solid ${O}` } : {})}>{name}</button>
         ))}
       </div>
-      {view === 'Leases' && <Portfolio th={th} leases={data.leases} error={error} onRetry={load} onOpen={setOpenId} onImport={() => setImporting(true)} />}
+      {view === 'Leases' && <PropertyPortfolio th={th} leases={data.leases} error={error} onRetry={load} onOpen={openLease} onImport={() => setImporting(true)} />}
+      {view === 'Rent roll' && <PropertyRentRoll th={th} leases={data.leases} onOpen={openLease} />}
+      {view === 'Map' && <PropertyMap th={th} leases={data.leases} properties={data.properties} onOpen={openLease} />}
+      {view === 'Occupancy cost' && <PropertyOccupancy th={th} leases={data.leases} onOpen={openLease} />}
       {view === 'Upcoming dates' && <UpcomingDates th={th} onOpen={setOpenId} />}
       {view === 'Alert settings' && <AlertSettings th={th} />}
     </div>
   );
 }
-const VIEWS = ['Leases', 'Upcoming dates', 'Alert settings'];
+const VIEWS = ['Leases', 'Rent roll', 'Map', 'Occupancy cost', 'Upcoming dates', 'Alert settings'];
 
 // ── Portfolio ────────────────────────────────────────────────────────────────────────────────────
 function Portfolio({ th, leases, error, onRetry, onOpen, onImport }) {
@@ -129,6 +142,7 @@ function Portfolio({ th, leases, error, onRetry, onOpen, onImport }) {
           <span style={{ width: 8 }} />
           {chip(status === 'active', 'Active', () => setStatus(status === 'active' ? '' : 'active'))}
           {chip(status === 'expired', 'Expired', () => setStatus(status === 'expired' ? '' : 'expired'))}
+          {chip(status === 'inactive', 'Inactive', () => setStatus(status === 'inactive' ? '' : 'inactive'))}
           <span style={{ width: 8 }} />
           {chip(unverified, 'Not verified', () => setUnverified(v => !v))}
           {chip(expiring, 'Expiring in 12 months', () => setExpiring(v => !v))}
@@ -179,10 +193,27 @@ function Portfolio({ th, leases, error, onRetry, onOpen, onImport }) {
   );
 }
 
+// "Make inactive" keeps the lease and its documents on file but takes it out of the totals and stops
+// its alerts. Asked for twice (button, then confirm) because it silences every date on the lease.
+function LeaseActiveToggle({ th, lease, busy, onSet }) {
+  const [asking, setAsking] = useState(false);
+  if (lease.status === 'inactive') {
+    return <button style={ghost(th)} disabled={busy} onClick={() => onSet('active')}>Make active again</button>;
+  }
+  if (!asking) return <button style={ghost(th)} disabled={busy} onClick={() => setAsking(true)}>Make inactive</button>;
+  return (
+    <span style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center', fontSize: '0.82rem', color: th.text }}>
+      Stop alerts and take this lease out of the totals?
+      <button style={ghost(th)} disabled={busy} onClick={() => { setAsking(false); onSet('inactive'); }}>Yes, make inactive</button>
+      <button style={ghost(th)} disabled={busy} onClick={() => setAsking(false)}>Cancel</button>
+    </span>
+  );
+}
+
 // ── Lease page ───────────────────────────────────────────────────────────────────────────────────
-const TABS = ['Summary', 'Rent', 'Dates', 'Clauses', 'Documents', 'Contacts', 'Notes', 'History'];
+const TABS =['Summary', 'Rent', 'Dates', 'Clauses', 'Documents', 'Contacts', 'Notes', 'History', 'AI review'];
 const FIELDS = [
-  ['name', 'Lease name', 'text'], ['status', 'Status', ['active', 'committed', 'expired', 'terminated']],
+  ['name', 'Lease name', 'text'], ['status', 'Status', ['active', 'committed', 'expired', 'terminated', 'inactive']],
   ['direction', 'Side', [['payable', 'We pay'], ['receivable', 'Pays us']]], ['suite', 'Suite / unit', 'text'],
   ['lessor', 'Landlord (lessor)', 'text'], ['lessee', 'Tenant (lessee)', 'text'],
   ['execution_date', 'Signed', 'date'], ['possession_date', 'Possession', 'date'],
@@ -193,10 +224,10 @@ const FIELDS = [
 ];
 const DATE_STATUS = ['open', 'acknowledged', 'exercised', 'declined', 'done'];
 
-function LeasePage({ th, id, onBack }) {
+function LeasePage({ th, id, at, onBack }) {
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState('Summary');
+  const [tab, setTab] = useState(() => (at && TABS.includes(at.tab) ? at.tab : 'Summary'));
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     setError('');
@@ -221,6 +252,7 @@ function LeasePage({ th, id, onBack }) {
         <h2 style={{ fontFamily: FONTS.head, fontWeight: 900, fontSize: '1.3rem', color: th.text, margin: 0 }}>{lease.name}</h2>
         <span style={pill(lease.status === 'active' ? GREEN : th.muted)}>{lease.status}</span>
         <span style={pill(lease.direction === 'receivable' ? GREEN : BLUE)}>{sideLabel(lease)}</span>
+        <LeaseActiveToggle th={th} lease={lease} busy={busy} onSet={(status) => act(() => pmCall('saveLease', { lease: { id, status } }))} />
       </div>
       <div style={{ color: th.muted, fontSize: '0.85rem', marginBottom: '0.75rem' }}>
         {[property?.address, property?.city, property?.state, property?.zip].filter(Boolean).join(', ')}
@@ -257,11 +289,12 @@ function LeasePage({ th, id, onBack }) {
         {tab === 'Summary' && <Summary th={th} lease={lease} dates={d.dates} busy={busy} act={act} />}
         {tab === 'Rent' && <Rent th={th} d={d} busy={busy} act={act} />}
         {tab === 'Dates' && <Dates th={th} d={d} today={today} busy={busy} act={act} />}
-        {tab === 'Clauses' && <Clauses th={th} clauses={d.clauses} />}
+        {tab === 'Clauses' && <Clauses th={th} clauses={d.clauses} focusId={at?.clause_id} />}
         {tab === 'Documents' && <Documents th={th} d={d} reload={load} />}
         {tab === 'Contacts' && <Contacts th={th} contacts={d.contacts} />}
         {tab === 'Notes' && <Notes th={th} d={d} busy={busy} act={act} />}
         {tab === 'History' && <History th={th} leaseId={lease.id} />}
+        {tab === 'AI review' && <PropertyReview th={th} lease={lease} onChanged={load} />}
       </div>
     </div>
   );
@@ -439,10 +472,15 @@ function Dates({ th, d, today, busy, act }) {
   );
 }
 
-function Clauses({ th, clauses }) {
+function Clauses({ th, clauses, focusId }) {
   const [type, setType] = useState('');
   const [q, setQ] = useState('');
-  const [open, setOpen] = useState({});
+  // A clause opened from a search result starts expanded, is scrolled to and is marked.
+  const [open, setOpen] = useState(() => (focusId ? { [focusId]: true } : {}));
+  useEffect(() => {
+    if (!focusId) return;
+    try { document.getElementById(`pm-clause-${focusId}`)?.scrollIntoView({ block: 'center' }); } catch {}
+  }, [focusId]);
   const types = useMemo(() => [...new Set(clauses.map(c => c.type).filter(Boolean))].sort(), [clauses]);
   const shown = clauses.filter(c => (!type || c.type === type) && (!q || `${c.title || ''} ${c.body || ''}`.toLowerCase().includes(q.toLowerCase())));
   if (!clauses.length) return <div style={{ color: th.muted }}>No clauses were abstracted for this lease.</div>;
@@ -455,7 +493,7 @@ function Clauses({ th, clauses }) {
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search clause text" aria-label="Search clause text" style={inp(th, { flex: '1 1 200px', width: 'auto', padding: '0.45rem 0.6rem', fontSize: '0.85rem' })} />
       </div>
       {shown.map(c => (
-        <div key={c.id} style={{ borderTop: `1px solid ${th.cardBorder}`, padding: '0.7rem 0' }}>
+        <div key={c.id} id={`pm-clause-${c.id}`} style={{ borderTop: `1px solid ${th.cardBorder}`, padding: '0.7rem 0', ...(focusId && String(c.id) === String(focusId) ? { borderLeft: `3px solid ${O}`, paddingLeft: '0.7rem', background: `${O}0d` } : {}) }}>
           <div style={sectionTitle(th, { fontSize: '0.85rem' })}>{c.type}{c.title ? ` · ${c.title}` : ''}</div>
           {(c.section || c.source_document || c.page) && <div style={{ color: th.muted, fontSize: '0.72rem' }}>{[c.section && `Section ${c.section}`, c.source_document, c.page && `p. ${c.page}`].filter(Boolean).join(' · ')}</div>}
           <div style={{ color: th.text, fontSize: '0.85rem', whiteSpace: 'pre-wrap', marginTop: 4, ...(open[c.id] ? {} : { display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>{c.body}</div>

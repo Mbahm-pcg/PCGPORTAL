@@ -28,6 +28,7 @@ async function call(fn, action, body) {
 
 export const pmCall = (action, body) => call('pm', action, body);
 export const pmDocs = (action, body) => call('pm-docs', action, body);
+export const pmReview = (action, body) => call('pm-review', action, body); // AI lease review (PropertyReview.jsx)
 
 const toHex = (buf) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 function toBase64(bytes) {
