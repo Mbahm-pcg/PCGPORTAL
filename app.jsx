@@ -31930,7 +31930,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.71";
+const APP_VERSION = "v23.72";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -47191,7 +47191,7 @@ function EmailTab({ th, user }) {
 
 // ── Mobile Analyst Shell ─────────────────────────────────────────────────────
 // ── Mobile Analyst Shell ─────────────────────────────────────────────────────
-function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, announcementsDismissed, setAnnouncementsDismissed, onSwitchToFull, onTickets, onTasks, onExpenses, todos, projects, users }) {
+function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, announcementsDismissed, setAnnouncementsDismissed, onSwitchToFull, onProjects, todos, projects, users }) {
   const O = '#FF671F';
   const [activeTab, setActiveTabState] = React.useState('brief');
   // v23.5: switching bottom tabs fades through (Instagram-style), not an instant swap.
@@ -47552,11 +47552,10 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
   const NAV_ITEMS = [
     { id: 'brief',    label: 'Brief',    color: '#a855f7', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8M8 8h5M8 16h6"/></svg> },
     { id: 'pulse',    label: 'Pulse',    color: '#00d084', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> },
-    { id: 'tickets',  label: 'Tickets',  color: '#ef4444', portal: true, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg> },
-    { id: 'tasks',    label: 'Tasks',    color: '#FF671F', portal: true, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> },
+    // v23.72 (user): Tickets / Tasks / Expenses removed (desktop screens); Projects opens the phone version.
+    { id: 'projects', label: 'Projects', color: '#FF671F', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M12 2v4"/><path d="M2 10h20"/></svg> },
     { id: 'calendar', label: 'Calendar', color: '#3b82f6', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> },
     { id: 'ask',      label: 'Ask',      color: '#06b6d4', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> },
-    { id: 'expenses', label: 'Expenses', color: '#1B8F5C', portal: true, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><path d="M6 2h12a1 1 0 0 1 1 1v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V3a1 1 0 0 1 1-1z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="13" y2="15"/></svg> },
   ].filter(item => !(isDir && item.id === 'ask'));
 
   const SUGGESTIONS = [
@@ -47809,42 +47808,7 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
             )}
             </>)}
 
-            {/* ── Health headline + store grid — the district glance. DM-scale only:
-                 for network-scope exec/IT this would be all 45 stores (endless scroll),
-                 so they get the brief-led layout instead (KPIs + brief below). ── */}
-            {!isExec && (
-              <div style={{ marginTop: 14, background: th.card, border: `1px solid ${th.cardBorder}`, borderLeft: `4px solid ${healthColor}`, borderRadius: 16, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span style={{ width: 12, height: 12, borderRadius: '50%', background: healthColor, flexShrink: 0, boxShadow: `0 0 0 4px ${healthColor}22` }} />
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontFamily: "'Raleway'", fontWeight: 900, fontSize: 19, color: healthColor, lineHeight: 1.1, letterSpacing: -0.3 }}>{healthTitle}</div>
-                  <div style={{ fontSize: 12, color: th.muted, marginTop: 3 }}>{healthSub}</div>
-                </div>
-              </div>
-            )}
-
-            {/* ── Store grid — the star, worst-first. Tap → Pulse detail (DM only) ── */}
-            {!isExec && ranked.length > 0 && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12 }}>
-                {ranked.map(s => {
-                  const c = laborColor(s.todayLaborPct);
-                  return (
-                    <button key={s.pc} onClick={() => setActiveTab('pulse')}
-                      style={{ textAlign: 'left', background: th.card, border: `1px solid ${th.cardBorder}`, borderLeft: `3px solid ${c}`, borderRadius: 12, padding: '10px 11px', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', display: 'flex', flexDirection: 'column', gap: 3 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <span style={{ width: 7, height: 7, borderRadius: '50%', background: c, flexShrink: 0 }} />
-                        <span style={{ fontSize: 12, fontWeight: 700, color: th.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                        <span style={{ fontFamily: "'Raleway'", fontWeight: 900, fontSize: 18, color: c, lineHeight: 1 }}>{s.todayLaborPct > 0 ? s.todayLaborPct.toFixed(1) + '%' : '—'}</span>
-                        <span style={{ fontSize: 11, color: th.muted }}>{s.todaySales > 0 ? fmtDollars(s.todaySales) : '—'}</span>
-                      </div>
-                      <div style={{ fontSize: 9, color: th.muted, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6 }}>labor · sales today</div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
+            {/* v23.72 (user): the store labor tiles + "N stores need attention" headline were removed for DMs / Directors — Pulse already shows every store. */}
             {/* ── KPI strip — demoted to reference figures ── */}
             {kpi && (
               <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
@@ -48111,7 +48075,7 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
         const activeIdx = NAV_ITEMS.findIndex(n => n.id === activeTab);
         const safeIdx = activeIdx >= 0 ? activeIdx : 0;
         const activeColor = NAV_ITEMS[safeIdx]?.color || O;
-        const circleLeft = `calc(${(safeIdx + 0.5) * (100 / 7)}% - 27px)`;
+        const circleLeft = `calc(${(safeIdx + 0.5) * (100 / NAV_ITEMS.length)}% - 27px)`;
         const spring = '0.38s cubic-bezier(0.34, 1.4, 0.64, 1)';
         return (
           <div style={{ position: 'fixed', bottom: 16, left: '50%', transform: 'translateX(-50%)', width: 'calc(100% - 24px)', maxWidth: 460, zIndex: 200 }}>
@@ -48120,13 +48084,11 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
               <span style={{ transform: 'scale(1.2)', display: 'flex' }}>{NAV_ITEMS[safeIdx]?.icon}</span>
             </div>
             {/* Glass pill bar */}
-            <div style={{ background: dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.22)', backdropFilter: 'blur(40px) saturate(180%)', WebkitBackdropFilter: 'blur(40px) saturate(180%)', border: `1px solid ${dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.6)'}`, borderRadius: 999, display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', height: 62, position: 'relative', zIndex: 0, boxShadow: `0 8px 40px rgba(0,0,0,0.15), inset 0 1px 0 ${dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.7)'}` }}>
+            <div style={{ background: dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.22)', backdropFilter: 'blur(40px) saturate(180%)', WebkitBackdropFilter: 'blur(40px) saturate(180%)', border: `1px solid ${dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.6)'}`, borderRadius: 999, display: 'grid', gridTemplateColumns: `repeat(${NAV_ITEMS.length}, 1fr)`, height: 62, position: 'relative', zIndex: 0, boxShadow: `0 8px 40px rgba(0,0,0,0.15), inset 0 1px 0 ${dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.7)'}` }}>
               {NAV_ITEMS.map((item) => {
                 const isActive = item.id === activeTab;
                 const handleClick = () => {
-                  if (item.id === 'tickets' && onTickets) { onTickets(); return; }
-                  if (item.id === 'tasks' && onTasks) { onTasks(); return; }
-                  if (item.id === 'expenses' && onExpenses) { onExpenses(); return; }
+                  if (item.id === 'projects' && onProjects) { onProjects(); return; }
                   setActiveTab(item.id);
                 };
                 const showRedDot = item.id === 'tasks';
@@ -49045,7 +49007,9 @@ const isConstructionMobileTester = (u) => {
   // To enable for ALL construction users, replace the line above with: return true;
 };
 
-function ConstructionMobileView({ th, user, stores, projects, setProjects, todos, setTodos, onFullPortal, onOpenChat, onLogout }) {
+// v23.72: also opened from the exec / IT / DM / Director phone view (its Projects tab) — there the
+// last bottom-bar button says "Back" and returns to that view (portalLabel + onFullPortal).
+function ConstructionMobileView({ th, user, stores, projects, setProjects, todos, setTodos, onFullPortal, onOpenChat, onLogout, portalLabel = 'Portal' }) {
   const O = '#FF671F';
   const [navTab, setNavTab] = useState('projects');
   const [screen, setScreen] = useState('list');
@@ -49459,7 +49423,7 @@ function ConstructionMobileView({ th, user, stores, projects, setProjects, todos
         </div>
 
         {/* Bottom nav — floating glass pill */}
-        {(()=>{const CNAV=[{id:'projects',label:'Projects',icon:(c)=>ICONS.projects(c)},{id:'calendar',label:'Calendar',icon:(c)=>ICONS.calendar(c)},{id:'chat',label:'Chat',icon:(c)=>ICONS.chat(c)},{id:'portal',label:'Portal',icon:(c)=>ICONS.dashboard(c)}];const activeIdx=navTab==='projects'?0:navTab==='calendar'?1:-1;const spring='0.38s cubic-bezier(0.34,1.4,0.64,1)';return(<div style={{position:'fixed',bottom:16,left:'50%',transform:'translateX(-50%)',width:'calc(100% - 32px)',maxWidth:420,zIndex:100}}>{activeIdx>=0&&<div style={{position:'absolute',width:54,height:54,borderRadius:'50%',background:'linear-gradient(135deg,#FF671F,#ff9a5c)',top:-36,left:`calc(${(activeIdx+0.5)*25}% - 28px)`,transition:`left ${spring}`,zIndex:2,display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 6px 24px #FF671F88',color:'#fff',pointerEvents:'none'}}>{CNAV[activeIdx].icon('#fff')}</div>}<div style={{background:th.dark?'rgba(255,255,255,0.10)':'rgba(0,0,0,0.07)',backdropFilter:'blur(40px) saturate(180%)',WebkitBackdropFilter:'blur(40px) saturate(180%)',border:`1px solid ${th.dark?'rgba(255,255,255,0.18)':'rgba(0,0,0,0.10)'}`,borderRadius:999,display:'grid',gridTemplateColumns:'repeat(4,1fr)',height:62,position:'relative',zIndex:0,boxShadow:'0 8px 40px rgba(0,0,0,0.18),inset 0 1px 0 rgba(255,255,255,0.12)'}}>{CNAV.map((item,i)=>{const isActive=i===activeIdx;const inactiveC=th.dark?'rgba(255,255,255,0.45)':'rgba(0,0,0,0.45)';const handleClick=()=>{if(item.id==='chat'){onOpenChat?.();}else if(item.id==='portal'){onFullPortal();}else{setNavTab(item.id);if(item.id==='projects')setScreen('list');}};return(<button key={item.id} onClick={handleClick} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'flex-end',padding:'0 4px 10px',gap:2,fontFamily:"'Source Sans 3'",position:'relative',WebkitTapHighlightColor:'transparent'}}>{!isActive&&<div style={{transition:'opacity 0.2s'}}>{item.icon(inactiveC)}</div>}{isActive&&<div style={{height:22}}/>}<span style={{fontSize:'0.57rem',fontWeight:isActive?800:400,letterSpacing:0.5,textTransform:'uppercase',lineHeight:1,color:isActive?'#fff':inactiveC}}>{item.label}</span></button>);})}</div></div>);})()}
+        {(()=>{const CNAV=[{id:'projects',label:'Projects',icon:(c)=>ICONS.projects(c)},{id:'calendar',label:'Calendar',icon:(c)=>ICONS.calendar(c)},{id:'chat',label:'Chat',icon:(c)=>ICONS.chat(c)},{id:'portal',label:portalLabel,icon:(c)=>ICONS.dashboard(c)}];const activeIdx=navTab==='projects'?0:navTab==='calendar'?1:-1;const spring='0.38s cubic-bezier(0.34,1.4,0.64,1)';return(<div style={{position:'fixed',bottom:16,left:'50%',transform:'translateX(-50%)',width:'calc(100% - 32px)',maxWidth:420,zIndex:100}}>{activeIdx>=0&&<div style={{position:'absolute',width:54,height:54,borderRadius:'50%',background:'linear-gradient(135deg,#FF671F,#ff9a5c)',top:-36,left:`calc(${(activeIdx+0.5)*25}% - 28px)`,transition:`left ${spring}`,zIndex:2,display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 6px 24px #FF671F88',color:'#fff',pointerEvents:'none'}}>{CNAV[activeIdx].icon('#fff')}</div>}<div style={{background:th.dark?'rgba(255,255,255,0.10)':'rgba(0,0,0,0.07)',backdropFilter:'blur(40px) saturate(180%)',WebkitBackdropFilter:'blur(40px) saturate(180%)',border:`1px solid ${th.dark?'rgba(255,255,255,0.18)':'rgba(0,0,0,0.10)'}`,borderRadius:999,display:'grid',gridTemplateColumns:'repeat(4,1fr)',height:62,position:'relative',zIndex:0,boxShadow:'0 8px 40px rgba(0,0,0,0.18),inset 0 1px 0 rgba(255,255,255,0.12)'}}>{CNAV.map((item,i)=>{const isActive=i===activeIdx;const inactiveC=th.dark?'rgba(255,255,255,0.45)':'rgba(0,0,0,0.45)';const handleClick=()=>{if(item.id==='chat'){onOpenChat?.();}else if(item.id==='portal'){onFullPortal();}else{setNavTab(item.id);if(item.id==='projects')setScreen('list');}};return(<button key={item.id} onClick={handleClick} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'flex-end',padding:'0 4px 10px',gap:2,fontFamily:"'Source Sans 3'",position:'relative',WebkitTapHighlightColor:'transparent'}}>{!isActive&&<div style={{transition:'opacity 0.2s'}}>{item.icon(inactiveC)}</div>}{isActive&&<div style={{height:22}}/>}<span style={{fontSize:'0.57rem',fontWeight:isActive?800:400,letterSpacing:0.5,textTransform:'uppercase',lineHeight:1,color:isActive?'#fff':inactiveC}}>{item.label}</span></button>);})}</div></div>);})()}
       </div>
     );
   }
@@ -49534,7 +49498,7 @@ function ConstructionMobileView({ th, user, stores, projects, setProjects, todos
       </div>
 
       {/* Bottom nav — floating glass pill */}
-      {(()=>{const CNAV=[{id:'projects',label:'Projects',icon:(c)=>ICONS.projects(c)},{id:'calendar',label:'Calendar',icon:(c)=>ICONS.calendar(c)},{id:'chat',label:'Chat',icon:(c)=>ICONS.chat(c)},{id:'portal',label:'Portal',icon:(c)=>ICONS.dashboard(c)}];const activeIdx=navTab==='projects'?0:navTab==='calendar'?1:-1;const spring='0.38s cubic-bezier(0.34,1.4,0.64,1)';return(<div style={{position:'fixed',bottom:16,left:'50%',transform:'translateX(-50%)',width:'calc(100% - 32px)',maxWidth:420,zIndex:100}}>{activeIdx>=0&&<div style={{position:'absolute',width:54,height:54,borderRadius:'50%',background:'linear-gradient(135deg,#FF671F,#ff9a5c)',top:-36,left:`calc(${(activeIdx+0.5)*25}% - 28px)`,transition:`left ${spring}`,zIndex:2,display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 6px 24px #FF671F88',color:'#fff',pointerEvents:'none'}}>{CNAV[activeIdx].icon('#fff')}</div>}<div style={{background:th.dark?'rgba(255,255,255,0.10)':'rgba(0,0,0,0.07)',backdropFilter:'blur(40px) saturate(180%)',WebkitBackdropFilter:'blur(40px) saturate(180%)',border:`1px solid ${th.dark?'rgba(255,255,255,0.18)':'rgba(0,0,0,0.10)'}`,borderRadius:999,display:'grid',gridTemplateColumns:'repeat(4,1fr)',height:62,position:'relative',zIndex:0,boxShadow:'0 8px 40px rgba(0,0,0,0.18),inset 0 1px 0 rgba(255,255,255,0.12)'}}>{CNAV.map((item,i)=>{const isActive=i===activeIdx;const inactiveC=th.dark?'rgba(255,255,255,0.45)':'rgba(0,0,0,0.45)';const handleClick=()=>{if(item.id==='chat'){onOpenChat?.();}else if(item.id==='portal'){onFullPortal();}else{setNavTab(item.id);if(item.id==='projects')setScreen('list');}};return(<button key={item.id} onClick={handleClick} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'flex-end',padding:'0 4px 10px',gap:2,fontFamily:"'Source Sans 3'",position:'relative',WebkitTapHighlightColor:'transparent'}}>{!isActive&&<div style={{transition:'opacity 0.2s'}}>{item.icon(inactiveC)}</div>}{isActive&&<div style={{height:22}}/>}<span style={{fontSize:'0.57rem',fontWeight:isActive?800:400,letterSpacing:0.5,textTransform:'uppercase',lineHeight:1,color:isActive?'#fff':inactiveC}}>{item.label}</span></button>);})}</div></div>);})()}
+      {(()=>{const CNAV=[{id:'projects',label:'Projects',icon:(c)=>ICONS.projects(c)},{id:'calendar',label:'Calendar',icon:(c)=>ICONS.calendar(c)},{id:'chat',label:'Chat',icon:(c)=>ICONS.chat(c)},{id:'portal',label:portalLabel,icon:(c)=>ICONS.dashboard(c)}];const activeIdx=navTab==='projects'?0:navTab==='calendar'?1:-1;const spring='0.38s cubic-bezier(0.34,1.4,0.64,1)';return(<div style={{position:'fixed',bottom:16,left:'50%',transform:'translateX(-50%)',width:'calc(100% - 32px)',maxWidth:420,zIndex:100}}>{activeIdx>=0&&<div style={{position:'absolute',width:54,height:54,borderRadius:'50%',background:'linear-gradient(135deg,#FF671F,#ff9a5c)',top:-36,left:`calc(${(activeIdx+0.5)*25}% - 28px)`,transition:`left ${spring}`,zIndex:2,display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 6px 24px #FF671F88',color:'#fff',pointerEvents:'none'}}>{CNAV[activeIdx].icon('#fff')}</div>}<div style={{background:th.dark?'rgba(255,255,255,0.10)':'rgba(0,0,0,0.07)',backdropFilter:'blur(40px) saturate(180%)',WebkitBackdropFilter:'blur(40px) saturate(180%)',border:`1px solid ${th.dark?'rgba(255,255,255,0.18)':'rgba(0,0,0,0.10)'}`,borderRadius:999,display:'grid',gridTemplateColumns:'repeat(4,1fr)',height:62,position:'relative',zIndex:0,boxShadow:'0 8px 40px rgba(0,0,0,0.18),inset 0 1px 0 rgba(255,255,255,0.12)'}}>{CNAV.map((item,i)=>{const isActive=i===activeIdx;const inactiveC=th.dark?'rgba(255,255,255,0.45)':'rgba(0,0,0,0.45)';const handleClick=()=>{if(item.id==='chat'){onOpenChat?.();}else if(item.id==='portal'){onFullPortal();}else{setNavTab(item.id);if(item.id==='projects')setScreen('list');}};return(<button key={item.id} onClick={handleClick} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'flex-end',padding:'0 4px 10px',gap:2,fontFamily:"'Source Sans 3'",position:'relative',WebkitTapHighlightColor:'transparent'}}>{!isActive&&<div style={{transition:'opacity 0.2s'}}>{item.icon(inactiveC)}</div>}{isActive&&<div style={{height:22}}/>}<span style={{fontSize:'0.57rem',fontWeight:isActive?800:400,letterSpacing:0.5,textTransform:'uppercase',lineHeight:1,color:isActive?'#fff':inactiveC}}>{item.label}</span></button>);})}</div></div>);})()}
     </div>
   );
 
@@ -51333,6 +51297,7 @@ function PCGPortal() {
   }, []);
   const [managerMode, setManagerMode] = useState(null);
   const [preferFullPortal, setPreferFullPortal] = useState(() => { try { return localStorage.getItem('pcg_prefer_full_portal') === 'true'; } catch { return false; } });
+  const [mobileProjects, setMobileProjects] = useState(false); // v23.72: phone Projects opened from the Orion phone view
   const togglePortalMode = (full) => {
     // Mobile DM/exec/IT/manager/maintenance/office_staff users: never persist — next
     // login on mobile should always start in the mobile shell. Construction users:
@@ -54219,6 +54184,19 @@ function PCGPortal() {
   );
 
   if (user && isMobile && !preferFullPortal && (isDirector(user) || user.userType === 'dm' || user.userType === 'executive' || user.userType === 'it')) {
+    // v23.72 (user): the phone view's Projects tab opens the phone version of Projects; "Back" returns.
+    if (mobileProjects) return (
+      <Guard name="mobile-projects" fallback={
+        <div style={{ minHeight: '100dvh', background: th.bg, color: th.text, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '2rem', textAlign: 'center' }}>
+          <div style={{ fontSize: '0.9rem', color: th.muted }}>Projects hit an error.</div>
+          <button onClick={() => setMobileProjects(false)} style={{ ...btn(th), padding: '0.6rem 1.2rem' }}>Back</button>
+        </div>
+      }>
+        <ConstructionMobileView th={th} user={user} stores={openStores} projects={projects} setProjects={setProjects} todos={todos} setTodos={setTodos}
+          portalLabel="Back" onFullPortal={() => setMobileProjects(false)}
+          onOpenChat={() => { setMobileProjects(false); togglePortalMode(true); setTab('chat'); }} onLogout={handleLogout} />
+      </Guard>
+    );
     return (
       <Guard name="mobile-shell" fallback={
         <div style={{ minHeight: '100dvh', background: th.bg, color: th.text, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '2rem', textAlign: 'center' }}>
@@ -54228,7 +54206,7 @@ function PCGPortal() {
         </div>
       }>
         <>
-        <MobileAnalystShell user={user} th={th} dark={dark} onLogout={handleLogout} stores={openStores} announcements={announcements} announcementsDismissed={announcementsDismissed} setAnnouncementsDismissed={setAnnouncementsDismissed} onSwitchToFull={() => { togglePortalMode(true); setTab(MOBILE_LAUNCHER_TAB_ID); }} onTickets={() => { togglePortalMode(true); setTab("tickets"); }} onTasks={() => { togglePortalMode(true); setTab("tasks"); }} onExpenses={() => { togglePortalMode(true); setTab("expenses"); }} todos={todos} projects={projects} users={users} />
+        <MobileAnalystShell user={user} th={th} dark={dark} onLogout={handleLogout} stores={openStores} announcements={announcements} announcementsDismissed={announcementsDismissed} setAnnouncementsDismissed={setAnnouncementsDismissed} onSwitchToFull={() => { togglePortalMode(true); setTab(MOBILE_LAUNCHER_TAB_ID); }} onProjects={() => setMobileProjects(true)} todos={todos} projects={projects} users={users} />
         <ApprovalInbox th={th} user={user} onOpen={(t) => { togglePortalMode(true); setTab(t); }} />
         </>
       </Guard>
