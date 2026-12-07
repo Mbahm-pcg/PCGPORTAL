@@ -5,6 +5,8 @@
 import { O, btn, card, inp, pill, thCell, tdCell, microLabel, sectionTitle } from '../theme.js';
 import { pmCall } from '../pm-api.mjs';
 import { fmtDate, fmtStamp, sortLeases } from '../pm-view.mjs';
+import { CalendarFeed } from './PropertyCalendarFeed.jsx';
+import { WhenToWarn, DateWarnings } from './PropertyWarnings.jsx';
 
 const { useEffect, useState, useMemo, useCallback } = React;
 
@@ -146,7 +148,7 @@ export function UpcomingDates({ th, onOpen }) {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr>
               {head('lease_name', 'Lease')}{head('type', 'Date')}{head('deadline', 'Deadline')}{head('days_left', 'Days left')}
-              {head('effective_date', 'Effective')}<th style={thCell(th)}>Owners</th><th style={thCell(th)}>Acknowledged</th>
+              {head('effective_date', 'Effective')}<th style={thCell(th)}>Owners</th><th style={thCell(th)}>Warnings</th><th style={thCell(th)}>Acknowledged</th>
             </tr></thead>
             <tbody>
               {shown.map(r => (
@@ -160,6 +162,8 @@ export function UpcomingDates({ th, onOpen }) {
                   <td style={tdCell(th, { whiteSpace: 'nowrap' })}>{fmtDate(r.effective_date)}</td>
                   <td style={tdCell(th)}><DateOwners th={th} date={r} settings={settings} busy={busy}
                     onSave={(d, ids) => act(() => pmCall('setDateOwners', { id: d.id, user_ids: ids }))} /></td>
+                  <td style={tdCell(th)}><DateWarnings th={th} date={r} busy={busy}
+                    onSave={(d, tiers) => act(() => pmCall('setDateTiers', { id: d.id, tiers }))} /></td>
                   <td style={tdCell(th)}><DateAck th={th} date={r} acked={r.acknowledged} busy={busy}
                     onAck={d => act(() => pmCall('acknowledgeDate', { id: d.id }))} onUndo={d => act(() => pmCall('unacknowledgeDate', { id: d.id }))} /></td>
                 </tr>
@@ -246,12 +250,16 @@ export function AlertSettings({ th }) {
         </div>
       </div>
 
+      <WhenToWarn th={th} s={s} reload={async () => { setPreview(null); await load(); }} />
+
       <div style={box}>
         <div style={sectionTitle(th, { marginBottom: 4 })}>Preview</div>
         <div style={{ color: th.muted, fontSize: '0.82rem', marginBottom: '0.6rem' }}>What the job would send if it ran right now. This sends nothing and changes nothing.</div>
         <button style={ghost(th)} disabled={busy} onClick={runPreview}>{preview ? 'Refresh preview' : 'Show preview'}</button>
         {preview && <Preview th={th} p={preview} />}
       </div>
+
+      <CalendarFeed th={th} />
     </div>
   );
 }
@@ -277,7 +285,8 @@ function Preview({ th, p }) {
                   <td style={tdCell(th, { whiteSpace: 'nowrap' })}>{fmtDate(i.deadline)}</td>
                   <td style={tdCell(th, { fontWeight: 700, color: daysColor(th, i.days_left) })}>{daysText(i.days_left)}</td>
                   <td style={tdCell(th)}>{i.reason}</td><td style={tdCell(th)}>{i.channels.join(', ')}</td>
-                  <td style={tdCell(th)}>{i.recipients.length ? i.recipients.join(', ') : '—'}</td>
+                  <td style={tdCell(th)}>{i.recipients.length ? i.recipients.join(', ') : (i.skipped || []).length ? 'Nobody' : '—'}
+                    {(i.skipped || []).length > 0 && <div style={{ color: th.muted, fontSize: '0.72rem' }}>Not sent to {i.skipped.join(', ')} (their own warning days)</div>}</td>
                 </tr>
               ))}
             </tbody>
@@ -287,8 +296,18 @@ function Preview({ th, p }) {
       <div style={microLabel(th, { margin: '0.9rem 0 4px' })}>Weekly digest {p.is_digest_day ? '(goes out with today\'s run)' : '(next Monday)'}</div>
       <div style={{ color: th.text, fontSize: '0.85rem' }}>
         {g.due_soon.length} due in the next 90 days · {g.overdue.length} overdue · {g.deadline_passed_open.length} option or notice deadline passed and still open ·{' '}
-        {g.expired_active.length} past expiration but marked active · {g.no_documents.length} with no documents
+        {g.expired_active.length} past expiration but marked active · {g.no_documents.length} with no documents ·{' '}
+        {g.insurance_expired?.length ?? 0} insurance past its deadline · {g.unverified_count ?? 0} not yet checked against the documents
       </div>
+      <div style={microLabel(th, { margin: '0.7rem 0 4px' })}>What changed this week ({g.changes?.total ?? 0})</div>
+      {(g.changes?.groups || []).length === 0 ? <div style={{ color: th.muted, fontSize: '0.85rem' }}>Nothing was changed in the last 7 days.</div>
+        : (g.changes.groups.map(c => (
+          <div key={c.lease_id ?? 'none'} style={{ color: th.text, fontSize: '0.85rem', marginBottom: 4 }}>
+            <b>{c.lease_name}</b>
+            {c.lines.map((line, n) => <div key={n} style={{ color: th.muted, fontSize: '0.8rem', paddingLeft: 12 }}>{line}</div>)}
+          </div>
+        )))}
+      {(g.changes?.more || 0) > 0 && <div style={{ color: th.muted, fontSize: '0.8rem' }}>and {g.changes.more} more</div>}
     </div>
   );
 }

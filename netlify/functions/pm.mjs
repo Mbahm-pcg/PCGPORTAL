@@ -23,6 +23,15 @@
 //   POST { action: 'alertSettings' }                  → { owner_ids, candidates, mode, shadow_email_set, runs }
 //   POST { action: 'setAlertOwners', user_ids }       → { owner_ids }     (active exec / IT accounts only)
 //   POST { action: 'alertPreview' }                   → { preview }  what pm-alerts-cron would send now; sends nothing
+//   POST { action: 'setDateTiers', id, tiers }        → { date }   one date's own warning days ([] or null = the standard days)
+//   POST { action: 'setAlertTiers', major, minor }    → { tiers, tiers_custom }  the standard warning days ([] or null = reset that row)
+//   POST { action: 'setMyAlertTiers', tiers }         → { my_tiers }  the caller's own choice of first warnings ([] or null = all of them)
+//        alertSettings also returns { tiers, tiers_custom, standard_tiers, me, my_tiers, user_tiers }.
+//        saveLease also returns { recomputed } when it moved dates that are set automatically from a lease date
+//        (pm-lib/anchors.mjs); saveDate works such a date's deadline out itself.
+//   POST { action: 'calendarFeed' }                   → { exists, created_at, last_used_at }  the caller's own calendar link; never the token
+//   POST { action: 'createCalendarFeed' }             → { url, replaced }  url = path + token, returned this once only; revokes the old link
+//   POST { action: 'revokeCalendarFeed' }             → { revoked }        (the feed itself: pm-calendar.mjs)
 //   POST { action: 'importPrepare', files: { leasesCsv, contactsCsv, datesCsv, clausesCsv, manifest } }
 //        → { properties, leases, contacts, dates, clauses, problems, counts } — parses only, writes nothing
 //   POST { action: 'import', dryRun?, properties?, leases?, contacts?, dates?, clauses? } → { report }
@@ -36,7 +45,11 @@ import { cleanProperty, cleanLease, cleanDate, cleanContact, cleanRentStep, clea
 import { propertyKey } from './pm-lib/import-map.mjs';
 import { buildPayloadFromText } from './pm-lib/import-build.mjs';
 import { etDay, ackKey, isAcknowledged, isSettled, upcomingDates, adminsOf, cleanUserIds, alertMode } from './pm-lib/alerts.mjs';
+import { tiersFor, dateClass, cleanTiers, tierDefaults, DEFAULT_TIERS, UPCOMING_AHEAD_DAYS } from './pm-lib/alerts.mjs';
 import { previewAlerts, loadOwnerIds, loadAdminUsers, DATES_SQL, OWNERS_KEY } from './pm-lib/alerts-run.mjs';
+import { loadTierSettings, TIERS_KEY, USER_TIERS_KEY } from './pm-lib/alerts-run.mjs';
+import { ANCHOR_FIELDS, recomputeDates, applyAnchor } from './pm-lib/anchors.mjs';
+import { feedStatus, createFeed, revokeFeed } from './pm-lib/calendar-feed.mjs';
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
@@ -71,6 +84,21 @@ const historyQuery = (db, by, entity, row, action, before, after, leaseId) => db
   [entity, row?.id ?? null, leaseId ?? null, action, before ? JSON.stringify(before) : null, after ? JSON.stringify(after) : null, by.id, by.name]);
 const leaseIdFor = (entity, row) => (entity === 'lease' ? row.id : row.lease_id ?? null);
 
+// Dates set automatically from a lease date (pm-lib/anchors.mjs).
+const ANCHOR_ERRORS = {
+  anchor: 'This lease does not have that date yet, so there is nothing to count from. Enter it on the Summary tab first, or use a fixed date.',
+  offset_days: 'Enter how many days before or after.',
+  notice_end: 'That would put the notice deadline before the day the notice opens.',
+};
+// Move one date and write its history row, together. The WHERE repeats the "never touch" rule, so a
+// date that was acknowledged, settled or overridden a moment ago is left alone and gets no history row.
+const moveQuery = (db, by, m) => db.query(
+  `WITH u AS (UPDATE pm_dates t SET ${m.field === 'notice_end' ? 'notice_end' : 'effective_date'} = $1::date, updated_at = now(), updated_by = $2
+              WHERE t.id = $3 AND t.status = 'open' AND t.manual_override = false AND t.anchor = $4 RETURNING t.id, t.lease_id)
+   INSERT INTO pm_history (entity, entity_id, lease_id, action, before, after, user_id, user_name)
+   SELECT 'date', u.id, u.lease_id, 'recompute', $5::jsonb, $6::jsonb, $7, $8 FROM u`,
+  [m.after, by.name, m.id, m.anchor, JSON.stringify({ [m.field]: m.before }), JSON.stringify({ [m.field]: m.after, anchor: m.anchor }), by.id, by.name]);
+
 /** Create or update one record. → { status, body } */
 async function save(db, by, entity, input) {
   const { table, clean } = ENTITIES[entity];
@@ -81,6 +109,13 @@ async function save(db, by, entity, input) {
   const checked = clean(before ? { ...before, ...input } : input);
   if (!checked.ok) return { status: 400, body: { error: 'Some fields need fixing.', problems: checked.problems } };
   const value = checked.value;
+  // A date set automatically from a lease date: its deadline is worked out here, and a date typed
+  // over by hand is marked so the lease can no longer move it (pm-lib/anchors.mjs).
+  if (entity === 'date' && ANCHOR_FIELDS[value.anchor]) {
+    const fixed = applyAnchor(value, before, value.lease_id ? await liveLease(db, value.lease_id) : null);
+    if (fixed.problems.length) return { status: 400, body: { error: ANCHOR_ERRORS[fixed.problems[0]] || 'Some fields need fixing.', problems: fixed.problems } };
+    Object.assign(value, fixed.value);
+  }
 
   if (!before) {
     const row = (await insertQuery(db, table, value, by))[0].r;
@@ -96,11 +131,21 @@ async function save(db, by, entity, input) {
   const sets = changed.map((k, i) => `${k} = $${i + 1}`);
   const params = changed.map(k => param(value[k]));
   params.push(by.name, before.id);
-  const row = (await db.query(
+  // A lease date moved: the open dates that are set automatically from it move with it.
+  const moves = entity === 'lease' && changed.some(k => Object.values(ANCHOR_FIELDS).includes(k))
+    ? recomputeDates(await rowsOf(db, `SELECT to_jsonb(t) AS r FROM pm_dates t WHERE t.lease_id = $1 AND t.anchor <> 'none'`, [before.id]), before, value) : [];
+  const update = () => db.query(
     `UPDATE ${table} t SET ${sets.join(', ')}, updated_at = now(), updated_by = $${params.length - 1}${termChange ? ', verified_at = NULL, verified_by = NULL' : ''}
-     WHERE t.id = $${params.length} RETURNING to_jsonb(t) AS r`, params))[0].r;
+     WHERE t.id = $${params.length} RETURNING to_jsonb(t) AS r`, params);
   const pick = (o) => Object.fromEntries(changed.map(k => [k, o[k] ?? null]));
-  await historyQuery(db, by, entity, row, 'update', pick(before), { ...pick(value), ...(unverify ? { verified: false } : {}) }, leaseIdFor(entity, row));
+  const history = (r) => historyQuery(db, by, entity, r, 'update', pick(before), { ...pick(value), ...(unverify ? { verified: false } : {}) }, leaseIdFor(entity, r));
+  if (moves.length) {
+    // One transaction: the lease, its history row, then each moved date with a history row of its own.
+    const done = await db.transaction([update(), history(before), ...moves.map(m => moveQuery(db, by, m))]);
+    return { status: 200, body: { ok: true, [entity]: done[0][0].r, recomputed: moves } };
+  }
+  const row = (await update())[0].r;
+  await history(row);
   return { status: 200, body: { ok: true, [entity]: row } };
 }
 
@@ -132,7 +177,10 @@ async function readLease(db, id) {
                 WHERE lc.lease_id = $1 ORDER BY lower(COALESCE(c.company, c.last_name, ''))`, [lease.id]),
   ]);
   const today = etDay();
-  return { lease, property, amendments, rent_steps, dates: dates.map(x => ({ ...x, ack_current: isAcknowledged(x, today) })), clauses, contacts, documents, notes };
+  const { defaults } = await loadTierSettings(db);
+  // tiers = the warning days in force for the date (its own, or the standard ones for its kind).
+  const shown = dates.map(x => ({ ...x, ack_current: isAcknowledged(x, today, defaults), tiers: tiersFor(x, defaults), date_class: dateClass(x) }));
+  return { lease, property, amendments, rent_steps, dates: shown, clauses, contacts, documents, notes };
 }
 
 // ── Critical-date alerts: acknowledge, owners, settings ──────────────────────────────────────────
@@ -157,9 +205,11 @@ async function acknowledge(db, by, id, on) {
     return { status: 200, body: { ok: true, date: { ...date, ack_current: false } } };
   }
   if (isSettled(before)) return { status: 400, body: { error: `This date is already marked ${before.status}.` } };
-  const key = ackKey(before, today);
+  // The same warning days the alert job uses, so the acknowledgement covers the warning the job sees.
+  const { defaults } = await loadTierSettings(db);
+  const key = ackKey(before, today, defaults);
   if (!key) return { status: 400, body: { error: 'This date has no deadline to acknowledge.' } };
-  if (isAcknowledged(before, today)) return { status: 200, body: { ok: true, date: { ...before, ack_current: true }, unchanged: true } };
+  if (isAcknowledged(before, today, defaults)) return { status: 200, body: { ok: true, date: { ...before, ack_current: true }, unchanged: true } };
   const date = await updateDate(db, by, before.id, `status = 'acknowledged', acknowledged_at = now(), acknowledged_by = $1, acknowledged_by_id = $2, acknowledged_key = $3`, [by.name, by.id, key]);
   await historyQuery(db, by, 'date', date, 'acknowledge', { status: before.status }, { status: 'acknowledged', covers: key }, date.lease_id);
   return { status: 200, body: { ok: true, date: { ...date, ack_current: true } } };
@@ -199,14 +249,65 @@ async function setAlertOwners(db, by, raw) {
   return { status: 200, body: { ok: true, owner_ids: want } };
 }
 
-async function alertSettings(db) {
-  const [owner_ids, users, runs] = await Promise.all([
+// ── Warning days: the standard ones, one date's own, one person's own ────────────────────────────
+const BAD_TIERS = { status: 400, body: { error: 'Warning days must be whole numbers from 1 to 3650, with at most 12 of them.', problems: ['tiers'] } };
+
+async function setDateTiers(db, by, id, raw) {
+  const before = await liveDate(db, id);
+  if (!before) return { status: 404, body: { error: 'not found' } };
+  const checked = cleanTiers(raw);
+  if (!checked.ok) return BAD_TIERS;
+  const next = checked.value.length ? checked.value : null; // nothing picked = the standard days
+  if (same(next, before.warning_tiers ?? null)) return { status: 200, body: { ok: true, date: before, unchanged: true } };
+  const date = await updateDate(db, by, before.id, `warning_tiers = $1::jsonb`, [next ? JSON.stringify(next) : null]);
+  await historyQuery(db, by, 'date', date, 'tiers', { warning_tiers: before.warning_tiers ?? null }, { warning_tiers: next }, date.lease_id);
+  return { status: 200, body: { ok: true, date } };
+}
+
+/** The standard warning days for big and smaller deadlines. A row left empty, or equal to the built-in list, is stored as "standard". */
+async function setAlertTiers(db, by, body) {
+  const major = cleanTiers(body.major), minor = cleanTiers(body.minor);
+  if (!major.ok || !minor.ok) return BAD_TIERS;
+  const custom = (list, standard) => (list.length && !same(list, standard) ? list : null);
+  const next = { major: custom(major.value, DEFAULT_TIERS.major), minor: custom(minor.value, DEFAULT_TIERS.minor) };
+  const view = (v) => ({ tiers: tierDefaults(v), tiers_custom: { major: !!v.major, minor: !!v.minor } });
+  const before = (await loadTierSettings(db)).saved;
+  if (same(next, before)) return { status: 200, body: { ok: true, ...view(before), unchanged: true } };
+  await db.query(`INSERT INTO pm_settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3)
+                  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(), updated_by = EXCLUDED.updated_by`,
+    [TIERS_KEY, JSON.stringify(next), by.name]);
+  await historyQuery(db, by, 'settings', null, 'alert-tiers', before, next, null);
+  return { status: 200, body: { ok: true, ...view(next) } };
+}
+
+/** The caller's own choice: "only send me first warnings at these day counts". Never anyone else's. */
+async function setMyAlertTiers(db, by, raw) {
+  const checked = cleanTiers(raw);
+  if (!checked.ok || !/^\d{1,18}$/.test(by.id)) return BAD_TIERS;
+  const next = checked.value.length ? checked.value : null; // nothing picked = every warning
+  const before = (await loadTierSettings(db)).userTiers[by.id] || null;
+  if (same(next, before)) return { status: 200, body: { ok: true, my_tiers: before, unchanged: true } };
+  // Only this person's entry is touched, in one statement, so two people saving at once cannot undo each other.
+  if (next) await db.query(`INSERT INTO pm_settings (key, value, updated_by) VALUES ($1, jsonb_build_object($2::text, $3::jsonb), $4)
+                            ON CONFLICT (key) DO UPDATE SET value = pm_settings.value || EXCLUDED.value, updated_at = now(), updated_by = EXCLUDED.updated_by`,
+    [USER_TIERS_KEY, by.id, JSON.stringify(next), by.name]);
+  else await db.query(`UPDATE pm_settings SET value = value - $2::text, updated_at = now(), updated_by = $3 WHERE key = $1`, [USER_TIERS_KEY, by.id, by.name]);
+  await historyQuery(db, by, 'settings', null, 'my-alert-tiers', { tiers: before }, { tiers: next }, null);
+  return { status: 200, body: { ok: true, my_tiers: next } };
+}
+
+async function alertSettings(db, by) {
+  const [owner_ids, users, runs, tiers] = await Promise.all([
     loadOwnerIds(db), loadAdminUsers(db),
     rowsOf(db, `SELECT to_jsonb(t) AS r FROM pm_alert_runs t ORDER BY t.at DESC LIMIT 10`),
+    loadTierSettings(db),
   ]);
   const { mode, shadowEmail, note } = alertMode(process.env);
   return {
     owner_ids, mode, mode_note: note, shadow_email_set: !!shadowEmail, runs,
+    // Warning days: what is in force, which rows were changed from the standard, and each person's own choice.
+    tiers: tiers.defaults, tiers_custom: { major: !!tiers.saved.major, minor: !!tiers.saved.minor }, standard_tiers: DEFAULT_TIERS,
+    me: by.id, my_tiers: tiers.userTiers[by.id] || null, user_tiers: tiers.userTiers,
     // Phone numbers stay on the server; the screen only needs to know whether a text can reach the person.
     candidates: adminsOf(users).map(u => ({ id: String(u.id), name: u.name, email: u.email || null, user_type: u.user_type, has_phone: !!u.phone })),
   };
@@ -388,11 +489,19 @@ export default async (request) => {
       case 'unacknowledgeDate': return done(await acknowledge(db, by, body.id, false));
       case 'setDateOwners':     return done(await setDateOwners(db, by, body.id, body.user_ids));
       case 'setAlertOwners':    return done(await setAlertOwners(db, by, body.user_ids));
-      case 'alertSettings':     return json(200, { ok: true, ...(await alertSettings(db)) });
+      case 'setDateTiers':      return done(await setDateTiers(db, by, body.id, body.tiers));
+      case 'setAlertTiers':     return done(await setAlertTiers(db, by, body));
+      case 'setMyAlertTiers':   return done(await setMyAlertTiers(db, by, body.tiers));
+      case 'alertSettings':     return json(200, { ok: true, ...(await alertSettings(db, by)) });
       case 'alertPreview':      return json(200, { ok: true, preview: await previewAlerts({ db }) });
+      // The caller's own calendar link (pm-lib/calendar-feed.mjs). History is written there.
+      case 'calendarFeed':       return json(200, { ok: true, ...(await feedStatus(db, by.id)) });
+      case 'createCalendarFeed': return json(200, { ok: true, ...(await createFeed(db, by)) });
+      case 'revokeCalendarFeed': return json(200, { ok: true, ...(await revokeFeed(db, by)) });
       case 'upcomingDates': {
         const today = etDay();
-        return json(200, { ok: true, today, dates: upcomingDates(await rowsOf(db, DATES_SQL), today) });
+        const [all, tiers] = await Promise.all([rowsOf(db, DATES_SQL), loadTierSettings(db)]);
+        return json(200, { ok: true, today, dates: upcomingDates(all, today, UPCOMING_AHEAD_DAYS, tiers.defaults) });
       }
       case 'history':
         if (!isId(body.lease_id)) return json(404, { error: 'not found' });

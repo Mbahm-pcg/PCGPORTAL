@@ -6,7 +6,7 @@ const COMMON = `id bigserial PRIMARY KEY, created_at timestamptz NOT NULL DEFAUL
   updated_at timestamptz NOT NULL DEFAULT now(), updated_by text`;
 export const PM_TABLES = ['pm_properties', 'pm_leases', 'pm_amendments', 'pm_rent_steps', 'pm_dates',
   'pm_clauses', 'pm_contacts', 'pm_lease_contacts', 'pm_documents', 'pm_notes', 'pm_history',
-  'pm_settings', 'pm_date_alerts', 'pm_alert_runs'];
+  'pm_settings', 'pm_date_alerts', 'pm_alert_runs', 'pm_calendar_tokens'];
 
 export function ensureTables(db) {
   if (!ready) ready = create(db).catch((e) => { ready = null; throw e; });
@@ -77,4 +77,10 @@ async function create(db) {
   await db.query(`CREATE TABLE IF NOT EXISTS pm_alert_runs (id bigserial PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(),
     day date NOT NULL, kind text NOT NULL, mode text NOT NULL, sent boolean NOT NULL DEFAULT false, summary jsonb)`);
   await db.query(`CREATE INDEX IF NOT EXISTS pm_alert_runs_at ON pm_alert_runs (at DESC)`);
+
+  // Calendar feed links (pm-lib/calendar-feed.mjs). token_hash = SHA-256 hex of the link's token; the
+  // token itself is never stored. One live (not revoked) link per user.
+  await db.query(`CREATE TABLE IF NOT EXISTS pm_calendar_tokens (id bigserial PRIMARY KEY, user_id text NOT NULL,
+    token_hash text NOT NULL UNIQUE, created_at timestamptz NOT NULL DEFAULT now(), last_used_at timestamptz, revoked_at timestamptz)`);
+  await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS pm_calendar_tokens_live ON pm_calendar_tokens (user_id) WHERE revoked_at IS NULL`);
 }

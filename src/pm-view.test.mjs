@@ -94,3 +94,18 @@ test('counterparty and side follow the direction', () => {
   assert.equal(counterparty(lease({ direction: 'receivable' })), 'Example Donuts LLC');
   assert.equal(sideLabel(lease({ direction: 'receivable' })), 'Pays us');
 });
+
+// ── Dates set automatically from a lease date ────────────────────────────────────────────────────
+import { anchorPhrase, anchoredDeadline as viewAnchoredDeadline } from './pm-view.mjs';
+test('anchorPhrase says the rule in plain words', () => {
+  assert.equal(anchorPhrase('expiration', -270), '270 days before the expiration date');
+  assert.equal(anchorPhrase('commencement', 30), '30 days after the lease start date');
+  assert.equal(anchorPhrase('rent_commencement', 1), '1 day after the rent start date');
+  assert.equal(anchorPhrase('possession', 0), 'on the possession date');
+  assert.equal(anchorPhrase('none', -270), '');
+  assert.equal(anchorPhrase('expiration', null), '');
+  assert.equal(anchorPhrase('expiration', 1.5), '');
+});
+test('the screen works the date out with the server\'s own arithmetic', () => {
+  assert.equal(viewAnchoredDeadline({ expiration_date: '2030-12-31' }, 'expiration', -270), '2030-04-05');
+});

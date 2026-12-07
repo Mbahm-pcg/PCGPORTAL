@@ -228,6 +228,9 @@ netlify/functions/
                                 pm-lib/alerts.mjs, delivery in pm-lib/alerts-run.mjs. Sends nothing until default
                                 owners are picked (Property Management › Alert settings) AND `PM_ALERTS_LIVE` is set.
                                 Sent-state lives in `pm_date_alerts` per mode, so a shadow trial can't use up real alerts.
+  pm-calendar.mjs             — GET ?t=<64 hex>: per-user ICS feed of the dates that user owns (v23.63). Token stored as a
+                                sha256 hash in pm_calendar_tokens; role re-read on every request; 404 on anything invalid.
+                                Logic in pm-lib/calendar-feed.mjs + pm-lib/ics.mjs. Created/revoked via pm.mjs calendar* actions.
   pm-lib/                     — schema.mjs (`ensureTables`), access.mjs, clean.mjs, import-map.mjs (Occupier
                                 CSV → records), import-build.mjs (whole export → import payload)
   # ── Construction / Projects (Philadelphia open data) ──
@@ -408,7 +411,11 @@ Tables: `users`, `tickets`, `ticket_comments`, `business_cases`, `chat_messages`
   `netlify/functions/pm-lib/schema.mjs`, not in `db/schema.ts`): `pm_properties`, `pm_leases`
   (`direction` = payable | receivable; `occupier_id` UNIQUE), `pm_amendments`, `pm_rent_steps`, `pm_dates`,
   `pm_clauses`, `pm_contacts`, `pm_lease_contacts`, `pm_documents`, `pm_notes`, `pm_history` (append-only),
-  plus `pm_settings`, `pm_date_alerts`, `pm_alert_runs` for alerts.
+  plus `pm_settings`, `pm_date_alerts`, `pm_alert_runs` for alerts and `pm_calendar_tokens` for calendar links.
+  Warning days: `pm_settings` keys `alert_tiers` ({major, minor}) and `alert_user_tiers` ({userId: days[]}); per-date `pm_dates.warning_tiers`.
+  Automatic dates: `pm_dates.anchor` (commencement | rent_commencement | possession | expiration) + `offset_days`; rules in pm-lib/anchors.mjs,
+  recomputed inside saveLease for open, non-overridden dates only. Digest "what changed" wording in pm-lib/changes.mjs.
+  Alert links open `/property?lease=<id>`.
   They hold live data (61 Rao Group leases imported from Occupier 2026-12-06): schema changes must be additive.
   Rows are read as `to_jsonb(t)` so dates arrive as ISO strings and money as numbers.
 

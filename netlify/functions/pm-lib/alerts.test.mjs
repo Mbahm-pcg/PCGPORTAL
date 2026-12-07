@@ -360,3 +360,156 @@ test('wording', () => {
   assert.equal(reasonPhrase({ kind: 'repeat', tier: 30, tierKey: '30', escalated: false }), 'Weekly reminder');
   assert.equal(reasonPhrase({ kind: 'escalation', tier: 90, tierKey: '90', escalated: true }), 'Not acknowledged for 7 days');
 });
+
+// ── Editable warning days ────────────────────────────────────────────────────────────────────────
+import { DEFAULT_TIERS, cleanTiers, tierDefaults, cleanUserTiers, wantsAlert, describeDates } from './alerts.mjs';
+
+test('cleanTiers: whole numbers 1 to 3650, at most 12, duplicates dropped, largest first', () => {
+  assert.deepEqual(cleanTiers([30, 90, '7', 90]), { ok: true, value: [90, 30, 7] });
+  assert.deepEqual(cleanTiers(null), { ok: true, value: [] });
+  assert.deepEqual(cleanTiers([]), { ok: true, value: [] });
+  assert.equal(cleanTiers([1, 3650]).ok, true);
+  for (const bad of [[0], [3651], [-5], [1.5], ['ten'], [null], 'x', { 0: 30 }, [[30]], [true]]) assert.equal(cleanTiers(bad).ok, false, JSON.stringify(bad));
+  assert.equal(cleanTiers(Array.from({ length: 12 }, (_, i) => i + 1)).ok, true);
+  assert.equal(cleanTiers(Array.from({ length: 13 }, (_, i) => i + 1)).ok, false);
+});
+
+test('tierDefaults: a saved list wins for its class; anything unusable falls back to the standard days', () => {
+  assert.deepEqual(tierDefaults(null), { major: MAJOR_TIERS, minor: MINOR_TIERS });
+  assert.deepEqual(tierDefaults({}), { major: MAJOR_TIERS, minor: MINOR_TIERS });
+  assert.deepEqual(tierDefaults({ user_ids: ['1'] }), { major: MAJOR_TIERS, minor: MINOR_TIERS });
+  assert.deepEqual(tierDefaults({ major: [120, 400, 120], minor: null }), { major: [400, 120], minor: MINOR_TIERS });
+  assert.deepEqual(tierDefaults({ major: [], minor: ['x', 0, 45] }), { major: MAJOR_TIERS, minor: [45] });
+  assert.deepEqual(DEFAULT_TIERS, { major: MAJOR_TIERS, minor: MINOR_TIERS });
+});
+
+test('saved defaults are used by every rule the same way, and a date\'s own list still wins', () => {
+  const saved = { major: [120, 45], minor: [20] };
+  const d = option({ notice_end: plus(100) });
+  const deposit = { id: 2, lease_id: 10, lease_status: 'active', type: 'Rent Deposit Return', effective_date: plus(15), status: 'open' };
+  // With nothing saved (or the argument left out) the standard days apply, exactly as before.
+  assert.deepEqual(tiersFor(d), MAJOR_TIERS);
+  assert.deepEqual(tiersFor(d, undefined), MAJOR_TIERS);
+  assert.deepEqual(tiersFor(d, tierDefaults(null)), MAJOR_TIERS);
+  assert.equal(tierOf(d, TODAY).tierKey, '180');
+  // Saved defaults.
+  assert.deepEqual(tiersFor(d, saved), [120, 45]);
+  assert.deepEqual(tiersFor(deposit, saved), [20]);
+  assert.equal(tierOf(d, TODAY, saved).tierKey, '120');
+  assert.equal(ackKey(d, TODAY, saved), `${plus(100)}:120`);
+  assert.equal(one(d, {}, TODAY).tierKey, '180');
+  assert.equal(dueAlerts([d], {}, TODAY, saved)[0].tierKey, '120');
+  assert.equal(dueAlerts([deposit], {}, TODAY, saved)[0].tierKey, '20');
+  assert.equal(dueAlerts([deposit], {}, TODAY)[0].tierKey, '30');
+  // A date further out than the saved list is not due, though the standard list would have fired.
+  assert.equal(dueAlerts([option({ notice_end: plus(300) })], {}, TODAY, saved).length, 0);
+  assert.equal(dueAlerts([option({ notice_end: plus(300) })], {}, TODAY).length, 1);
+  // The date's own days beat both.
+  const own = option({ notice_end: plus(100), warning_tiers: [200, 10] });
+  assert.deepEqual(tiersFor(own, saved), [200, 10]);
+  assert.equal(dueAlerts([own], {}, TODAY, saved)[0].tierKey, '200');
+});
+
+test('an acknowledgement and the "what is due" list agree under saved defaults', () => {
+  const saved = { major: [120, 45], minor: [20] };
+  const d = option({ notice_end: plus(100), status: 'acknowledged', acknowledged_at: '2027-03-01T15:00:00Z', acknowledged_key: ackKey(option({ notice_end: plus(100) }), TODAY, saved) });
+  assert.equal(isAcknowledged(d, TODAY, saved), true);
+  assert.equal(dueAlerts([d], {}, TODAY, saved).length, 0);
+  assert.equal(describeDates([d], TODAY, saved)[0].acknowledged, true);
+  assert.deepEqual(describeDates([d], TODAY, saved)[0].tiers, [120, 45]);
+  // The same stored key under the standard days covers a different tier ('180'), so it is not current there.
+  assert.equal(isAcknowledged(d, TODAY), false);
+  // Next tier under the saved list: the acknowledgement no longer covers it and the alert fires.
+  const later = plus(60);
+  assert.equal(isAcknowledged(d, later, saved), false);
+  assert.equal(dueAlerts([d], {}, later, saved)[0].tierKey, '45');
+  // The digest lists by the same days.
+  const g = buildDigest({ dates: [d], leases: [], today: TODAY, tierDefaults: saved });
+  assert.equal(g.dueSoon.length, 0);
+  assert.equal(buildDigest({ dates: [d], leases: [], today: plus(20), tierDefaults: saved }).dueSoon[0].tier, 120);
+});
+
+test('cleanUserTiers keeps numeric user ids with a usable list', () => {
+  assert.deepEqual(cleanUserTiers({ 1: [30, 90], 2: [], abc: [30], 3: 'x', user_ids: ['1', '2'] }), { 1: [90, 30] });
+  assert.deepEqual(cleanUserTiers(null), {});
+  assert.deepEqual(cleanUserTiers([[30]]), {});
+});
+
+test('a personal choice only holds back first warnings at other day counts', () => {
+  const mine = [90, 30, 7];
+  assert.equal(wantsAlert({ kind: 'tier', tier: 180, escalated: false }, mine), false);
+  assert.equal(wantsAlert({ kind: 'tier', tier: 90, escalated: false }, mine), true);
+  assert.equal(wantsAlert({ kind: 'tier', tier: 180, escalated: false }, []), true);        // no choice made
+  assert.equal(wantsAlert({ kind: 'tier', tier: 180, escalated: false }, undefined), true);
+  assert.equal(wantsAlert({ kind: 'repeat', tier: 14, escalated: false }, mine), true);     // weekly reminder
+  assert.equal(wantsAlert({ kind: 'tier', tier: null, tierKey: 'overdue', escalated: false }, mine), true); // deadline passed
+  assert.equal(wantsAlert({ kind: 'escalation', tier: 180, escalated: true }, mine), true);
+  assert.equal(wantsAlert({ kind: 'tier', tier: 180, escalated: true }, mine), true);       // already escalated
+});
+
+test('planRecipients: one owner filtered out still leaves the alert going to the other; all filtered = quiet', () => {
+  const USERS2 = [
+    { id: 1, name: 'Alex Rivera', user_type: 'executive', active: true },
+    { id: 2, name: 'Jordan Blake', user_type: 'executive', active: true },
+    { id: 3, name: 'Casey Moore', user_type: 'it', active: true },
+  ];
+  const due = dueAlerts([option({ id: 1, notice_end: plus(200) }), option({ id: 2, notice_end: plus(80) })], {}, TODAY); // 270-day and 90-day warnings
+  const plan = planRecipients(due, ['1', '2'], USERS2, { 1: [90, 30, 7] });
+  const got = Object.fromEntries(plan.recipients.map(b => [b.user.name, b.items.map(a => a.date.id)]));
+  assert.deepEqual(got, { 'Alex Rivera': [2], 'Jordan Blake': [2, 1] });
+  const far = due.find(a => a.date.id === 1);
+  assert.deepEqual(far.recipientIds, ['2']);
+  assert.deepEqual(far.skippedIds, ['1']);
+  assert.equal(plan.quiet.length, 0);
+  // Both owners chose days that leave the 270-day warning out: nobody is sent it, and it is listed as quiet.
+  const due2 = dueAlerts([option({ id: 1, notice_end: plus(200) })], {}, TODAY);
+  const both = planRecipients(due2, ['1', '2'], USERS2, { 1: [90], 2: [30] });
+  assert.equal(both.recipients.length, 0);
+  assert.deepEqual(both.quiet.map(a => a.date.id), [1]);
+  assert.equal(both.unowned.length, 0);
+  // Without a fourth argument nothing is filtered (the behaviour before personal choices existed).
+  assert.equal(planRecipients(dueAlerts([option({ notice_end: plus(200) })], {}, TODAY), ['1', '2'], USERS2).recipients.length, 2);
+});
+
+test('quiet state: the tier counts as handled, but the "nobody acknowledged" clock does not start', () => {
+  const a = one(option({ notice_end: plus(200) }));
+  assert.deepEqual(a.nextState, { deadline: plus(200), alerted_tiers: ['270'], last_alert_on: TODAY, alert_since: TODAY, escalated_on: null });
+  assert.deepEqual(a.quietState, { deadline: plus(200), alerted_tiers: ['270'], last_alert_on: TODAY, alert_since: null, escalated_on: null });
+  // Recorded quietly: not offered again, and no escalation eight days on.
+  const later = plus(8);
+  assert.equal(one(option({ notice_end: plus(200) }), { 1: a.quietState }, later), null);
+  // Recorded as sent: eight days on with no acknowledgement it escalates.
+  assert.equal(one(option({ notice_end: plus(200) }), { 1: a.nextState }, later).kind, 'escalation');
+  // A stretch that was already running keeps its start date.
+  const running = one(option({ notice_end: plus(170) }), { 1: { deadline: plus(170), alerted_tiers: ['270'], last_alert_on: plus(-3), alert_since: plus(-3), escalated_on: null } });
+  assert.equal(running.kind, 'tier');
+  assert.equal(running.quietState.alert_since, plus(-3));
+  // Inside 30 days the weekly reminder still comes after a quiet first warning.
+  const near = one(option({ notice_end: plus(25) }));
+  const week = plus(7);
+  const again = one(option({ notice_end: plus(25) }), { 1: near.quietState }, week);
+  assert.equal(again.kind, 'repeat');
+  assert.equal(again.nextState.alert_since, week);
+});
+
+test('weekly digest: leases not yet verified and insurance past its deadline', () => {
+  const dates = [
+    { id: 1, lease_id: 10, lease_status: 'active', type: 'Insurance Certificate Renewal', effective_date: plus(-4), status: 'open' },
+    { id: 2, lease_id: 10, lease_status: 'active', type: 'Tenant insurance due', effective_date: plus(-20), status: 'acknowledged' },
+    { id: 3, lease_id: 10, lease_status: 'active', type: 'Insurance Certificate Renewal', effective_date: plus(-9), status: 'done' },      // settled
+    { id: 4, lease_id: 10, lease_status: 'active', type: 'Insurance Certificate Renewal', effective_date: plus(12), status: 'open' },       // not due yet
+    { id: 5, lease_id: 10, lease_status: 'active', type: 'Tax Appeal Deadline', effective_date: plus(-4), status: 'open' },                // not insurance
+    { id: 6, lease_id: 12, lease_status: 'expired', type: 'Insurance Certificate Renewal', effective_date: plus(-4), status: 'open' },      // lease not live
+  ];
+  const leases = [
+    { id: 10, name: 'Maple Court Unit 4', status: 'active', doc_count: 1, verified_at: null },
+    { id: 11, name: 'Harbor Row Pad B', status: 'committed', doc_count: 1 },
+    { id: 12, name: 'Old Mill Lot', status: 'expired', doc_count: 1, verified_at: null },
+    { id: 13, name: 'Deleted Place', status: 'active', doc_count: 1, verified_at: null, deleted_at: '2027-01-01T00:00:00Z' },
+    { id: 14, name: 'Cedar Plaza', status: 'active', doc_count: 1, verified_at: '2027-02-01T12:00:00Z' },
+  ];
+  const g = buildDigest({ dates, leases, today: TODAY });
+  assert.deepEqual(g.problems.insuranceExpired.map(r => r.id), [1, 2]);   // most recent first
+  assert.deepEqual(g.problems.unverified.map(l => l.id), [10, 11]);
+  assert.deepEqual(g.changes, { groups: [], total: 0, shown: 0, more: 0 });
+});

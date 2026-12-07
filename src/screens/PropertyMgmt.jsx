@@ -5,7 +5,9 @@ import { O, btn, card, inp, pill, thCell, tdCell, microLabel, sectionTitle, FONT
 import { pmCall, pmUploadDoc, pmDownloadDoc } from '../pm-api.mjs';
 import { PropertyImport } from './PropertyImport.jsx';
 import { UpcomingDates, AlertSettings, DateAck, DateOwners } from './PropertyAlerts.jsx';
-import { fmtDate, fmtStamp, daysUntil, todayIso, leaseFlags, FLAG_LABELS, filterLeases, sortLeases, totals, counterparty, sideLabel } from '../pm-view.mjs';
+import { DateWarnings } from './PropertyWarnings.jsx';
+import { DateEditor } from './PropertyDateEditor.jsx';
+import { fmtDate, fmtStamp, daysUntil, todayIso, leaseFlags, FLAG_LABELS, filterLeases, sortLeases, totals, counterparty, sideLabel, anchorPhrase } from '../pm-view.mjs';
 
 const { useEffect, useState, useMemo, useCallback, useRef } = React;
 
@@ -38,6 +40,15 @@ export function PropertyMgmt({ th, user }) {
     try { setData(await pmCall('list')); } catch (e) { setError(e.message); }
   }, []);
   useEffect(() => { load(); }, [load]);
+  // A link in an alert email, text or notification: /property?lease=123 opens that lease. The
+  // "?lease=" is then taken off the address, so going back to the list and refreshing stays on the list.
+  useEffect(() => {
+    let want = null;
+    try { want = new URLSearchParams(window.location.search).get('lease'); } catch {}
+    if (!want || !/^[1-9]\d{0,17}$/.test(want)) return;
+    setOpenId(Number(want));
+    try { window.history.replaceState(window.history.state, '', window.location.pathname); } catch {}
+  }, []);
 
   if (openId) return <LeasePage th={th} id={openId} onBack={() => { setOpenId(null); load(); }} />;
   if (importing) return <PropertyImport th={th} onClose={() => { setImporting(false); load(); }} onChanged={load} />;
@@ -243,7 +254,7 @@ function LeasePage({ th, id, onBack }) {
       </div>
 
       <div style={{ ...card(th), padding: '1rem' }}>
-        {tab === 'Summary' && <Summary th={th} lease={lease} busy={busy} act={act} />}
+        {tab === 'Summary' && <Summary th={th} lease={lease} dates={d.dates} busy={busy} act={act} />}
         {tab === 'Rent' && <Rent th={th} d={d} busy={busy} act={act} />}
         {tab === 'Dates' && <Dates th={th} d={d} today={today} busy={busy} act={act} />}
         {tab === 'Clauses' && <Clauses th={th} clauses={d.clauses} />}
@@ -256,9 +267,11 @@ function LeasePage({ th, id, onBack }) {
   );
 }
 
-function Summary({ th, lease, busy, act }) {
+function Summary({ th, lease, dates, busy, act }) {
   const [edit, setEdit] = useState(null);
   const [problems, setProblems] = useState([]);
+  const [moved, setMoved] = useState([]); // dates the last save moved because they are set automatically from a lease date
+  const follows = (dates || []).filter(x => x.anchor && x.anchor !== 'none' && !x.manual_override && x.status === 'open' && x.offset_days != null).length;
   const show = (key, kind) => {
     const v = lease[key];
     if (kind === 'date') return fmtDate(v);
@@ -282,8 +295,9 @@ function Summary({ th, lease, busy, act }) {
     const changes = { id: lease.id };
     for (const [key] of FIELDS) changes[key] = edit[key] === '' ? null : edit[key];
     changes.description = edit.description || null;
-    const err = await act(() => pmCall('saveLease', { lease: changes }));
-    if (err) setProblems(err.problems || []); else { setEdit(null); setProblems([]); }
+    let reply = null;
+    const err = await act(async () => { reply = await pmCall('saveLease', { lease: changes }); });
+    if (err) setProblems(err.problems || []); else { setEdit(null); setProblems([]); setMoved(reply?.recomputed || []); }
   };
 
   return (
@@ -295,6 +309,13 @@ function Summary({ th, lease, busy, act }) {
         </>) : <button style={ghost(th)} onClick={() => setEdit({ ...lease, description: lease.description || '' })}>Edit</button>}
       </div>
       {edit && lease.verified_at && <div style={{ fontSize: '0.78rem', color: AMBER, marginBottom: '0.5rem' }}>Changing a date or the rent will mark this lease as not verified.</div>}
+      {edit && follows > 0 && <div style={{ fontSize: '0.78rem', color: th.muted, marginBottom: '0.5rem' }}>{follows} date{follows === 1 ? ' on the Dates tab is' : 's on the Dates tab are'} set automatically from this lease's dates and will move if you change them.</div>}
+      {!edit && moved.length > 0 && (
+        <div role="status" style={{ borderLeft: `3px solid ${BLUE}`, padding: '0.5rem 0.8rem', marginBottom: '0.6rem', color: th.text, fontSize: '0.85rem' }}>
+          <b>{moved.length} date{moved.length === 1 ? ' was' : 's were'} moved to match.</b>
+          {moved.map(m => <div key={m.id} style={{ color: th.muted, fontSize: '0.8rem' }}>{m.type}: {m.field === 'notice_end' ? 'notice deadline' : 'effective date'} {fmtDate(m.before)} → {fmtDate(m.after)}</div>)}
+        </div>
+      )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '0.75rem 1rem' }}>
         {FIELDS.map(([key, label, kind]) => (
           <label key={key} style={{ display: 'block' }}>
@@ -371,11 +392,17 @@ function Dates({ th, d, today, busy, act }) {
   const setStatus = (x, status) => act(() => (status === 'acknowledged' ? pmCall('acknowledgeDate', { id: x.id })
     : x.status === 'acknowledged' && status === 'open' ? pmCall('unacknowledgeDate', { id: x.id })
     : pmCall('saveDate', { date: { id: x.id, status } })));
-  if (!d.dates.length) return <div style={{ color: th.muted }}>No critical dates on this lease.</div>;
+  // The add / edit form: null = closed, 'new' = adding, otherwise the date being edited.
+  const [editing, setEditing] = useState(null);
+  const saveDate = async (payload) => { const err = await act(() => pmCall('saveDate', { date: payload })); if (!err) setEditing(null); return err; };
+  const editor = editing && <DateEditor key={editing === 'new' ? 'new' : editing.id} th={th} lease={d.lease} date={editing === 'new' ? null : editing} busy={busy} onSave={saveDate} onCancel={() => setEditing(null)} />;
+  const addButton = !editing && <button style={ghost(th, { marginTop: '0.6rem' })} onClick={() => setEditing('new')}>Add a date</button>;
+  if (!d.dates.length) return <div><div style={{ color: th.muted }}>No critical dates on this lease.</div>{addButton}{editor}</div>;
   return (
+    <div>
     <div style={{ overflowX: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-        <thead><tr><th style={thCell(th)}>Type</th><th style={thCell(th)}>Notice opens</th><th style={thCell(th)}>Notice deadline</th><th style={thCell(th)}>Effective</th><th style={thCell(th)}>Days left</th><th style={thCell(th)}>Status</th><th style={thCell(th)}>Acknowledged</th><th style={thCell(th)}>Alert owners</th></tr></thead>
+        <thead><tr><th style={thCell(th)}>Type</th><th style={thCell(th)}>Notice opens</th><th style={thCell(th)}>Notice deadline</th><th style={thCell(th)}>Effective</th><th style={thCell(th)}>Days left</th><th style={thCell(th)}>Status</th><th style={thCell(th)}>Acknowledged</th><th style={thCell(th)}>Alert owners</th><th style={thCell(th)}>Warnings</th><th style={thCell(th)} /></tr></thead>
         <tbody>
           {d.dates.map(x => {
             const left = daysUntil(x.notice_end || x.effective_date, today);
@@ -383,7 +410,9 @@ function Dates({ th, d, today, busy, act }) {
             const color = quiet || left === null ? th.muted : left < 0 ? RED : left <= 90 ? AMBER : th.text;
             return (
               <tr key={x.id} style={{ borderTop: `1px solid ${th.cardBorder}` }}>
-                <td style={tdCell(th)}><b>{x.type}</b>{x.description && <div style={{ color: th.muted, fontSize: '0.75rem', maxWidth: 420 }}>{x.description}</div>}</td>
+                <td style={tdCell(th)}><b>{x.type}</b>{x.description && <div style={{ color: th.muted, fontSize: '0.75rem', maxWidth: 420 }}>{x.description}</div>}
+                  {anchorPhrase(x.anchor, x.offset_days) && <div style={{ color: x.manual_override ? AMBER : BLUE, fontSize: '0.72rem' }}>
+                    {x.manual_override ? 'Changed by hand, so it no longer moves with the lease' : `Set automatically: ${anchorPhrase(x.anchor, x.offset_days)}`}</div>}</td>
                 <td style={tdCell(th)}>{fmtDate(x.notice_start)}</td><td style={tdCell(th)}>{fmtDate(x.notice_end)}</td><td style={tdCell(th)}>{fmtDate(x.effective_date)}</td>
                 <td style={tdCell(th, { color, fontWeight: 700 })}>{left === null ? '—' : left < 0 ? `${-left} days ago` : left}</td>
                 <td style={tdCell(th)}>
@@ -396,11 +425,16 @@ function Dates({ th, d, today, busy, act }) {
                   onAck={() => setStatus(x, 'acknowledged')} onUndo={() => setStatus(x, 'open')} /></td>
                 <td style={tdCell(th)}><DateOwners th={th} date={x} settings={settings} busy={busy}
                   onSave={(dt, ids) => act(() => pmCall('setDateOwners', { id: dt.id, user_ids: ids }))} /></td>
+                <td style={tdCell(th)}><DateWarnings th={th} date={x} busy={busy}
+                  onSave={(dt, tiers) => act(() => pmCall('setDateTiers', { id: dt.id, tiers }))} /></td>
+                <td style={tdCell(th, { textAlign: 'right' })}><button style={ghost(th)} disabled={busy} aria-label={`Edit ${x.type}`} onClick={() => setEditing(x)}>Edit</button></td>
               </tr>
             );
           })}
         </tbody>
       </table>
+    </div>
+    {addButton}{editor}
     </div>
   );
 }
@@ -559,7 +593,7 @@ function History({ th, leaseId }) {
   if (!rows.length) return <div style={{ color: th.muted }}>No changes recorded yet.</div>;
   const val = (v) => (v === null || v === undefined || v === '' ? 'empty' : typeof v === 'object' ? JSON.stringify(v) : String(v));
   return rows.map(h => {
-    const keys = h.action === 'update' ? Object.keys(h.after || {}) : [];
+    const keys = ['update', 'recompute', 'tiers'].includes(h.action) ? Object.keys(h.after || {}).filter(k => !(h.action === 'recompute' && k === 'anchor')) : [];
     return (
       <div key={h.id} style={{ borderTop: `1px solid ${th.cardBorder}`, padding: '0.5rem 0' }}>
         <div style={{ color: th.text, fontSize: '0.85rem' }}>

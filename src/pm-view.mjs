@@ -114,3 +114,18 @@ export function fmtStamp(v) {
   const t = v ? new Date(v) : null;
   return t && !Number.isNaN(t.getTime()) ? t.toLocaleDateString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }) : '—';
 }
+
+// ── Dates set automatically from a lease date ────────────────────────────────────────────────────
+// The arithmetic is the server's own (netlify/functions/pm-lib/anchors.mjs, pure), so the date the
+// editor shows before saving is the date the server will store.
+export { ANCHOR_FIELDS, ANCHOR_LABELS, addDays, anchoredDeadline, deadlineField } from '../netlify/functions/pm-lib/anchors.mjs';
+
+const ANCHOR_PHRASES = { expiration: 'the expiration date', commencement: 'the lease start date', rent_commencement: 'the rent start date', possession: 'the possession date' };
+/** "270 days before the expiration date", "30 days after the lease start date", "on the possession date"; '' when there is no rule. */
+export function anchorPhrase(anchor, offsetDays) {
+  const what = ANCHOR_PHRASES[anchor];
+  const n = Number(offsetDays);
+  if (!what || offsetDays === null || offsetDays === undefined || offsetDays === '' || !Number.isInteger(n)) return '';
+  if (n === 0) return `on ${what}`;
+  return `${Math.abs(n)} day${Math.abs(n) === 1 ? '' : 's'} ${n < 0 ? 'before' : 'after'} ${what}`;
+}

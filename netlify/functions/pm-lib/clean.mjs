@@ -13,7 +13,8 @@ export const DIRECTIONS = ['payable', 'receivable'];
 export const OWNERSHIPS = ['leased', 'owned', 'ground_lease', 'sublease'];
 export const LEASE_STATUSES = ['active', 'committed', 'expired', 'terminated'];
 export const DATE_STATUSES = ['open', 'acknowledged', 'exercised', 'declined', 'done'];
-export const DATE_ANCHORS = ['commencement', 'expiration', 'none'];
+// Which lease date a critical date is counted from (pm-lib/anchors.mjs); 'none' = a fixed date.
+export const DATE_ANCHORS = ['commencement', 'expiration', 'rent_commencement', 'possession', 'none'];
 export const RENT_STEP_KINDS = ['base', 'abatement', 'option'];
 export const RENT_STEP_SOURCES = ['occupier', 'ai', 'manual'];
 
@@ -218,7 +219,7 @@ export function cleanDate(input) {
   c.str('type', { required: true });
   c.str('description', { max: LONG });
   c.oneOf('anchor', DATE_ANCHORS, { fallback: 'none' });
-  c.int('offset_days');
+  c.int('offset_days', { min: -36500, max: 36500 });
   c.date('notice_start'); c.date('notice_end'); c.date('effective_date');
   if (!c.value.notice_start && !c.value.notice_end && !c.value.effective_date) c.bad('date');
   c.order('notice_start', 'notice_end');

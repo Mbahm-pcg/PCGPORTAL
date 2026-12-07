@@ -127,12 +127,14 @@ test('digest: one email to the default owners; shadow sends it to the shadow add
 });
 
 // ── The whole job against a stand-in database ────────────────────────────────────────────────────
-function fakeDb({ dates = [date(1, 200), date(2, 10)], ownerIds = ['1', '2'], state = [], digestSent = false } = {}) {
+function fakeDb({ dates = [date(1, 200), date(2, 10)], ownerIds = ['1', '2'], state = [], digestSent = false, settings = {}, history = [] } = {}) {
   const writes = [];
   const db = {
     writes,
     query: async (text, params = []) => {
       if (/^\s*(CREATE|ALTER)/i.test(text)) return [];
+      if (/FROM pm_history h/.test(text)) return history.map(r => ({ r }));
+      if (/SELECT key, value FROM pm_settings/.test(text)) return Object.entries(settings).filter(([key]) => params[0].includes(key)).map(([key, value]) => ({ key, value }));
       if (/FROM pm_dates d LEFT JOIN/.test(text)) return dates.map(r => ({ r }));
       if (/FROM pm_leases l/.test(text)) return LEASES.map(r => ({ r }));
       if (/FROM pm_date_alerts/.test(text)) return state.filter(s => s.mode === params[0]).map(r => ({ r }));
@@ -223,4 +225,114 @@ test('preview: says what would go out and to whom, and touches nothing', async (
   assert.equal(JSON.stringify(p).includes('2155550101'), false); // no phone numbers leave the server
   assert.equal(p.digest.no_documents.length, 1);
   assert.equal(db.writes.length, 0);
+});
+
+// ── Warning days, personal choices, links, the push count, the digest additions ──────────────────
+test('plan: saved warning days decide what is due; nothing saved = the standard days', () => {
+  assert.deepEqual(planRun(inputs(), TODAY).due.map(a => a.tierKey), ['14', '270']);
+  assert.deepEqual(planRun(inputs({ tierDefaults: null, userTiers: null }), TODAY).due.map(a => a.tierKey), ['14', '270']);
+  const p = planRun(inputs({ tierDefaults: { major: [250, 12], minor: [20] } }), TODAY);
+  assert.deepEqual(p.due.map(a => a.tierKey), ['12', '250']);
+  assert.deepEqual(planRun(inputs({ tierDefaults: { major: [100], minor: [20] } }), TODAY).due.map(a => a.date.id), [2]);
+});
+
+test('live: one owner filtered a warning out; the other gets it and the date is still recorded as sent', async () => {
+  const r = recorder();
+  const p = planRun(inputs({ userTiers: { 1: [90, 30, 14, 7] } }), TODAY);     // Alex: no 270-day warnings
+  assert.deepEqual(Object.fromEntries(p.recipients.map(b => [b.user.name, b.items.map(a => a.date.id)])), { 'Alex Rivera': [2], 'Jordan Blake': [2, 1] });
+  const out = await deliverAlerts(p, { mode: 'live', channels: r.channels, blobStore: {} });
+  assert.deepEqual(out.delivered.map(a => a.date.id), [2, 1]);
+  assert.ok(!r.calls.email.find(e => e.to[0] === 'alex@example.com').html.includes('270-day warning'));
+  assert.ok(r.calls.email.find(e => e.to[0] === 'jordan@example.com').html.includes('270-day warning'));
+});
+
+test('job, live: a warning every owner filtered out is sent to nobody, recorded as handled, and does not start the escalation clock', async () => {
+  const db = fakeDb({ settings: { alert_user_tiers: { 1: [14], 2: [14] } } }), r = recorder();
+  const out = await run(db, { PM_ALERTS_LIVE: 'true' }, r);
+  assert.equal(out.due, 2);
+  assert.equal(out.quiet, 1);
+  assert.equal(out.recorded, 2);
+  assert.ok(r.calls.email.filter(e => !/digest/.test(e.subject)).every(e => !e.html.includes('270-day warning') && e.html.includes('14-day warning')));
+  const state = db.writes.filter(w => w.table === 'pm_date_alerts').map(w => w.params);
+  // date 2 (14-day warning, delivered): the unacknowledged stretch starts today. date 1 (270, quiet): it does not.
+  assert.deepEqual(state.map(pm => [pm[0], pm[3], pm[4], pm[5]]), [[2, '["14"]', TODAY, TODAY], [1, '["270"]', TODAY, null]]);
+});
+
+test('job: saved default warning days are read from the settings table', async () => {
+  const db = fakeDb({ settings: { alert_tiers: { major: [250, 12], minor: null } } }), r = recorder();
+  const p = await previewAlerts({ db, env: {}, now: NOW });
+  assert.deepEqual(p.items.map(i => i.reason), ['12-day warning', '250-day warning']);
+  const filtered = await previewAlerts({ db: fakeDb({ settings: { alert_user_tiers: { 2: [14] } } }), env: {}, now: NOW });
+  assert.deepEqual(filtered.items.map(i => [i.date_id, i.recipients, i.skipped]), [[2, ['Alex Rivera', 'Jordan Blake'], []], [1, ['Alex Rivera'], ['Jordan Blake']]]);
+  assert.equal(r.calls.email.length, 0);
+});
+
+test('links open Property Management, on the lease itself where there is one', async () => {
+  const r = recorder();
+  const p = planRun(inputs(), TODAY);
+  await deliverAlerts(p, { mode: 'live', channels: r.channels, blobStore: {} });
+  assert.ok(r.calls.push.every(x => x.url === '/property?lease=10'));
+  assert.ok(r.calls.email[0].html.includes('href="https://uop.peoplecapitalgroup.com/property?lease=10"'));
+  assert.ok(r.calls.email[0].html.includes('href="https://uop.peoplecapitalgroup.com/property"'));
+  assert.match(r.calls.sms[0].message, /Open https:\/\/uop\.peoplecapitalgroup\.com\/property\?lease=10$/);
+  // Dates on two leases: the Property Management screen, not one lease.
+  const r2 = recorder();
+  await deliverAlerts(planRun(inputs({ dates: [date(1, 200), date(2, 10, { lease_id: 11 })] }), TODAY), { mode: 'live', channels: r2.channels, blobStore: {} });
+  assert.ok(r2.calls.push.every(x => x.url === '/property'));
+  // A date that hangs off a property, not a lease: no lease link, and nothing odd in the address.
+  const r3 = recorder();
+  await deliverAlerts(planRun(inputs({ dates: [{ id: 9, lease_id: null, property_id: 3, property_name: 'Sample Parcel', type: 'Tax Appeal Deadline', effective_date: plus(5), status: 'open' }] }), TODAY), { mode: 'live', channels: r3.channels, blobStore: {} });
+  assert.ok(r3.calls.push.every(x => x.url === '/property'));
+  assert.ok(!r3.calls.email[0].html.includes('?lease='));
+});
+
+test('the push count is the devices reached, whatever shape the sender answers in, plus how many people were tried', async () => {
+  const count = async (answer) => {
+    const r = recorder();
+    r.channels.sendPush = async () => answer;
+    const out = await deliverAlerts(planRun(inputs(), TODAY), { mode: 'live', channels: r.channels, blobStore: {} });
+    return [out.pushed, out.push_tried];
+  };
+  assert.deepEqual(await count({ sent: 2 }), [4, 2]);
+  assert.deepEqual(await count({ sent: 0 }), [0, 2]);      // nobody has a device signed up: tried, none reached
+  assert.deepEqual(await count(true), [2, 2]);
+  assert.deepEqual(await count(3), [6, 2]);
+  assert.deepEqual(await count(undefined), [0, 2]);
+  const db = fakeDb(), r = recorder();
+  const out = await run(db, { PM_ALERTS_LIVE: 'true' }, r);
+  assert.equal(out.pushed, 2);
+  assert.equal(out.push_tried, 2);
+  const daily = db.writes.find(w => w.table === 'pm_alert_runs' && w.params[1] === 'daily');
+  assert.equal(JSON.parse(daily.params[4]).pushed, 2);
+});
+
+test('digest email: what changed this week, leases not yet checked, insurance past its deadline', () => {
+  const leases = Array.from({ length: 13 }, (_, i) => ({ id: 20 + i, name: `Sample Lease ${i + 1} <x>`, status: 'active', expiration_date: plus(600), doc_count: 1, verified_at: i === 0 ? '2027-02-01T00:00:00Z' : null, deleted_at: null }));
+  const dates = [date(1, 200), { id: 7, lease_id: 20, lease_name: 'Sample Lease 1 <x>', lease_status: 'active', type: 'Insurance Certificate Renewal', effective_date: plus(-3), status: 'open' }];
+  const history = [
+    { id: 1, at: '2027-02-27T15:00:00Z', entity: 'lease', entity_id: 20, lease_id: 20, lease_name: 'Sample Lease 1 <x>', action: 'update', before: { monthly_base_rent: 4000 }, after: { monthly_base_rent: 4250 }, user_name: 'Alex Rivera' },
+    { id: 2, at: '2027-02-26T15:00:00Z', entity: 'lease', entity_id: 20, lease_id: 20, lease_name: 'Sample Lease 1 <x>', action: 'import', after: { name: 'x' }, user_name: 'Alex Rivera' },
+  ];
+  const p = planRun(inputs({ dates, leases, history }), TODAY);
+  assert.equal(p.digest.problems.unverified.length, 12);
+  assert.deepEqual(p.digest.problems.insuranceExpired.map(x => x.id), [7]);
+  const { html } = buildDigestEmail(p.digest, TODAY);
+  assert.ok(html.includes('Insurance past its deadline (1)'));
+  assert.ok(html.includes('Lease details not yet checked against the documents (12)'));
+  assert.ok(html.includes('Sample Lease 11 &lt;x&gt;') && !html.includes('Sample Lease 12 &lt;x&gt;'));   // the first 10 names
+  assert.ok(html.includes('and 2 more'));
+  assert.ok(html.includes('What changed this week (1)'));
+  assert.ok(html.includes('Rent changed from $4,000.00 to $4,250.00'));
+  assert.ok(!html.includes('<x>'));
+  // Nothing to say: each section still reads "None."
+  const empty = buildDigestEmail(planRun(inputs({ leases: [{ ...LEASES[0], verified_at: '2027-01-01T00:00:00Z' }] }), TODAY).digest, TODAY).html;
+  assert.ok(empty.includes('What changed this week (0)') && empty.includes('Insurance past its deadline (0)'));
+});
+
+test('preview carries the new digest groups', async () => {
+  const p = await previewAlerts({ db: fakeDb({ history: [{ id: 1, at: '2027-02-27T15:00:00Z', entity: 'lease', entity_id: 10, lease_id: 10, lease_name: 'Maple Court <Unit 4>', action: 'verify', user_name: 'Alex Rivera' }] }), env: {}, now: NOW });
+  assert.equal(p.digest.unverified_count, 1);
+  assert.deepEqual(p.digest.unverified.map(l => l.lease_id), [10]);
+  assert.deepEqual(p.digest.insurance_expired, []);
+  assert.deepEqual(p.digest.changes.groups[0].lines, ['Marked verified by Alex Rivera']);
 });
