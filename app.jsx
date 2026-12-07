@@ -5665,6 +5665,13 @@ function AdminLocations({ stores, setStores, districts, user, th, setTab, users,
               <a href={mapsUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize:"0.82rem", color:th.text, textDecoration:"none", display:"block" }}>
                 📍 {s.address}{s.city ? `, ${s.city}` : ""} <span style={{ fontWeight:700, color: s.state==="PA"?"#74c0fc":"#b197fc" }}>{s.state}</span>{s.zip ? " "+s.zip : ""}
               </a>
+              {/* Lease (exec / IT only) */}
+              {isFullAdmin(user) && pmLeases && leasesForStore(s, pmLeases).map(l => (
+                <button key={l.id} onClick={() => openLease(l.id)} title="Open this lease in Property Management"
+                  style={{ alignSelf:"flex-start", fontSize:"0.72rem", fontWeight:700, padding:"0.2rem 0.5rem", marginTop:"0.25rem", marginRight:"0.3rem", borderRadius:8, cursor:"pointer", background:"transparent", color:O, border:`1px solid ${O}` }}>
+                  📄 Lease{l.status !== "active" ? ` (${l.status})` : ""}{l.direction === "receivable" ? " · pays us" : ""}
+                </button>
+              ))}
               {/* Meta */}
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"0.55rem 0.85rem", paddingTop:"0.55rem", borderTop:`1px solid ${th.cardBorder}` }}>
                 {meta("District", s.district ? districtLabel(s.district, { short:true }) : "—")}
@@ -31895,7 +31902,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.66";
+const APP_VERSION = "v23.67";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
