@@ -7,7 +7,6 @@ import { neon } from '@neondatabase/serverless';
 import { requireActiveUser, claimDistricts } from './auth-lib/require-user.js';
 import { STORES, callPaycorProxy } from './tips-report-cron-background.mjs';
 import { syncDistricts } from './_shared/store-status.mjs';
-import { paycorPhoneFor } from './_shared/paycor-phone.mjs';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -123,25 +122,6 @@ export default async (request) => {
       const email = person?.email?.emailAddress || emp?.email?.emailAddress || '';
       const birthDate = person?.demographicData?.birthDate ? String(person.demographicData.birthDate).slice(0, 10) : '';
       return json(200, { ok: true, contact: { address, phone, email, birthDate } });
-    }
-
-    // ── leaderPhones (v23.69) ────────────────────────────────────────────────
-    // exec/IT only, READ-ONLY: { ids: [portal user ids] } (≤ 6 a call; the screen batches) →
-    // each Store Manager / DM / Director's phone from Paycor (_shared/paycor-phone.mjs — phone
-    // only, everything else in the person record dropped). Saving goes through users.mjs
-    // `update` like any phone edit (notify lists follow). One-time fill (user, 2026-12-07);
-    // new accounts get theirs on create.
-    if (action === 'leaderPhones') {
-      if (caller.userType !== 'executive' && caller.userType !== 'it') return json(403, { error: 'Executive or IT only.' });
-      const ids = (Array.isArray(payload.ids) ? payload.ids : []).map(Number).filter(Number.isFinite).slice(0, 6);
-      if (!ids.length) return json(200, { ok: true, rows: [] });
-      const us = await sql`SELECT id, name, paycor_employee_id FROM users
-        WHERE id = ANY(${ids}) AND active IS NOT FALSE AND user_type IN ('manager', 'dm', 'director')`;
-      const rows = await Promise.all(us.map(async (u) => {
-        try { return { id: u.id, ...(await paycorPhoneFor(sql, { name: u.name, paycorEmployeeId: u.paycor_employee_id })) }; }
-        catch (e) { return { id: u.id, found: false, why: 'Paycor did not answer, try again' }; }
-      }));
-      return json(200, { ok: true, rows });
     }
 
     return json(400, { error: `Unknown action: ${action}` });
