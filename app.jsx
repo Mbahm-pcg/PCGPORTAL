@@ -49,6 +49,7 @@ import { makeRenditions, readTakenAt, saveReportCaptions, sha256Hex, fetchPhotoL
 import { CashManagement } from './src/screens/CashManagement.jsx';
 import { AdminDeals } from './src/screens/AdminDeals.jsx';
 import { TipsReportBuilder } from './src/screens/TipsReportBuilder.jsx';
+import { LeaderPhones } from './src/screens/LeaderPhones.jsx';
 import { DistrictAlignmentTool } from './src/screens/DistrictAlignmentTool.jsx';
 import { StoreMap } from './src/screens/StoreMap.jsx';
 import { PropertyMgmt } from './src/screens/PropertyMgmt.jsx';
@@ -3411,6 +3412,14 @@ export const DISTRICTS_SEED = {
 
 // ─── Admin: User Management ──────────────────────────────────────────────────
 
+// v23.69: after creating a Store Manager / DM / Director with no phone, users.mjs fills it from Paycor
+// and says what happened (phoneFromPaycor is null when nothing was tried).
+function paycorPhoneNote(p, name, showAlert) {
+  if (!p || !showAlert) return;
+  if (p.phone) setTimeout(() => showAlert('success', `${name}'s phone was filled in from Paycor: ${p.phone}${p.mobile ? '' : ` (${String(p.type || 'not mobile').toLowerCase()}, may not get texts)`}.`), 400);
+  else setTimeout(() => showAlert('error', `No phone from Paycor for ${name} (${p.why || 'not found'}). Add it by hand in their account.`), 400);
+}
+
 function AdminUsers({ users, setUsers, currentUser, th, showAlert, stores, managerPendingCount, districts, setDistricts, setStores }) {
   // v22.5: District Managers are assigned to a district here, same as managers to a store.
   // The district list comes from Locations → Districts plus any district a store is in.
@@ -3457,6 +3466,7 @@ function AdminUsers({ users, setUsers, currentUser, th, showAlert, stores, manag
 
   // Time-Off Balances (v21.84): balances per user id from our synced Paycor copy.
   const canLinkTimeOff = isFullAdmin(currentUser);
+  const [phonesOpen, setPhonesOpen] = useState(false); // v23.69: Phones from Paycor (exec/IT)
   const [timeOff, setTimeOff] = useState({});
   const [timeOffSync, setTimeOffSync] = useState(null); // last sync run (exec/IT)
   const [timeOffSyncing, setTimeOffSyncing] = useState(false);
@@ -3681,6 +3691,7 @@ function AdminUsers({ users, setUsers, currentUser, th, showAlert, stores, manag
         const json = await res.json().catch(() => ({}));
         if (!res.ok) { showAlert('error', json.error || `Create failed (${res.status})`); return; }
         setUsers(us => [...us, json.user]);
+        paycorPhoneNote(json.phoneFromPaycor, form.name, showAlert);
         if (form.userType === 'dm' && form.district != null && form.district !== '') syncDistrictDm(null, form.district, { name: form.name, email: form.email });
         // json.user is the server's response — correctly stripped of the
         // plaintext password (only password_hash is ever persisted/returned,
@@ -4037,6 +4048,7 @@ function AdminUsers({ users, setUsers, currentUser, th, showAlert, stores, manag
 .ua-act .ua-tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%) translateY(4px); opacity: 0; pointer-events: none; transition: opacity 140ms ease, transform 140ms ease; background: var(--fin-text); color: ${th.card}; font-size: 0.74rem; font-weight: 700; padding: 0.28rem 0.55rem; border-radius: 0.4rem; white-space: nowrap; z-index: 30; }
 .ua-act:hover .ua-tip, .ua-act:focus-visible .ua-tip { opacity: 1; transform: translateX(-50%) translateY(0); }
 @media (prefers-reduced-motion: reduce) { .ua-act .ua-tip { transition: none; } }`}</style>
+      {phonesOpen && <LeaderPhones th={th} users={users} setUsers={setUsers} stores={stores} showAlert={showAlert} onClose={() => setPhonesOpen(false)} />}
       {linkTarget && (
         <TimeOffLinkPicker th={th} target={linkTarget} showAlert={showAlert}
           onClose={() => setLinkTarget(null)} onSaved={() => { setLinkTarget(null); loadTimeOff(); }} />
@@ -4059,6 +4071,13 @@ function AdminUsers({ users, setUsers, currentUser, th, showAlert, stores, manag
             </button>
           )}
           <div style={{ flex:1 }} />
+          {canLinkTimeOff && (
+            <button type="button" className="fin-btn" onClick={() => setPhonesOpen(true)} title="Read Store Manager, DM and Director phone numbers from Paycor and choose which to save"
+              style={{ display:"inline-flex", alignItems:"center", gap:"0.45rem", padding:"0.5rem 0.85rem", minHeight:38, background:th.card, border:`1px solid ${th.cardBorder}`, borderRadius:999, fontSize:"0.82rem", fontWeight:600, color:th.text, cursor:"pointer", fontFamily:FONTS.body }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={th.muted} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" /></svg>
+              Phones from Paycor
+            </button>
+          )}
           {canManageUser(currentUser, { userType: "manager" }) && (
             <button type="button" className="fin-btn fin-lift" onClick={() => openEditPage(null)}
               style={{ ...btn(th, { padding:"0.6rem 1.15rem", fontSize:"0.9rem", minHeight:40 }), display:"inline-flex", alignItems:"center", gap:"0.4rem" }}>
@@ -31916,7 +31935,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.68";
+const APP_VERSION = "v23.69";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -51108,6 +51127,7 @@ function ManagerSyncReviewModal({ pc, item, stores, users, setUsers, currentUser
       const json = await res.json().catch(() => ({}));
       if (!res.ok) { showAlert('error', json.error || `Create failed (${res.status})`); setSaving(false); return; }
       setUsers(us => [...us, json.user]);
+      paycorPhoneNote(json.phoneFromPaycor, payload.name, showAlert);
       logClientEvent(currentUser?.id, currentUser?.userType, 'user_created', { targetName: payload.name, targetRole: 'manager' });
 
       if (existingAccount && !oldAlreadyDeactivated && deactivateOld) {

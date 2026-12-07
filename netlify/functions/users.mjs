@@ -5,6 +5,7 @@ import { sql } from './_shared/db.mjs';
 import { parseDistricts, formatDistricts } from '../../src/director-scope.mjs';
 import { requireActiveUser } from './auth-lib/require-user.js';
 import { hashPassword, validatePasswordComplexity, isSharedDevice } from './auth-lib/passwords.js';
+import { paycorPhoneFor, LEADER_ROLES } from './_shared/paycor-phone.mjs';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -275,6 +276,23 @@ export default async (request) => {
       `;
       if (!row) return reply(409, { error: 'username already exists' });
 
+      // v23.69 (user, 2026-12-07): a new Store Manager / DM / Director saved without a phone gets
+      // their number from Paycor, mobile first (their Paycor link, else one exact active name match).
+      // Best-effort and capped at 12 s: Paycor being slow or not finding them never fails the save.
+      let phoneFromPaycor = null;
+      if (!u.phone && LEADER_ROLES.includes(u.userType)) {
+        try {
+          const r = await Promise.race([
+            paycorPhoneFor(db, { name: u.name, paycorEmployeeId: u.paycorEmployeeId }),
+            new Promise(res => setTimeout(() => res({ found: false, why: 'Paycor took too long' }), 12000)),
+          ]);
+          if (r.found) {
+            await db`UPDATE users SET phone = ${r.phone}, updated_at = now() WHERE id = ${row.id} AND (phone IS NULL OR phone = '')`;
+            phoneFromPaycor = { phone: r.phone, type: r.type, mobile: !!r.mobile };
+          } else phoneFromPaycor = { why: r.why };
+        } catch (e) { phoneFromPaycor = { why: 'Paycor did not answer' }; }
+      }
+
       const [created] = await db`
         SELECT id, username, name, email, phone, role, user_type, district, store_pc,
                active, dark_mode, avatar_url, google_id, last_login, created_at,
@@ -284,7 +302,7 @@ export default async (request) => {
                email_notify, sms_notify, push_notify, aliases, director_districts
         FROM users WHERE id = ${row.id}
       `;
-      return reply(201, { user: toClient(created) });
+      return reply(201, { user: toClient(created), phoneFromPaycor });
     }
 
     // ── UPDATE ──────────────────────────────────────────────────────────────────
