@@ -135,7 +135,7 @@ export function PropertyReview({ th, lease, onChanged }) {
               <div style={{ ...card(th), padding: '0.6rem 0.75rem', marginBottom: '0.6rem' }}>
                 <div style={{ color: th.text, fontSize: '0.86rem', marginBottom: '0.5rem' }}>
                   Approve {counts.safe} term{counts.safe === 1 ? '' : 's'} in one go? Only wording terms whose quote was found on the page and that the AI was confident about.
-                  Dates, rent, deposits and options are never included: you approve those one at a time.
+                  Names, dates, rent, deposits and options are never included: you approve those one at a time.
                 </div>
                 <button style={small(th)} disabled={busy} onClick={approveSafe}>{busy ? 'Approving…' : `Yes, approve ${counts.safe}`}</button>{' '}
                 <button style={ghost(th)} disabled={busy} onClick={() => setAsking(null)}>Cancel</button>

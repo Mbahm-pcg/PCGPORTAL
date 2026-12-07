@@ -228,8 +228,11 @@ test('rent periods and options are matched by what they describe', () => {
 // ── Spec point 7: dates, rent and options are never applied in bulk ─────────────────────────────
 test('dates, money, rent periods and options are marked for one-at-a-time approval; unknown fields too', () => {
   for (const k of ['execution_date', 'possession_date', 'commencement_date', 'rent_commencement_date', 'expiration_date', 'loan_maturity_date',
-    'monthly_base_rent', 'security_deposit', 'rent_step', 'renewal_option', 'not_a_field']) assert.equal(isManualOnly(k), true, k);
-  for (const k of ['lessor', 'co_tenancy', 'signage', 'sqft']) assert.equal(isManualOnly(k), false, k);
+    'monthly_base_rent', 'security_deposit', 'rent_step', 'renewal_option', 'not_a_field',
+    'lessor', 'sqft', 'parcel_id']) assert.equal(isManualOnly(k), true, k);
+  for (const k of ['co_tenancy', 'signage', 'holdover']) assert.equal(isManualOnly(k), false, k);
+  // Anything written onto the lease or property record itself is manual, whatever is added later.
+  for (const f of FIELDS) if (f.to !== 'clause') assert.equal(isManualOnly(f.key), true, f.key);
   // Every field that is a date or an amount of money is manual, whatever is added to the list later.
   for (const f of FIELDS) if (f.type === 'date' || f.type === 'money') assert.equal(isManualOnly(f.key), true, f.key);
 });

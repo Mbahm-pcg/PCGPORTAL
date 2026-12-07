@@ -148,10 +148,17 @@ export function resolveSuperseded(items, docs) {
 }
 
 // ── Approvals ───────────────────────────────────────────────────────────────────────────────────
-/** Spec point 7. Dates, rent, money and options: one at a time, by a person, never in bulk. */
+/**
+ * Spec point 7. Dates, rent, money and options: one at a time, by a person, never in bulk.
+ * So is anything written onto the lease or property record itself (landlord, tenant, suite, square
+ * feet, owner, parcel…). A document is untrusted input: text planted in a PDF could steer the model
+ * into proposing a wrong party with a genuine quote from elsewhere on the page, and the quote check
+ * only proves the quote exists, not that it supports the value. Only terms that are filed as their
+ * own clause rows (new, labelled as AI-read, changing nothing else) may go through "approve all".
+ */
 export function isManualOnly(fieldKey) {
   const def = fieldDef(fieldKey);
-  return !def || def.manual === true;
+  return !def || def.manual === true || def.to !== 'clause';
 }
 /**
  * May "approve all" take this proposal? → null when it may, otherwise the reason it is left for a person.
@@ -159,7 +166,7 @@ export function isManualOnly(fieldKey) {
  */
 export function bulkBlockReason(p) {
   if (!p || p.status !== 'pending') return 'already decided';
-  if (isManualOnly(p.field_key)) return 'dates, rent and options are approved one at a time';
+  if (isManualOnly(p.field_key)) return 'names, dates, rent and options are approved one at a time';
   if (p.superseded) return 'replaced by a later document';
   if (p.quote_check !== 'found') return p.quote_check === 'no_text' ? 'scanned page, the quote could not be checked' : 'the quote was not found on the page';
   if (p.confidence !== 'high') return 'confidence is not high';

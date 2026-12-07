@@ -383,12 +383,15 @@ test('approve all: NEVER a date, rent, a rent period or an option, and only chec
   const { store, rec, saves, deps, id } = await finishedRun();
   const before = JSON.stringify(rec.lease);
   const shown = decorate(await store.proposalsFor(1), rec);
-  assert.deepEqual(shown.filter(p => p.bulk_safe).map(p => p.field_key).sort(), ['holdover', 'lessor']);
+  assert.deepEqual(shown.filter(p => p.bulk_safe).map(p => p.field_key).sort(), ['holdover']);
   const r = await approveAll(deps, { lease_id: 7, run_id: 1 });
   assert.equal(r.status, 200);
-  assert.equal(r.body.approved, 2);
-  assert.deepEqual(saves.map(s => s.entity).sort(), ['clause', 'lease']);
-  assert.deepEqual(saves.find(s => s.entity === 'lease').input, { id: 7, lessor: 'Maple Holdings LLC' });
+  assert.equal(r.body.approved, 1);
+  // Only the clause term. The landlord's name is written onto the lease itself, so it waits for a person
+  // even with a checked quote and high confidence: a planted line in a PDF must not be able to rename a party.
+  assert.deepEqual(saves.map(s => s.entity).sort(), ['clause']);
+  assert.equal(rec.lease.lessor, JSON.parse(before).lessor);
+  assert.equal(store.proposals.find(p => p.id === id('lessor')).status, 'pending');
   // The date, the rent and the rent period are untouched and still waiting for a person.
   assert.equal(rec.lease.expiration_date, JSON.parse(before).expiration_date);
   assert.equal(rec.lease.monthly_base_rent, 0);
@@ -396,7 +399,7 @@ test('approve all: NEVER a date, rent, a rent period or an option, and only chec
   for (const key of ['expiration_date', 'monthly_base_rent', 'rent_step']) assert.ok(store.proposals.filter(p => p.field_key === key).every(p => p.status === 'pending'), key);
   // Not found on the page, a scanned page, and medium confidence were all left for a person.
   for (const key of ['signage', 'permitted_use']) assert.equal(store.proposals.find(p => p.id === id(key)).status, 'pending', key);
-  assert.equal(r.body.left_for_you, 6);
+  assert.equal(r.body.left_for_you, 7);
   assert.ok(store.historyLog.every(h => h.action === 'approve-all'));
   // Running it again finds nothing more to do.
   assert.equal((await approveAll(deps, { lease_id: 7, run_id: 1 })).body.approved, 0);
