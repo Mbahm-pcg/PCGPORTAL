@@ -12876,7 +12876,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
 
   // src/screens/PropertyDateEditor.jsx
-  var { useState: useState28 } = React;
+  var { useState: useState28, useRef: useRef10, useEffect: useEffect23 } = React;
   var RED5 = "#dc2626";
   var AMBER5 = "#d97706";
   var small4 = (th, extra) => btn(th, { padding: "0.4rem 0.8rem", fontSize: "0.8rem", ...extra });
@@ -12961,7 +12961,11 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       setNote("");
       onChange(e.target.value);
     }, "aria-label": aria, style: inp(th, { width: "auto", padding: "0.45rem 0.6rem", fontSize: "0.88rem" }) }, options.map(([v, l]) => /* @__PURE__ */ React.createElement("option", { key: v, value: v }, l)));
-    return /* @__PURE__ */ React.createElement("div", { style: { border: `1px solid ${th.cardBorder}`, borderRadius: 10, padding: "0.9rem", marginTop: "0.8rem" } }, /* @__PURE__ */ React.createElement("div", { style: { color: th.text, fontWeight: 700, fontSize: "0.92rem", marginBottom: "0.6rem" } }, date ? `Edit date: ${date.type}` : "Add a date"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "0.7rem 1rem" } }, label("What it is", /* @__PURE__ */ React.createElement("input", { value: row.type, onChange: set("type"), placeholder: "Right to Renew", style: field })), label("Details (optional)", /* @__PURE__ */ React.createElement("input", { value: row.description, onChange: set("description"), style: field }))), /* @__PURE__ */ React.createElement("div", { style: { ...microLabel(th), margin: "0.9rem 0 4px" } }, "How the deadline is set"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "1.2rem", flexWrap: "wrap", marginBottom: "0.6rem" } }, radio("fixed", "Fixed date"), radio("auto", "Set automatically from a lease date")), mode === "fixed" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "0.7rem 1rem" } }, label("Notice opens", /* @__PURE__ */ React.createElement("input", { type: "date", value: row.notice_start, onChange: set("notice_start"), style: field })), label("Notice deadline", /* @__PURE__ */ React.createElement("input", { type: "date", value: row.notice_end, onChange: set("notice_end"), style: field })), label("Effective date", /* @__PURE__ */ React.createElement("input", { type: "date", value: row.effective_date, onChange: set("effective_date"), style: field }))), /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.78rem", marginTop: 6 } }, "Alerts count down to the notice deadline when there is one, otherwise to the effective date. A fixed date stays where it is when the lease changes.", wasAuto && !date.manual_override && " This date is set automatically today; saving it as a fixed date stops it moving with the lease.", wasAuto && date.manual_override && " This date used to be set automatically and was then changed by hand, so it no longer moves with the lease.")) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(
+    const box = useRef10(null);
+    useEffect23(() => {
+      box.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, [date?.id]);
+    return /* @__PURE__ */ React.createElement("div", { ref: box, style: { border: `1px solid ${th.cardBorder}`, borderRadius: 10, padding: "0.9rem", marginTop: "0.8rem" } }, /* @__PURE__ */ React.createElement("div", { style: { color: th.text, fontWeight: 700, fontSize: "0.92rem", marginBottom: "0.6rem" } }, date ? `Edit date: ${date.type}` : "Add a date"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "0.7rem 1rem" } }, label("What it is", /* @__PURE__ */ React.createElement("input", { value: row.type, onChange: set("type"), placeholder: "Right to Renew", style: field })), label("Details (optional)", /* @__PURE__ */ React.createElement("input", { value: row.description, onChange: set("description"), style: field }))), /* @__PURE__ */ React.createElement("div", { style: { ...microLabel(th), margin: "0.9rem 0 4px" } }, "How the deadline is set"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "1.2rem", flexWrap: "wrap", marginBottom: "0.6rem" } }, radio("fixed", "Fixed date"), radio("auto", "Set automatically from a lease date")), mode === "fixed" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "0.7rem 1rem" } }, label("Notice opens", /* @__PURE__ */ React.createElement("input", { type: "date", value: row.notice_start, onChange: set("notice_start"), style: field })), label("Notice deadline", /* @__PURE__ */ React.createElement("input", { type: "date", value: row.notice_end, onChange: set("notice_end"), style: field })), label("Effective date", /* @__PURE__ */ React.createElement("input", { type: "date", value: row.effective_date, onChange: set("effective_date"), style: field }))), /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, fontSize: "0.78rem", marginTop: 6 } }, "Alerts count down to the notice deadline when there is one, otherwise to the effective date. A fixed date stays where it is when the lease changes.", wasAuto && !date.manual_override && " This date is set automatically today; saving it as a fixed date stops it moving with the lease.", wasAuto && date.manual_override && " This date used to be set automatically and was then changed by hand, so it no longer moves with the lease.")) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(
       "input",
       {
         value: count,
@@ -12978,7 +12982,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
 
   // src/screens/PropertyMgmt.jsx
-  var { useEffect: useEffect23, useState: useState29, useMemo: useMemo2, useCallback: useCallback3, useRef: useRef10 } = React;
+  var { useEffect: useEffect24, useState: useState29, useMemo: useMemo2, useCallback: useCallback3, useRef: useRef11 } = React;
   var GREEN5 = "#16a34a";
   var RED6 = "#dc2626";
   var AMBER6 = "#d97706";
@@ -13007,10 +13011,10 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         setError(e.message);
       }
     }, []);
-    useEffect23(() => {
+    useEffect24(() => {
       load();
     }, [load]);
-    useEffect23(() => {
+    useEffect24(() => {
       let want = null;
       try {
         want = new URLSearchParams(window.location.search).get("lease");
@@ -13141,7 +13145,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         setError(e.message);
       }
     }, [id]);
-    useEffect23(() => {
+    useEffect24(() => {
       load();
     }, [load]);
     const act = async (fn) => {
@@ -13254,7 +13258,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
   function Dates({ th, d, today, busy, act }) {
     const [settings, setSettings] = useState29(null);
-    useEffect23(() => {
+    useEffect24(() => {
       let on = true;
       pmCall("alertSettings").then((s) => {
         if (on) setSettings(s);
@@ -13332,12 +13336,12 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const [error, setError] = useState29("");
     const [opening, setOpening] = useState29(null);
     const [viewing, setViewing] = useState29(null);
-    const pick = useRef10(null);
+    const pick = useRef11(null);
     const closeViewer = () => setViewing((v) => {
       if (v) URL.revokeObjectURL(v.url);
       return null;
     });
-    useEffect23(() => () => closeViewer(), []);
+    useEffect24(() => () => closeViewer(), []);
     const groups = useMemo2(() => {
       const m = /* @__PURE__ */ new Map();
       for (const x of d.documents) {
@@ -13434,7 +13438,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         setError(e.message);
       }
     }, [leaseId]);
-    useEffect23(() => {
+    useEffect24(() => {
       load();
     }, [load]);
     if (error) return /* @__PURE__ */ React.createElement(ErrorLine2, { error, onRetry: load, th });
@@ -13448,7 +13452,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
 
   // app.jsx
-  var { useState: useState30, useRef: useRef11, useCallback: useCallback4, useEffect: useEffect24 } = React;
+  var { useState: useState30, useRef: useRef12, useCallback: useCallback4, useEffect: useEffect25 } = React;
   var Guard = class extends React.Component {
     constructor(props) {
       super(props);
@@ -13472,7 +13476,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   var GOOGLE_ALLOWED_DOMAINS = ["peoplecapitalgroup.com", "rgi.life", "Raogroupinc.com"];
   function useIsMobile() {
     const [isMobile, setIsMobile] = useState30(() => window.innerWidth <= 768);
-    useEffect24(() => {
+    useEffect25(() => {
       const handler = () => setIsMobile(window.innerWidth <= 768);
       window.addEventListener("resize", handler);
       return () => window.removeEventListener("resize", handler);
@@ -13481,7 +13485,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
   function useNoHoverDevice() {
     const [noHover, setNoHover] = useState30(() => typeof window !== "undefined" && window.matchMedia && window.matchMedia("(hover: none)").matches);
-    useEffect24(() => {
+    useEffect25(() => {
       if (typeof window === "undefined" || !window.matchMedia) return;
       const mq = window.matchMedia("(hover: none)");
       const handler = () => setNoHover(mq.matches);
@@ -13494,7 +13498,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   }
   function useFrameHeight(frameRef, min = 360, gutter = 20, dep) {
     const [frameH, setFrameH] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       const measure = () => {
         const el = frameRef.current;
         if (!el) return;
@@ -14624,18 +14628,18 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const [showItModal, setShowItModal] = useState30(false);
     const [narrow, setNarrow] = useState30(() => typeof window !== "undefined" ? window.innerWidth < 900 : false);
     const [tinyScreen, setTinyScreen] = useState30(() => typeof window !== "undefined" ? window.innerWidth < 420 : false);
-    const toggleBtnRef = useRef11(null);
-    const logoRef = useRef11(null);
-    const googleBtnRef = useRef11(null);
-    const tokenClientRef = useRef11(null);
+    const toggleBtnRef = useRef12(null);
+    const logoRef = useRef12(null);
+    const googleBtnRef = useRef12(null);
+    const tokenClientRef = useRef12(null);
     const [bioAvailable, setBioAvailable] = useState30(false);
     const [bioLoading, setBioLoading] = useState30(false);
     const [bioAutoPrompting, setBioAutoPrompting] = useState30(false);
-    const bioAutoTriedRef = useRef11(false);
-    useEffect24(() => {
+    const bioAutoTriedRef = useRef12(false);
+    useEffect25(() => {
       webauthnAvailable().then(setBioAvailable);
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       const onResize = () => {
         setNarrow(window.innerWidth < 900);
         setTinyScreen(window.innerWidth < 420);
@@ -14647,15 +14651,15 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         window.removeEventListener("orientationchange", onResize);
       };
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       const t = setInterval(() => setNow(/* @__PURE__ */ new Date()), 1e3);
       return () => clearInterval(t);
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       const t = setTimeout(() => setMounted(true), 30);
       return () => clearTimeout(t);
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       fetch("/.netlify/functions/portal-auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -14851,7 +14855,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       setBioLoading(false);
       await handleBiometricResult(res, false);
     };
-    useEffect24(() => {
+    useEffect25(() => {
       if (bioAutoTriedRef.current) return;
       if (!bioAvailable || !webauthnDeviceEnrolled()) return;
       bioAutoTriedRef.current = true;
@@ -14862,7 +14866,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         await handleBiometricResult(res, true);
       })();
     }, [bioAvailable]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === "YOUR_CLIENT_ID_HERE") return;
       let tries = 0;
       const init = () => {
@@ -16010,9 +16014,9 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const [recording, setRecording] = useState30(false);
     const [interimText, setInterimText] = useState30("");
     const [recordError, setRecordError] = useState30("");
-    const recognitionRef = useRef11(null);
-    const baseBodyRef = useRef11("");
-    const finalChunksRef = useRef11("");
+    const recognitionRef = useRef12(null);
+    const baseBodyRef = useRef12("");
+    const finalChunksRef = useRef12("");
     const SpeechRecognition = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
     const recordingSupported = !!SpeechRecognition;
     const nextId = () => Date.now();
@@ -16080,8 +16084,8 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         setForm((f) => ({ ...f, title: firstLine || "Voice Note " + (/* @__PURE__ */ new Date()).toLocaleDateString() }));
       }
     };
-    const recordingRef = useRef11(false);
-    useEffect24(() => {
+    const recordingRef = useRef12(false);
+    useEffect25(() => {
       return () => {
         recordingRef.current = false;
         try {
@@ -16412,7 +16416,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const [detailId, setDetailId] = useState30(null);
     const [assignDropOpen, setAssignDropOpen] = useState30(false);
     const getUserById = (id) => users.find((u) => u.id === id);
-    useEffect24(() => {
+    useEffect25(() => {
       if (deepLinkRef?.current) {
         const task = todos.find((t) => t.id === deepLinkRef.current);
         if (task) {
@@ -16424,7 +16428,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         deepLinkRef.current = null;
       }
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       const needsMigration = todos.some((t) => t.assigneeId !== void 0 && !t.assigneeIds);
       if (needsMigration) {
         setTodos((ts) => ts.map((t) => {
@@ -16901,7 +16905,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       loadTimeOff();
       setTimeOffSyncing(false);
     };
-    useEffect24(() => {
+    useEffect25(() => {
       loadTimeOff().then((last) => {
         if (!canLinkTimeOff || last === void 0) return;
         const now = Date.now();
@@ -16918,7 +16922,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const [statusFilter, setStatusFilter] = useState30("all");
     const [flashUserKey, setFlashUserKey] = useState30(null);
     const [leavingUserIds, setLeavingUserIds] = useState30([]);
-    const prevUserIdsRef = useRef11(/* @__PURE__ */ new Set());
+    const prevUserIdsRef = useRef12(/* @__PURE__ */ new Set());
     const signOutAllSessions = async (u) => {
       if (currentUser?.userType !== "it") return;
       if (!window.confirm(`Sign ${u.name} out of ALL devices now? They'll need to log in again (and re-verify 2FA).`)) return;
@@ -17168,7 +17172,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const roleColor = (ut) => ROLE_COLOR[ut] || "#9ca3af";
     const roleLabel = (ut) => ROLE_LABEL[ut] || ut || "User";
     const displayUsers = users.filter((u) => !search.trim() || u.name.toLowerCase().includes(search.toLowerCase()) || (u.username || "").toLowerCase().includes(search.toLowerCase())).filter((u) => roleFilter === "all" || u.userType === roleFilter).filter((u) => statusFilter === "all" || (statusFilter === "active" ? u.active !== false : statusFilter === "inactive" ? u.active === false : !!u.locked)).sort((a, b) => (b.active === false ? 1 : 0) - (a.active === false ? 1 : 0));
-    useEffect24(() => {
+    useEffect25(() => {
       prevUserIdsRef.current = new Set(displayUsers.map((u) => u.id));
     });
     const rc = roleColor(form.userType || "manager");
@@ -17481,10 +17485,10 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const [showSuggestions, setShowSuggestions] = useState30(false);
     const [suggestLoading, setSuggestLoading] = useState30(false);
     const [activeSugIdx, setActiveSugIdx] = useState30(-1);
-    const suggestTimer = useRef11(null);
-    const mapDiv = useRef11(null);
-    const mapRef = useRef11(null);
-    const markersRef = useRef11({});
+    const suggestTimer = useRef12(null);
+    const mapDiv = useRef12(null);
+    const mapRef = useRef12(null);
+    const markersRef = useRef12({});
     function handleAddrChange(val) {
       setAddr(val);
       setActiveSugIdx(-1);
@@ -17600,7 +17604,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         setDrive((d) => ({ ...d, [row.pc]: "err" }));
       }
     }
-    useEffect24(() => {
+    useEffect25(() => {
       if (!mapDiv.current || !window.L) return;
       const L3 = window.L;
       if (!mapRef.current) {
@@ -17633,11 +17637,11 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       }
       setTimeout(() => map.invalidateSize(), 60);
     }, [ranked, origin]);
-    useEffect24(() => {
+    useEffect25(() => {
       const m = hoverPc && markersRef.current[hoverPc];
       if (m && m.openPopup) m.openPopup();
     }, [hoverPc]);
-    useEffect24(() => () => {
+    useEffect25(() => () => {
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
@@ -17685,7 +17689,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   function AdminLocations({ stores, setStores, districts, user, th, setTab, users, onMapModeChange }) {
     const mgrOf = (s) => storeMgrName(s, users);
     const [laborData, setLaborData] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_labor_v1").then((d) => {
         if (d?.stores) setLaborData(d.stores);
       }).catch(() => {
@@ -17726,14 +17730,14 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const [toolsOpen, setToolsOpen] = useState30(false);
     const [activeTool, setActiveTool] = useState30(null);
     const [viewMode, setViewMode] = useState30("list");
-    useEffect24(() => {
+    useEffect25(() => {
       onMapModeChange?.(viewMode === "map");
       return () => onMapModeChange?.(false);
     }, [viewMode]);
     const [isNarrow, setIsNarrow] = useState30(() => typeof window !== "undefined" && window.innerWidth < 760);
-    const frameRef = useRef11(null);
+    const frameRef = useRef12(null);
     const frameH = useFrameHeight(frameRef, 340, 16);
-    useEffect24(() => {
+    useEffect25(() => {
       const fn = () => setIsNarrow(window.innerWidth < 760);
       window.addEventListener("resize", fn);
       return () => window.removeEventListener("resize", fn);
@@ -18890,8 +18894,8 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const [distFilter, setDistFilter] = useState30(isDMViewer ? dmDistrict || 0 : 0);
     const [debugLines, setDebugLines] = useState30(null);
     const [showDebug, setShowDebug] = useState30(false);
-    const fileRef = useRef11(null);
-    const detailTableRef = useRef11(null);
+    const fileRef = useRef12(null);
+    const detailTableRef = useRef12(null);
     const fmtSales = (n) => {
       if (!n) return "\u2014";
       if (n >= 1e6) return `$${(n / 1e6).toFixed(2)}M`;
@@ -19173,13 +19177,13 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       }
     });
     const [dragId, setDragId] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       localStorage.setItem("pcg_show_internal", JSON.stringify(showInternal));
     }, [showInternal]);
-    useEffect24(() => {
+    useEffect25(() => {
       localStorage.setItem("pcg_show_vendors", JSON.stringify(showVendors));
     }, [showVendors]);
-    useEffect24(() => {
+    useEffect25(() => {
       const needsMigration = contacts.some((c) => c.dept !== void 0 && !c.depts);
       if (needsMigration) {
         setContacts((cs) => cs.map((c) => {
@@ -19904,7 +19908,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const [src, setSrc] = useState30(inline);
     const [failed, setFailed] = useState30(false);
     const idKey = photo ? (photo.photoId || photo._localId || "") + "|" + size : "";
-    useEffect24(() => {
+    useEffect25(() => {
       if (inline) {
         setSrc(inline);
         setFailed(false);
@@ -19942,17 +19946,17 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     );
   }
   function useReportPhotoUploads(setRForm, getCtx) {
-    const ctxRef = useRef11(getCtx);
+    const ctxRef = useRef12(getCtx);
     ctxRef.current = getCtx;
-    const files = useRef11(/* @__PURE__ */ new Map());
-    const dropped = useRef11(/* @__PURE__ */ new Set());
-    const idByLocal = useRef11(/* @__PURE__ */ new Map());
-    const uploaded = useRef11([]);
-    const removed = useRef11([]);
-    const queue = useRef11([]);
-    const active = useRef11(0);
-    const rid = useRef11(null);
-    const captioned = useRef11(false);
+    const files = useRef12(/* @__PURE__ */ new Map());
+    const dropped = useRef12(/* @__PURE__ */ new Set());
+    const idByLocal = useRef12(/* @__PURE__ */ new Map());
+    const uploaded = useRef12([]);
+    const removed = useRef12([]);
+    const queue = useRef12([]);
+    const active = useRef12(0);
+    const rid = useRef12(null);
+    const captioned = useRef12(false);
     const noteReport = () => {
       const id = ctxRef.current()?.reportId;
       if (id != null) rid.current = id;
@@ -23495,10 +23499,10 @@ ${pendingEmail.emails.join("\n")}`,
       } catch {
       }
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       fetchLaborData();
     }, [fetchLaborData]);
-    useEffect24(() => {
+    useEffect25(() => {
       const id = setInterval(fetchLaborData, 60 * 60 * 1e3);
       return () => clearInterval(id);
     }, [fetchLaborData]);
@@ -23529,7 +23533,7 @@ ${pendingEmail.emails.join("\n")}`,
     const [hourlyHistories, setHourlyHistories] = useState30(null);
     const [collapsed, setCollapsed] = useState30(/* @__PURE__ */ new Set());
     const [tipsSnapshot, setTipsSnapshot] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       let alive = true;
       setTipsSnapshot(null);
       cloudLoad(`pcg_tips_snapshot_${busDt}`).then((d) => {
@@ -23547,7 +23551,7 @@ ${pendingEmail.emails.join("\n")}`,
       };
     }, [busDt]);
     const [laborDailyByStore, setLaborDailyByStore] = useState30({});
-    useEffect24(() => {
+    useEffect25(() => {
       let alive = true;
       Promise.all((stores || []).map(
         (s) => cloudLoad(`pcg_labor_store_${s.pc}`).then((d) => [s.pc, Array.isArray(d?.daily) ? d.daily : []]).catch(() => [s.pc, []])
@@ -23583,13 +23587,13 @@ ${pendingEmail.emails.join("\n")}`,
     const [pulseView, setPulseView] = useState30(isDMUser && dmDistrict ? { level: "district", num: dmDistrict } : "network");
     const [weatherForecast, setWeatherForecast] = useState30(null);
     const [networkReviews, setNetworkReviews] = useState30(null);
-    const cdRef = useRef11(null);
+    const cdRef = useRef12(null);
     const frameRef = React.useRef(null);
     const frameH = useFrameHeight(frameRef);
     const activePCs = stores.filter((s) => s.status === "Open").filter((s) => !isDMUser || Number(s.district) === dmDistrict).map((s) => s.pc);
     const dmStoreCount = activePCs.length;
     const pulseDistrictNums = districtNumbers(stores.filter((s) => s.status === "Open"));
-    useEffect24(() => {
+    useEffect25(() => {
       let alive = true;
       Promise.all(activePCs.map(
         (pc) => cloudLoad(`pcg_hourly_history_${pc}`).then((d) => Array.isArray(d) ? d : null).catch(() => null)
@@ -23600,13 +23604,13 @@ ${pendingEmail.emails.join("\n")}`,
         alive = false;
       };
     }, [activePCs.join(",")]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (drillInStore) {
         setPulseView({ level: "store", pc: drillInStore });
         if (onClearDrillIn) onClearDrillIn();
       }
     }, [drillInStore]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (pulseView !== "network") {
         window.scrollTo(0, 0);
         frameRef.current?.scrollTo(0, 0);
@@ -23796,13 +23800,13 @@ ${t2.slice(0, 300)}`);
     const handleManualRefresh = () => {
       loadAll();
     };
-    const wtdAutoLoaded = useRef11(false);
-    const lastWtdWeek = useRef11("");
-    useEffect24(() => {
+    const wtdAutoLoaded = useRef12(false);
+    const lastWtdWeek = useRef12("");
+    useEffect25(() => {
       loadAll();
       if (!drillInStore) setPulseView("network");
     }, [busDt]);
-    useEffect24(() => {
+    useEffect25(() => {
       const d = /* @__PURE__ */ new Date(busDt + "T12:00:00");
       const sun = new Date(d);
       sun.setDate(d.getDate() - d.getDay());
@@ -23812,19 +23816,19 @@ ${t2.slice(0, 300)}`);
         lastWtdWeek.current = weekKey;
       }
     }, [busDt]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!loading && Object.keys(storeData).length > 0 && !wtdAutoLoaded.current) {
         wtdAutoLoaded.current = true;
         loadWTD();
         loadLYWeek();
       }
     }, [loading, storeData]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (loading) return;
       if (!Object.keys(storeData).length) return;
       loadComparisons();
     }, [busDt, viewMode, loading]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (autoRefresh) {
         cdRef.current = setInterval(() => {
           setCountdown((c) => {
@@ -23838,15 +23842,15 @@ ${t2.slice(0, 300)}`);
       }
       return () => clearInterval(cdRef.current);
     }, [autoRefresh, busDt]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (viewMode !== "week") return;
       loadWeekGrid();
     }, [viewMode, busDt]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (viewMode !== "week" || loading) return;
       loadWeekGrid();
     }, [storeData]);
-    useEffect24(() => {
+    useEffect25(() => {
       (async () => {
         try {
           const fRes = await storageFetch({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "load", key: "pcg_weather_forecast" }) });
@@ -24947,7 +24951,7 @@ ${t2.slice(0, 300)}`);
     const [editReport, setEditReport] = useState30(null);
     const [rForm, setRForm] = useState30({ ...EMPTY_DAILY_REPORT });
     const [wxLoading, setWxLoading] = useState30(false);
-    const fileInputRefs = useRef11({});
+    const fileInputRefs = useRef12({});
     const projReports = dailyReports.filter((r) => r.projectId === project.id).sort((a, b) => b.date.localeCompare(a.date));
     const nextId = () => {
       const ts = Date.now();
@@ -24956,7 +24960,7 @@ ${t2.slice(0, 300)}`);
       while (existing.has(id)) id++;
       return id;
     };
-    const pendingIdRef = useRef11(null);
+    const pendingIdRef = useRef12(null);
     const photoUp = useReportPhotoUploads(setRForm, () => ({
       projectId: project.id,
       projectNickname: project.nickname || project.address || project.pc || "",
@@ -25062,13 +25066,13 @@ ${t2.slice(0, 300)}`);
     const totalPhotos = (r) => (r.workLogs || []).reduce((s, w) => s + (w.photos?.length || 0), 0);
     const totalWorkers = (r) => (r.workLogs || []).reduce((s, w) => s + (parseInt(w.quantity) || 0), 0);
     const totalHrs = (r) => (r.workLogs || []).reduce((s, w) => s + (parseFloat(w.totalHours) || 0), 0);
-    const pdfImportRef = useRef11(null);
+    const pdfImportRef = useRef12(null);
     const [pdfImporting, setPdfImporting] = useState30(false);
     const [forceSyncState, setForceSyncState] = useState30("idle");
     const [forceSyncMsg, setForceSyncMsg] = useState30("");
     const [backupState, setBackupState] = useState30("idle");
     const [lastBackupTime, setLastBackupTime] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       const date = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "");
       cloudLoad(`pcg_daily_reports_backup_${date}`).then((data) => {
         if (data?.[0] || Array.isArray(data)) {
@@ -26416,7 +26420,7 @@ ${t2.slice(0, 300)}`);
   function AdminProjects({ projects, setProjects, stores, districts, user, th, showAlert: showAlert2, notifications, setNotifications, setTab, dailyReports: _dr, setDailyReports, deepLinkRef, chatChannels, setChatChannels, chatMessages, setChatMessages, chatReadState, setChatReadState, users: allUsers, professionals, setProfessionals }) {
     const dailyReports = _dr || [];
     const [view, setView] = useState30("table");
-    const tableFrameRef = useRef11(null);
+    const tableFrameRef = useRef12(null);
     const isMobile = useIsMobile();
     const tableFrameH = useFrameHeight(tableFrameRef, 320, 16, view + (isMobile ? "|m" : "|d"));
     const [selectedProject, setSelectedProject] = useState30(null);
@@ -26440,7 +26444,7 @@ ${t2.slice(0, 300)}`);
     const [permitDetailData, setPermitDetailData] = useState30(null);
     const [docViewerData, setDocViewerData] = useState30(null);
     const [docBlobUrl, setDocBlobUrl] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!docViewerData?.data || docViewerData.type && docViewerData.type.startsWith("image/")) {
         setDocBlobUrl(null);
         return;
@@ -26462,11 +26466,11 @@ ${t2.slice(0, 300)}`);
     const [projCityData, setProjCityData] = useState30(null);
     const [projCityLoading, setProjCityLoading] = useState30(false);
     const pros = professionals || DEFAULT_PROFESSIONALS;
-    useEffect24(() => {
+    useEffect25(() => {
       setProjCityData(null);
       setZoningData(null);
     }, [selectedProject?.id]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (deepLinkRef?.current) {
         const proj = projects.find((p) => p.id === deepLinkRef.current);
         if (proj) {
@@ -28087,7 +28091,7 @@ ${t2.slice(0, 300)}`);
     const [adding, setAdding] = useState30(false);
     const [addQuery, setAddQuery] = useState30("");
     const [saving, setSaving] = useState30(false);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_pnl_access_v1").then((d) => setAllowed(Array.isArray(d?.allowed) ? d.allowed : [...DEFAULT_PNL_ALLOWED])).catch(() => setAllowed([...DEFAULT_PNL_ALLOWED]));
     }, []);
     const persist = async (next) => {
@@ -28395,7 +28399,7 @@ ${t2.slice(0, 300)}`);
         setErr(e.message);
       }
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       load();
     }, [load]);
     const ivSourceNow = data?.config?.source === "paradox" ? "paradox" : "email";
@@ -28587,7 +28591,7 @@ ${t2.slice(0, 300)}`);
         setErr(e.message);
       }
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       load();
     }, [load]);
     const runNow = async () => {
@@ -28623,7 +28627,7 @@ ${t2.slice(0, 300)}`);
       }
       setTesting(null);
     };
-    useEffect24(() => {
+    useEffect25(() => {
       if (data?.hiresConfig && draft === null) setDraft({ live: !!data.hiresConfig.live, recipients: data.hiresConfig.recipients || [], source: data.hiresConfig.source || "email" });
     }, [data, draft]);
     const savedCfg = data?.hiresConfig || { live: false, recipients: [], source: "email" };
@@ -28880,7 +28884,7 @@ ${t2.slice(0, 300)}`);
     const [nameQuery, setNameQuery] = useState30("");
     const [showSuggestions, setShowSuggestions] = useState30(false);
     const [saving, setSaving] = useState30(false);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad(blobKey).then((d) => {
         if (!d?.updatedAt && seedUserTypes && (users || []).length) {
           const seed = (users || []).filter((u) => u.active !== false && u.email && seedUserTypes.includes(u.userType));
@@ -29002,7 +29006,7 @@ ${t2.slice(0, 300)}`);
       setNameQuery("");
       setShowSuggestions(false);
     };
-    useEffect24(() => {
+    useEffect25(() => {
       if (!users || emails === null || phones === null) return;
       let changed = false;
       const nextEmails = (emails || []).map((e, i) => {
@@ -29027,7 +29031,7 @@ ${t2.slice(0, 300)}`);
       });
       if (changed) persist(nextEmails, nextPhones, emailOwners, phoneOwners);
     }, [users, emails, phones, emailOwners, phoneOwners]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (emails !== null && onCountChange) onCountChange(emails.length);
     }, [emails]);
     if (emails === null) return /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, "Loading recipients\u2026");
@@ -29105,7 +29109,7 @@ ${t2.slice(0, 300)}`);
         return false;
       }
     });
-    useEffect24(() => {
+    useEffect25(() => {
       let mq;
       try {
         mq = window.matchMedia("(max-width: 640px)");
@@ -29123,7 +29127,7 @@ ${t2.slice(0, 300)}`);
     const [nfOpen, setNfOpen] = useState30({ ops: true });
     const NOTIFY_BLOB_KEYS = { fleet: "pcg_fleet_notify_v1", foodLicense: "pcg_food_license_notify_v1", systemHealth: "pcg_system_health_notify_v1", minorTimecard: "pcg_minor_timecard_notify_v1", weeklyHoursSchedule: "pcg_weekly_hours_schedule_notify_v1", transferNotice: "pcg_transfer_notice_notify_v1", payIncrease: "pcg_pay_increase_notify_v1", payIncreaseApprovers: "pcg_pay_increase_approvers_v1", violationNotice: "pcg_violation_notice_notify_v1", timeOffRequest: "pcg_time_off_notify_v1", violationApprovers: "pcg_violation_approvers_v1", resignationLetter: "pcg_resignation_notify_v1", missingHoursApprovers: "pcg_missing_hours_approvers_v1", payIncreaseOffice: "pcg_pay_increase_office_step_v1", payIncreasePaycor: "pcg_pay_increase_paycor_notify_v1", transferApprovers: "pcg_transfer_approvers_v1", leaderTermAsk: "pcg_leader_termination_notify_v1", crewTimeOffOffice: "pcg_crew_time_off_office_v1", leaderTermIt: "pcg_leader_termination_it_v1", timeOffApprovers: "pcg_time_off_approvers_v1", w4Approvers: "pcg_w4_approvers_v1", w4Done: "pcg_w4_done_v1", w9Senders: "pcg_w9_senders_v1", w9Done: "pcg_w9_done_v1" };
     const [notifCounts, setNotifCounts] = useState30({});
-    useEffect24(() => {
+    useEffect25(() => {
       Object.entries(NOTIFY_BLOB_KEYS).forEach(([id, key]) => {
         cloudLoad(key).then((d) => {
           let n = Array.isArray(d?.emails) ? d.emails.length : 0;
@@ -29287,7 +29291,7 @@ ${t2.slice(0, 300)}`);
       setTicketNameQuery("");
       setTicketShowSuggestions(false);
     };
-    useEffect24(() => {
+    useEffect25(() => {
       if (!users) return;
       (ticketNotifyEmailOwners || []).forEach((ownerId, i) => {
         if (ownerId == null) return;
@@ -32291,10 +32295,10 @@ ${t2.slice(0, 300)}`);
         setLoading(false);
       }
     }, [api4]);
-    useEffect24(() => {
+    useEffect25(() => {
       load();
     }, [load]);
-    const frameRef = useRef11(null);
+    const frameRef = useRef12(null);
     const frameH = useFrameHeight(frameRef);
     const categories = Array.from(new Set((templates || []).map((t) => t.category).filter(Boolean))).sort();
     const filtered = (templates || []).filter((t) => {
@@ -32620,11 +32624,11 @@ ${t2.slice(0, 300)}`);
       setShellyDevices(null);
       fetch("/.netlify/functions/shelly").then((r) => r.json()).then((d) => setShellyDevices(d && !d.error ? d.devices : "error")).catch(() => setShellyDevices("error"));
     };
-    useEffect24(() => {
+    useEffect25(() => {
       loadShellyTemp();
     }, []);
     const [shellyDeviceMap, setShellyDeviceMap] = useState30({});
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_shelly_device_map_v1").then((d) => setShellyDeviceMap(d && typeof d === "object" ? d : {})).catch(() => {
       });
     }, []);
@@ -32712,7 +32716,7 @@ ${t2.slice(0, 300)}`);
     const [acks, setAcks] = React.useState(null);
     const [loading, setLoading] = React.useState(false);
     const [error, setError] = React.useState(null);
-    const reqRef = useRef11(0);
+    const reqRef = useRef12(0);
     const list = [...announcements || []].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     const selected = list.find((a) => a.id === selId) || list[0] || null;
     const loadAcks = async (annId) => {
@@ -34143,8 +34147,8 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
     } }, SAFE_VAR_LABEL[st] || st, variance != null ? ` ${fmtSafeMoney(variance)}` : "");
   }
   function SignaturePad({ th, onCapture, label }) {
-    const ref = useRef11(null);
-    const drawing = useRef11(false);
+    const ref = useRef12(null);
+    const drawing = useRef12(false);
     const pos = (e) => {
       const r = ref.current.getBoundingClientRect();
       const t = e.touches ? e.touches[0] : e;
@@ -34254,7 +34258,7 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
         setErr(true);
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       load();
     }, [load]);
     const storeName = (pc) => stores?.find((s) => String(s.pc) === String(pc))?.name || pc;
@@ -34339,7 +34343,7 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
     const [savingExpected, setSavingExpected] = useState30(false);
     const [submitting, setSubmitting] = useState30(false);
     const [submitted, setSubmitted] = useState30(null);
-    const didHydrate = useRef11(false);
+    const didHydrate = useRef12(false);
     const [f, setF] = useState30({
       reason: "",
       safeCode: "",
@@ -34361,7 +34365,7 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
       notes: ""
     });
     const set = (patch) => setF((prev) => ({ ...prev, ...patch }));
-    useEffect24(() => {
+    useEffect25(() => {
       let cancelled = false;
       (async () => {
         setLoading(true);
@@ -34448,7 +34452,7 @@ ${notifyEmails.join(", ")}`, createdAt: now }] : [];
       managerAckName: f.managerAckName,
       notes: f.notes
     });
-    useEffect24(() => {
+    useEffect25(() => {
       if (loading || submitted) return;
       if (!didHydrate.current) {
         didHydrate.current = true;
@@ -34627,7 +34631,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   function SafeSigImage({ sigKey, th, label }) {
     const [src, setSrc] = useState30(null);
     const [loading, setLoading] = useState30(!!sigKey);
-    useEffect24(() => {
+    useEffect25(() => {
       let cancelled = false;
       if (!sigKey) {
         setSrc(null);
@@ -35281,8 +35285,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [err, setErr] = useState30(false);
     const [lightbox, setLightbox] = useState30(null);
     const [exporting, setExporting] = useState30(false);
-    const printRef = useRef11(null);
-    useEffect24(() => {
+    const printRef = useRef12(null);
+    useEffect25(() => {
       let cancelled = false;
       setAudit(null);
       setErr(false);
@@ -35347,7 +35351,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       setSnap(d || null);
       setLoading(false);
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       load();
     }, [load]);
     const refreshNow = async () => {
@@ -35408,7 +35412,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const canSeeCapBoard = auditCanView(user);
     const canSeeDashboard = canSeeCapBoard;
     const dashboardIsDefault = auditCanAudit(user);
-    useEffect24(() => {
+    useEffect25(() => {
       let cancelled = false;
       if (!dashboardIsDefault) {
         setView("list");
@@ -35515,7 +35519,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setErr(true);
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       load();
     }, [load]);
     const storeName = (pc) => stores?.find((s) => String(s.pc) === String(pc))?.name || pc;
@@ -35587,10 +35591,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [submitting, setSubmitting] = useState30(false);
     const [submitted, setSubmitted] = useState30(null);
     const [gpsStatus, setGpsStatus] = useState30("");
-    const didHydrate = useRef11(false);
+    const didHydrate = useRef12(false);
     const localKey = "pcg_audit_draft_" + auditId;
     const storeName = stores?.find((s) => String(s.pc) === String(storePC))?.name || storePC;
-    useEffect24(() => {
+    useEffect25(() => {
       let cancelled = false;
       (async () => {
         setLoading(true);
@@ -35623,7 +35627,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         cancelled = true;
       };
     }, [auditId]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (loading || submitted) return;
       if (!didHydrate.current) {
         didHydrate.current = true;
@@ -35844,7 +35848,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   function AuditPhotoThumb({ photoKey, th, onZoom, size = 64 }) {
     const [src, setSrc] = useState30(null);
     const [loading, setLoading] = useState30(true);
-    useEffect24(() => {
+    useEffect25(() => {
       let cancelled = false;
       setLoading(true);
       cloudLoadFile(photoKey).then((f) => {
@@ -35946,7 +35950,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [err, setErr] = useState30(false);
     const [lightbox, setLightbox] = useState30(null);
     const [exporting, setExporting] = useState30(false);
-    const printRef = useRef11(null);
+    const printRef = useRef12(null);
     const load = useCallback4(() => {
       setLoading(true);
       setErr(false);
@@ -35956,7 +35960,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setCaps(Array.isArray(j.caps) ? j.caps : []);
       }).catch(() => setErr(true)).finally(() => setLoading(false));
     }, [auditId]);
-    useEffect24(() => {
+    useEffect25(() => {
       load();
     }, [load]);
     const store = (stores || []).find((s) => String(s.pc) === String(storePC));
@@ -36050,7 +36054,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setErr(true);
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       load();
     }, [load]);
     const storeInfo = (pc) => (stores || []).find((s) => String(s.pc) === String(pc));
@@ -36178,7 +36182,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setErr(true);
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       load();
     }, [load]);
     const visibleStores = React.useMemo(() => {
@@ -36244,7 +36248,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       for (const m of trend) Object.keys(m.byDistrict || {}).forEach((d) => set.add(d));
       return [...set].sort((a, b) => Number(a) - Number(b));
     }, [trend, isFull]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (chartRef.current) {
         chartRef.current.destroy();
         chartRef.current = null;
@@ -36358,7 +36362,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setErr(true);
       });
     }, [store?.pc]);
-    useEffect24(() => {
+    useEffect25(() => {
       load();
     }, [load]);
     if (!store?.pc) return null;
@@ -36639,7 +36643,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setLoading(false);
       });
     };
-    useEffect24(() => {
+    useEffect25(() => {
       load(false);
     }, [pc]);
     return /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "1rem 1.1rem", borderLeft: "3px solid #b197fc" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.75rem", paddingBottom: "0.6rem", borderBottom: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.45rem", minWidth: 0 } }, /* @__PURE__ */ React.createElement(OrionIcon, { size: 18 }), /* @__PURE__ */ React.createElement("span", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "0.85rem", color: th.text, whiteSpace: "nowrap" } }, "Orion \xB7 Store Brief"), storeName && /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.6rem", color: th.muted, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, "\xB7 ", storeName)), /* @__PURE__ */ React.createElement(
@@ -36676,7 +36680,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setLoading(false);
       });
     };
-    useEffect24(() => {
+    useEffect25(() => {
       load(false);
     }, [pc]);
     const fc = plan && plan.forecast;
@@ -36703,7 +36707,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [week, setWeek] = useState30(null);
     const [weekLoading, setWeekLoading] = useState30(false);
     const [weekErr, setWeekErr] = useState30(false);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!pc) {
         setLoading(false);
         return;
@@ -36730,7 +36734,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         cancelled = true;
       };
     }, [pc, date]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (mode !== "week" || !pc) return;
       let cancelled = false;
       setWeekLoading(true);
@@ -36902,7 +36906,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   function ManagerEmbeddableView({ user, stores, th, dark, toggleDark, salesWeeks, cashDeposits, onFullPortal, onTickets, onTasks, onPulse, onLabor, onLogout, onCrewTimeOff }) {
     const [crew, setCrew] = useState30(null);
     const [showQr, setShowQr] = useState30(false);
-    useEffect24(() => {
+    useEffect25(() => {
       const get = () => fetch("/.netlify/functions/crew-time-off?summary=1", { credentials: "include", cache: "no-store", headers: { ...authHeader() } }).then((r) => r.ok ? r.json() : null).then((b) => {
         if (b) setCrew(b);
       }).catch(() => {
@@ -36951,9 +36955,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [workers, setWorkers] = useState30([]);
     const [lwDaySales, setLwDaySales] = useState30(null);
     const [carouselPage, setCarouselPage] = useState30(0);
-    const touchStartX = useRef11(null);
-    const carouselInnerRef = useRef11(null);
-    const fetchTokenRef = useRef11(0);
+    const touchStartX = useRef12(null);
+    const carouselInnerRef = useRef12(null);
+    const fetchTokenRef = useRef12(0);
     const [loading, setLoading] = useState30(true);
     const [refreshing, setRefreshing] = useState30(false);
     const [lastRefresh, setLastRefresh] = useState30(null);
@@ -36969,11 +36973,11 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [mgrCaps, setMgrCaps] = useState30(null);
     const [mgrCapsErr, setMgrCapsErr] = useState30(false);
     const [expandedCap, setExpandedCap] = useState30(null);
-    const toggleBtnRef = useRef11(null);
+    const toggleBtnRef = useRef12(null);
     const [voiceState, setVoiceState] = useState30("idle");
     const [voiceTranscript, setVoiceTranscript] = useState30("");
     const [voiceReply, setVoiceReply] = useState30("");
-    const recogRef = useRef11(null);
+    const recogRef = useRef12(null);
     const handleToggle = useCallback4(() => {
       const btn2 = toggleBtnRef.current;
       if (btn2) {
@@ -37130,17 +37134,17 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }).catch(() => {
       });
     }, [pc, todayStr]);
-    useEffect24(() => {
+    useEffect25(() => {
       fetchAll();
       return () => {
         fetchTokenRef.current++;
       };
     }, [fetchAll]);
-    useEffect24(() => {
+    useEffect25(() => {
       const t = setInterval(fetchAll, 10 * 60 * 1e3);
       return () => clearInterval(t);
     }, [fetchAll]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (dayOffset === 0) {
         setHistHourly(null);
         return;
@@ -37187,7 +37191,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         cancelled = true;
       };
     }, [dayOffset, pc]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!pc) return;
       try {
         const raw = localStorage.getItem("pcg_tickets_v1");
@@ -37533,7 +37537,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.63";
+  var APP_VERSION = "v23.64";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
@@ -37635,7 +37639,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }).catch(() => {
       });
     };
-    useEffect24(() => {
+    useEffect25(() => {
       if (!pendingOrionQuestion) return;
       const analystChId = `analyst_${user.id}`;
       setActiveChannelId(analystChId);
@@ -37664,15 +37668,15 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }, [pendingOrionQuestion]);
     const isAnalystUser = user && (user.userType === "executive" || user.userType === "it" || user.userType === "dm" || user.userType === "manager");
     const personalAnalystId = `analyst_${user.id}`;
-    useEffect24(() => {
+    useEffect25(() => {
       if (!isAnalystUser) return;
       setChannels((prev) => {
         if (prev.some((c) => c.id === personalAnalystId)) return prev;
         return [{ id: personalAnalystId, type: "analyst", name: "Orion \u2014 My Analyst", members: [user.id], createdAt: "2026-01-01T00:00:00.000Z" }, ...prev];
       });
     }, [user?.id]);
-    const sanitizedRef = useRef11(false);
-    useEffect24(() => {
+    const sanitizedRef = useRef12(false);
+    useEffect25(() => {
       if (sanitizedRef.current || !channels || channels.length === 0) return;
       if (!users || users.length === 0) return;
       const removedIds = /* @__PURE__ */ new Set();
@@ -37844,9 +37848,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       setOrionThinking(false);
     };
     const [logFilters, setLogFilters] = useState30({ channel: "all", user: "all", keyword: "", dateFrom: "", dateTo: "" });
-    const messagesEndRef = useRef11(null);
-    const inputRef = useRef11(null);
-    const fileRef = useRef11(null);
+    const messagesEndRef = useRef12(null);
+    const inputRef = useRef12(null);
+    const fileRef = useRef12(null);
     const isAdmin = isChatAdmin(user);
     const activeUsers = users.filter((u) => u.active);
     const resolveMention = (mention) => {
@@ -38179,12 +38183,12 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const mentionSuggestions = mentionQuery ? activeUsers.filter(
       (u) => u.id !== user.id && (u.username.toLowerCase().includes(mentionQuery.query) || u.name.toLowerCase().includes(mentionQuery.query))
     ).slice(0, 6) : [];
-    useEffect24(() => {
+    useEffect25(() => {
       if (initialChannelId && activeChannelId === initialChannelId) {
         setReadState((prev) => ({ ...prev, [`${user.id}_${initialChannelId}`]: (/* @__PURE__ */ new Date()).toISOString() }));
       }
     }, [initialChannelId]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (chatView === "thread") messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages, chatView, activeChannelId]);
     const getSeenBy = (msg) => {
@@ -38198,7 +38202,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     };
     const activeChannel = channels.find((ch) => ch.id === activeChannelId);
     const threadMessages = activeChannelId ? messages.filter((m) => m.channelId === activeChannelId).sort((a, b) => a.timestamp.localeCompare(b.timestamp)) : [];
-    useEffect24(() => {
+    useEffect25(() => {
       setReplyToThread(null);
       setChatMenuOpen(false);
     }, [activeChannelId]);
@@ -38629,7 +38633,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   function KioskUpload({ th, salesWeeks, setSalesWeeks }) {
     const [uploading, setUploading] = useState30(false);
     const [uploadMsg, setUploadMsg] = useState30(null);
-    const fileRef = useRef11(null);
+    const fileRef = useRef12(null);
     const handleUpload = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -38834,7 +38838,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   }
   function MyTimeOffCard({ th }) {
     const [data, setData] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       timeOffApi("mine").then(setData).catch(() => setData({ linked: false, balances: [] }));
     }, []);
     if (!data || !data.linked) return null;
@@ -38866,7 +38870,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [q, setQ] = useState30("");
     const [list, setList] = useState30(null);
     const [saving, setSaving] = useState30(false);
-    useEffect24(() => {
+    useEffect25(() => {
       let cancelled = false;
       const t = setTimeout(() => {
         timeOffApi("candidates", { userId: target.id, q }).then((j) => {
@@ -38931,7 +38935,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [bioCreds, setBioCreds] = useState30([]);
     const [bioBusy, setBioBusy] = useState30(false);
     const refreshBioCreds = () => webauthnList().then(setBioCreds);
-    useEffect24(() => {
+    useEffect25(() => {
       webauthnAvailable().then(setBioAvailable);
       refreshBioCreds();
     }, []);
@@ -39782,8 +39786,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const today = (/* @__PURE__ */ new Date()).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
     const [weather, setWeather] = useState30(null);
     const [showWeekWeather, setShowWeekWeather] = useState30(false);
-    const weatherRectRef = useRef11(null);
-    const weatherCloseTimer = useRef11(null);
+    const weatherRectRef = useRef12(null);
+    const weatherCloseTimer = useRef12(null);
     const openWeekWeather = (e) => {
       if (weatherCloseTimer.current) {
         clearTimeout(weatherCloseTimer.current);
@@ -39802,13 +39806,13 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       if (weatherCloseTimer.current) clearTimeout(weatherCloseTimer.current);
       weatherCloseTimer.current = setTimeout(() => setShowWeekWeather(false), 150);
     };
-    useEffect24(() => {
+    useEffect25(() => {
       if (!showWeekWeather) return;
       const close = () => setShowWeekWeather(false);
       window.addEventListener("scroll", close, { passive: true });
       return () => window.removeEventListener("scroll", close);
     }, [showWeekWeather]);
-    useEffect24(() => {
+    useEffect25(() => {
       (async () => {
         try {
           let lat = 40.084, lon = -75.0524;
@@ -40146,7 +40150,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }, [stores, user, isDM, isManager]);
     const { actions, acknowledge, delegate, delegating } = useActionQueue({ stores: scopedStores, user, users, showAlert: showAlert2, enabled: opsRole });
     const [foodSafety, setFoodSafety] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!opsRole) return;
       if (isManager && !scopedStores.length) return;
       const district = isDM ? user?.district : isManager ? scopedStores[0]?.district : null;
@@ -40182,7 +40186,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }, [opsRole, scopedStores.length]);
     const [cases, setCases] = useState30(null);
     const [showAllCases, setShowAllCases] = useState30(false);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!isExecIT) return;
       fetch("/.netlify/functions/analyst", {
         method: "POST",
@@ -40193,7 +40197,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const CLOSED_CASE = /* @__PURE__ */ new Set(["Done", "Dismissed", "Rejected", "Closed"]);
     const openCases = (cases || []).filter((c) => !CLOSED_CASE.has(c.status)).sort((a, b) => (b.dollarOpportunity || 0) - (a.dollarOpportunity || 0));
     const [dailyFeed, setDailyFeed] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       fetch("/.netlify/functions/daily-feed").then((r) => r.ok ? r.json() : null).then((d) => {
         if (d) setDailyFeed(d);
       }).catch(() => {
@@ -40522,7 +40526,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
       setComparing(false);
     };
-    useEffect24(() => {
+    useEffect25(() => {
       loadHistory();
     }, []);
     const fmtD = (v) => "$" + Math.abs(v || 0).toLocaleString(void 0, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -40694,7 +40698,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [isDesktop, setIsDesktop] = useState30(
       () => typeof window !== "undefined" ? window.innerWidth >= SCHEDULE_DESKTOP_BREAKPOINT : true
     );
-    useEffect24(() => {
+    useEffect25(() => {
       if (typeof window === "undefined" || !window.matchMedia) return;
       const mql = window.matchMedia(`(min-width: ${SCHEDULE_DESKTOP_BREAKPOINT}px)`);
       const onChange = (e) => setIsDesktop(e.matches);
@@ -40784,7 +40788,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     });
     const [hoveredCell, setHoveredCell] = useState30(null);
     const [clipboard, setClipboard] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       const onKeyDown = (e) => {
         if (e.key === "Escape") setClipboard(null);
       };
@@ -41213,7 +41217,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       d.setDate(d.getDate() + diff);
       return localDateStr(d);
     })();
-    useEffect24(() => {
+    useEffect25(() => {
       async function loadAll() {
         setLoading(true);
         const legalEntityId = store.paycor || storeInfo.paycor;
@@ -41339,7 +41343,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
       loadAll();
     }, [store.pc, store.paycor]);
-    useEffect24(() => {
+    useEffect25(() => {
       setWeekSchedule(null);
       setExpandedDay(null);
       setEmpHourAdj({});
@@ -41581,7 +41585,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         } }, /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, marginBottom: 3 } }, hrLong), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: O, marginRight: 6 } }), "Sales ", /* @__PURE__ */ React.createElement("strong", null, fmtDollars(h.sales))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: clr, marginRight: 6 } }), "Labor ", /* @__PURE__ */ React.createElement("strong", null, fmtDollars(h.labor)), h.sales > 0 && /* @__PURE__ */ React.createElement("span", { style: { color: th.muted } }, " \xB7 ", pct.toFixed(1), "%")))
       );
     }
-    useEffect24(() => {
+    useEffect25(() => {
       if (activeTab !== "optimizer" || weekSchedule !== null) return;
       cloudLoad("pcg_schedule_" + store.pc).then((data) => {
         setWeekSchedule(data || {});
@@ -41816,7 +41820,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [loading, setLoading] = useState30(true);
     const [error, setError] = useState30(null);
     const [selectedStore, setSelectedStore] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       if (selectedStore) window.scrollTo(0, 0);
     }, [selectedStore]);
     const [timeFilter, setTimeFilter] = useState30("today");
@@ -41827,7 +41831,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [dayData, setDayData] = useState30(null);
     const [dayLoading, setDayLoading] = useState30(false);
     const [dayError, setDayError] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!viewDate) {
         setDayData(null);
         setDayError(null);
@@ -41874,10 +41878,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       });
     }, []);
     const todayStr = next7Days.find((d) => d.isToday)?.dateStr;
-    useEffect24(() => {
+    useEffect25(() => {
       if (isDM && user.district) setDistrictFilter(String(user.district));
     }, [isDM, user]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (drillInStore) {
         const store = stores.find((s) => s.pc === drillInStore);
         if (store) {
@@ -41900,10 +41904,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
       setLoading(false);
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       fetchLaborData();
     }, [fetchLaborData]);
-    useEffect24(() => {
+    useEffect25(() => {
       const id = setInterval(fetchLaborData, 60 * 60 * 1e3);
       return () => clearInterval(id);
     }, [fetchLaborData]);
@@ -41911,7 +41915,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       if (!isManager) return /* @__PURE__ */ new Set();
       return new Set(stores.filter((s) => isManagersStore(s, user)).map((s) => String(s.pc)));
     }, [isManager, stores, user]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!laborData?.stores) return;
       const pcs = Object.keys(laborData.stores);
       let cancelled = false;
@@ -42151,10 +42155,10 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [history, setHistory] = useState30(null);
     const canvasRef = React.useRef(null);
     const chartRef = React.useRef(null);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad(`pcg_pnl_store_${store.pc}`).then((d) => setHistory(d?.daily || [])).catch(() => setHistory([]));
     }, [store.pc]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!canvasRef.current || typeof Chart === "undefined" || !history?.length) return;
       if (chartRef.current) {
         chartRef.current.destroy();
@@ -42322,9 +42326,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [gpsLoading, setGpsLoading] = useState30(false);
     const [gpsDays, setGpsDays] = useState30(7);
     const [gpsTab, setGpsTab] = useState30("list");
-    const gpsMapDiv = useRef11(null);
-    const gpsMapRef = useRef11(null);
-    const gpsLayerRef = useRef11(null);
+    const gpsMapDiv = useRef12(null);
+    const gpsMapRef = useRef12(null);
+    const gpsLayerRef = useRef12(null);
     const [auditData, setAuditData] = useState30(null);
     const [auditLoading, setAuditLoading] = useState30(false);
     const [auditStore, setAuditStore] = useState30("");
@@ -42333,7 +42337,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [auditPhotos, setAuditPhotos] = useState30(false);
     const [auditPhotoUrls, setAuditPhotoUrls] = useState30({});
     const [auditExporting, setAuditExporting] = useState30(false);
-    const auditRef = useRef11(null);
+    const auditRef = useRef12(null);
     const [photoLightbox, setPhotoLightbox] = useState30(null);
     const [photoUrls, setPhotoUrls] = useState30({});
     const [merch, setMerch] = useState30(null);
@@ -42377,7 +42381,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       });
       return r.json();
     }, []);
-    const geoRef = useRef11(null);
+    const geoRef = useRef12(null);
     const GEO_OPTS = { enableHighAccuracy: false, maximumAge: 6e4, timeout: 8e3 };
     const locDefaultOn = user?.userType === "store_tablet";
     const [shareLoc, setShareLoc] = useState30(() => {
@@ -42404,7 +42408,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       } catch {
       }
     };
-    useEffect24(() => {
+    useEffect25(() => {
       if (!navigator.permissions?.query) return;
       let perm;
       navigator.permissions.query({ name: "geolocation" }).then((p) => {
@@ -42559,22 +42563,22 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setMerchLoading(false);
       }
     }, [api4, scopeStores, merchPage, date, merchAllDates]);
-    useEffect24(() => {
+    useEffect25(() => {
       setMerchPage(1);
     }, [date, merchAllDates]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (view === "tasks" || view === "dashboard") loadStore();
     }, [view, loadStore]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (view === "stores") loadRollup();
     }, [view, loadRollup]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (view === "cas") loadCAs();
     }, [view, loadCAs]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (view === "gps") loadGps();
     }, [view, gpsDays]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (view === "merchandising") loadMerch();
     }, [view, loadMerch]);
     const rangeFromTo = useCallback4(() => {
@@ -42612,23 +42616,23 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setTempLoading(false);
       }
     }, [api4, scopePcs, rangeFromTo, tempPage, user]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (view === "reports") loadReports();
     }, [view, loadReports]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (view === "history") loadHistory();
     }, [view, loadHistory]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (view === "temp") loadTemp();
     }, [view, loadTemp]);
-    useEffect24(() => {
+    useEffect25(() => {
       setHistPage(1);
       setTempPage(1);
     }, [rangeDays]);
-    useEffect24(() => {
+    useEffect25(() => {
       setHistPage(1);
     }, [histStatus]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (view !== "gps" || gpsTab !== "map" || !gpsRows || !gpsMapDiv.current || !window.L) return;
       const L3 = window.L;
       if (!gpsMapRef.current) {
@@ -42660,7 +42664,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         }
       }, 150);
     }, [view, gpsTab, gpsRows, th.dark, stores]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (view === "gps" && gpsTab === "map") return;
       if (gpsMapRef.current) {
         try {
@@ -42671,7 +42675,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         gpsLayerRef.current = null;
       }
     }, [view, gpsTab]);
-    useEffect24(() => () => {
+    useEffect25(() => () => {
       if (gpsMapRef.current) {
         try {
           gpsMapRef.current.remove();
@@ -42682,7 +42686,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
     }, []);
     const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    useEffect24(() => {
+    useEffect25(() => {
       if (view !== "audit" || auditTo) return;
       const to = todayET();
       const d = /* @__PURE__ */ new Date(to + "T12:00:00");
@@ -42703,7 +42707,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setAuditLoading(false);
       }
     }, [api4, auditStore, auditFrom, auditTo]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!auditPhotos || !auditData) return;
       const need = (auditData.tasks || []).filter((t) => t.has_photo && auditPhotoUrls[t.id] === void 0);
       if (!need.length) return;
@@ -42733,7 +42737,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setAuditExporting(false);
       }
     };
-    useEffect24(() => {
+    useEffect25(() => {
       if (view !== "tasks" && view !== "dashboard") return;
       const id = setInterval(() => loadStore(true), 25e3);
       return () => clearInterval(id);
@@ -43294,12 +43298,12 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [status, setStatus] = useState30("");
     const [busy, setBusy] = useState30(false);
     const [results, setResults] = useState30(null);
-    const chartCanvas = useRef11(null);
-    const chartRef = useRef11(null);
-    const mapDiv = useRef11(null);
-    const mapRef = useRef11(null);
+    const chartCanvas = useRef12(null);
+    const chartRef = useRef12(null);
+    const mapDiv = useRef12(null);
+    const mapRef = useRef12(null);
     const [radiusMi, setRadiusMi] = useState30(1);
-    const histCache = useRef11(/* @__PURE__ */ new Map());
+    const histCache = useRef12(/* @__PURE__ */ new Map());
     async function compute() {
       if (!impactedPc) return;
       setBusy(true);
@@ -43456,7 +43460,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       doc.text("Source: Dunkin\u2019 Pulse POS net sales. Distances are geocoded centroid estimates (US Census).", margin, 10.7);
       doc.save(`impact-${imp.name.replace(/\s+/g, "-")}-${eventDate}.pdf`);
     }
-    useEffect24(() => {
+    useEffect25(() => {
       (async () => {
         let c = await cloudLoad(COORDS_BLOB);
         if (!c || Object.keys(c).length < STORES_SEED.length) {
@@ -43503,7 +43507,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
       setBusy(false);
     }
-    useEffect24(() => {
+    useEffect25(() => {
       if (!eventLatLng || !coords) return;
       const rows = openStoreList().filter((s) => coords[s.pc]).map((s) => ({
         pc: s.pc,
@@ -43517,7 +43521,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setControlPcs(pickControls(rows, rows[0].pc, 3).map((s) => s.pc));
       }
     }, [eventLatLng, coords]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!results || !chartCanvas.current || !window.Chart) return;
       if (chartRef.current) {
         chartRef.current.destroy();
@@ -43553,7 +43557,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         }
       };
     }, [results, dark]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!eventLatLng || !mapDiv.current || !window.L) return;
       if (!mapRef.current) {
         mapRef.current = window.L.map(mapDiv.current).setView([eventLatLng.lat, eventLatLng.lng], 13);
@@ -43593,7 +43597,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       }
       map.setView([eventLatLng.lat, eventLatLng.lng], 13);
     }, [eventLatLng, coords, ranked, results, radiusMi, impactedPc]);
-    useEffect24(() => () => {
+    useEffect25(() => () => {
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
@@ -43634,7 +43638,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     }).then((r) => r.json());
-    useEffect24(() => {
+    useEffect25(() => {
       setOrders(null);
       setErr(null);
       const f = (action, extra = {}) => api4({ action, from, to, ...extra });
@@ -43649,7 +43653,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         setOrders([]);
       });
     }, [from, to]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_labor_v1").then(setLabor).catch(() => {
       });
     }, []);
@@ -43820,7 +43824,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const canvasRef = React.useRef(null);
     const chartRef = React.useRef(null);
     const weeks = React.useMemo(() => Object.entries(summary && summary.byWeek || {}).sort((a, b) => a[0].localeCompare(b[0])), [summary]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!canvasRef.current || typeof Chart === "undefined" || !weeks.length) return;
       if (chartRef.current) {
         chartRef.current.destroy();
@@ -43882,12 +43886,12 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [loading, setLoading] = useState30(true);
     const [error, setError] = useState30(null);
     const [selectedStore, setSelectedStore] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       if (selectedStore) window.scrollTo(0, 0);
     }, [selectedStore]);
     const isDM = user?.userType === "dm";
     const isManager = user?.userType === "manager";
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_pnl_live_v1").then((d) => {
         if (d?.stores) {
           setPnl(d);
@@ -43920,7 +43924,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       const p = (n) => a.revenue > 0 ? n / a.revenue * 100 : 0;
       return { ...a, marginPct: p(a.contribution), laborPct: p(a.labor), cogsPct: p(a.cogs) };
     }, [ranked]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (drillInStore && pnl?.stores) {
         const match = pnl.stores.find((s) => String(s.pc) === String(drillInStore));
         if (match) setSelectedStore(match);
@@ -44267,7 +44271,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [hubQuery, setHubQuery] = useState30("");
     const [pnlOv, setPnlOv] = useState30(null);
     const [expPending, setExpPending] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       if (viewMode !== "overview") return;
       if (canPnl && !pnlOv) cloudLoad("pcg_pnl_live_v1").then((d) => {
         if (d?.stores) setPnlOv(d);
@@ -44585,8 +44589,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
   function useTickedNumber2(value, ms = 500) {
     const target = Number(value) || 0;
     const [shown, setShown] = useState30(target);
-    const fromRef = useRef11(target);
-    useEffect24(() => {
+    const fromRef = useRef12(target);
+    useEffect25(() => {
       const from = fromRef.current;
       if (teReducedMotion() || Math.abs(from - target) < 5e-3) {
         fromRef.current = target;
@@ -45070,7 +45074,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [step, setStep] = useState30("");
     const [error, setError] = useState30(null);
     const [result, setResult] = useState30(null);
-    const pollRef = useRef11(null);
+    const pollRef = useRef12(null);
     const selectedStore = stores.find((s) => String(s.pc) === String(storePc));
     React.useEffect(() => () => {
       if (pollRef.current) clearInterval(pollRef.current);
@@ -45265,8 +45269,8 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [answer, setAnswer] = useState30(null);
     const [loading, setLoading] = useState30(false);
     const [feedback, setFeedback] = useState30(null);
-    const inputRef = useRef11(null);
-    useEffect24(() => {
+    const inputRef = useRef12(null);
+    useEffect25(() => {
       const handler = (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === "k") {
           e.preventDefault();
@@ -45282,7 +45286,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       window.addEventListener("keydown", handler);
       return () => window.removeEventListener("keydown", handler);
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (open && inputRef.current) inputRef.current.focus();
     }, [open]);
     const ask = async () => {
@@ -45687,7 +45691,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       setLoading(false);
       setRefreshing(false);
     };
-    useEffect24(() => {
+    useEffect25(() => {
       fetchBrief(false);
     }, []);
     if (loading) return /* @__PURE__ */ React.createElement("div", { style: { background: `linear-gradient(135deg, ${O}12, ${O}06)`, border: `1px solid ${O}33`, borderRadius: "0.75rem", padding: "1.25rem", marginBottom: "1.25rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.5rem", color: O, fontSize: "0.75rem", fontWeight: 700 } }, /* @__PURE__ */ React.createElement("span", null, "\u{1F52E}"), " Loading Orion's brief..."));
@@ -45725,7 +45729,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     const [reasonPrompt, setReasonPrompt] = useState30(null);
     const [decisionLog, setDecisionLog] = useState30([]);
     const [showDecisionLog, setShowDecisionLog] = useState30(false);
-    useEffect24(() => {
+    useEffect25(() => {
       (async () => {
         try {
           const district = user.userType === "dm" ? user.district : null;
@@ -45912,7 +45916,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       setReportsReadIds(allIds);
       setReportsUnreadCount(0);
     };
-    const selectReportTokenRef = useRef11(0);
+    const selectReportTokenRef = useRef12(0);
     const handleSelectReport = async (rpt) => {
       const myToken = ++selectReportTokenRef.current;
       setSelectedReport(rpt);
@@ -46548,7 +46552,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const [selectedArticle, setSelectedArticle] = useState30(null);
     const [articleContent, setArticleContent] = useState30(null);
     const [loading, setLoading] = useState30(true);
-    const kbContentRef = useRef11(null);
+    const kbContentRef = useRef12(null);
     const [search, setSearch] = useState30("");
     const [catFilter, setCatFilter] = useState30("All");
     const [showForm, setShowForm] = useState30(false);
@@ -46556,7 +46560,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const [editing, setEditing] = useState30(false);
     const [editForm, setEditForm] = useState30({ title: "", category: "", description: "", content: "" });
     const [form, setForm] = useState30({ title: "", category: "Setup Guide", description: "", content: "" });
-    useEffect24(() => {
+    useEffect25(() => {
       if (!kbContentRef.current || !articleContent) return;
       kbContentRef.current.querySelectorAll("script").forEach((old) => {
         const s = document.createElement("script");
@@ -46565,7 +46569,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         old.parentNode.replaceChild(s, old);
       });
     }, [articleContent]);
-    useEffect24(() => {
+    useEffect25(() => {
       (async () => {
         setLoading(true);
         const data = await cloudLoad("pcg_kb_articles");
@@ -46573,7 +46577,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setLoading(false);
       })();
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       const draft = takePendingKbDraft();
       if (draft) {
         setForm({
@@ -47094,7 +47098,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       setLoading(false);
     };
-    useEffect24(() => {
+    useEffect25(() => {
       loadEmails();
     }, []);
     const filtered = filter === "all" ? emails : emails.filter((e) => e.category === filter);
@@ -48291,7 +48295,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       return d;
     });
     const [calSchedules, setCalSchedules] = useState30([]);
-    useEffect24(() => {
+    useEffect25(() => {
       const load = () => cloudLoad(typeof MAINT_SCHEDULE_KEY !== "undefined" ? MAINT_SCHEDULE_KEY : "pcg_maint_schedules_v1").then((d) => {
         if (Array.isArray(d)) setCalSchedules(d);
       }).catch(() => {
@@ -48360,7 +48364,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const [selectedReport, setSelectedReport] = useState30(null);
     const [loadingReport, setLoadingReport] = useState30(false);
     const [lightboxSrc, setLightboxSrc] = useState30(null);
-    const mobileReportIdRef = useRef11(null);
+    const mobileReportIdRef = useRef12(null);
     const photoUp = useReportPhotoUploads(setRForm, () => ({
       projectId: selectedProject?.id,
       projectNickname: selectedProject?.nickname || selectedProject?.address || selectedProject?.pc || "",
@@ -48580,7 +48584,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setRSaving(false);
       }
     };
-    useEffect24(() => {
+    useEffect25(() => {
       if (screen !== "detail" || !selectedProject) return;
       setLoadingReports(true);
       const forProject = (idx) => (Array.isArray(idx) ? idx : []).filter((r) => String(r.projectId) === String(selectedProject.id)).sort((a, b) => b.date?.localeCompare(a.date || "") || 0);
@@ -49173,7 +49177,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const monthName = viewDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
     const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const [isNarrow, setIsNarrow] = useState30(() => typeof window !== "undefined" && window.innerWidth < 760);
-    useEffect24(() => {
+    useEffect25(() => {
       const fn = () => setIsNarrow(window.innerWidth < 760);
       window.addEventListener("resize", fn);
       return () => window.removeEventListener("resize", fn);
@@ -49230,8 +49234,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     ))), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "0.75rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 700, color: th.muted, marginBottom: 4 } }, "Store"), /* @__PURE__ */ React.createElement("select", { value: form.storePC, onChange: (e) => setForm((p) => ({ ...p, storePC: e.target.value })), style: { width: "100%", padding: "0.5rem 0.75rem", borderRadius: 8, border: `1px solid ${th.cardBorder}`, background: th.card2, color: th.text, fontSize: "0.9rem" } }, /* @__PURE__ */ React.createElement("option", { value: "" }, "All Stores"), stores.map((s) => /* @__PURE__ */ React.createElement("option", { key: s.pc, value: s.pc }, s.name)))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "0.75rem" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 700, color: th.muted, marginBottom: 4 } }, "Category"), /* @__PURE__ */ React.createElement("select", { value: form.category, onChange: (e) => setForm((p) => ({ ...p, category: e.target.value })), style: { width: "100%", padding: "0.5rem 0.6rem", borderRadius: 8, border: `1px solid ${th.cardBorder}`, background: th.card2, color: th.text, fontSize: "0.85rem" } }, MAINT_CATEGORIES.map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, c)))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 700, color: th.muted, marginBottom: 4 } }, "Frequency"), /* @__PURE__ */ React.createElement("select", { value: form.freq, onChange: (e) => setForm((p) => ({ ...p, freq: e.target.value })), style: { width: "100%", padding: "0.5rem 0.6rem", borderRadius: 8, border: `1px solid ${th.cardBorder}`, background: th.card2, color: th.text, fontSize: "0.85rem" } }, Object.entries(FREQ_LABELS).map(([k, v]) => /* @__PURE__ */ React.createElement("option", { key: k, value: k }, v))))), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 700, color: th.muted, marginBottom: 4 } }, "Notes (optional)"), /* @__PURE__ */ React.createElement("textarea", { value: form.notes, onChange: (e) => setForm((p) => ({ ...p, notes: e.target.value })), rows: 2, style: { width: "100%", padding: "0.5rem 0.75rem", borderRadius: 8, border: `1px solid ${th.cardBorder}`, background: th.card2, color: th.text, fontSize: "0.85rem", resize: "vertical", boxSizing: "border-box" } })), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: handleAdd, disabled: !form.title.trim() || saving, style: { flex: 1, background: O2, border: "none", borderRadius: 8, color: "#fff", padding: "0.65rem", cursor: "pointer", fontWeight: 700, fontFamily: "'Source Sans 3'", opacity: !form.title.trim() ? 0.5 : 1 } }, "Save Schedule"), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowAdd(false), style: { background: th.card2, border: `1px solid ${th.cardBorder}`, borderRadius: 8, color: th.muted, padding: "0.65rem 1rem", cursor: "pointer" } }, "Cancel")))));
   }
   function DunkinRunnerScene({ dark }) {
-    const hostRef = useRef11(null);
-    useEffect24(() => {
+    const hostRef = useRef12(null);
+    useEffect25(() => {
       const host = hostRef.current;
       if (!host) return;
       const reduce = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -49556,8 +49560,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     });
     const [showPw, setShowPw] = useState30(false);
     const [saving, setSaving] = useState30(false);
-    const prevCandidateName = useRef11(candidate?.name || null);
-    useEffect24(() => {
+    const prevCandidateName = useRef12(candidate?.name || null);
+    useEffect25(() => {
       if (!candidate || candidate.name === prevCandidateName.current) return;
       prevCandidateName.current = candidate.name;
       setForm((f) => ({ ...f, name: candidate.name, username: suggestUsername(candidate.name, existingUsernames) }));
@@ -49654,8 +49658,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       if (!rawUser || !isDirector(rawUser)) return rawUser;
       return { ...rawUser, userType: "director", realUserType: "director", district: null, districts: parseDistricts(rawUser.districts) };
     }, [rawUser]);
-    const restoredFromTokenRef = useRef11(false);
-    useEffect24(() => {
+    const restoredFromTokenRef = useRef12(false);
+    useEffect25(() => {
       if (user || !getSessionToken()) return;
       let cancelled = false;
       portalMe().then((u) => {
@@ -49693,7 +49697,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       queueNav(full ? "forward" : "back", () => setPreferFullPortal(full), { shell: true });
     };
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user) return;
       const onMobile = window.innerWidth <= 768;
       if (onMobile && (user.userType === "manager" || user.userType === "maintenance" || user.userType === "office_staff") && preferFullPortal) {
@@ -49725,12 +49729,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     };
     const [tab, setTabRaw] = useState30("dashboard");
     const [pulseInitialTab, setPulseInitialTab] = useState30("sales");
-    useEffect24(() => {
+    useEffect25(() => {
       window.scrollTo(0, 0);
     }, [tab]);
     const [pendingOrionQuestion, setPendingOrionQuestion] = useState30(null);
     const [orionIntent, setOrionIntent] = useState30(false);
-    useEffect24(() => {
+    useEffect25(() => {
       if (tab !== "chat" && orionIntent) setOrionIntent(false);
     }, [tab, orionIntent]);
     const [drillInStore, setDrillInStore] = useState30(null);
@@ -49739,9 +49743,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       setDrillInStore(storePC);
       setTab(targetTab);
     };
-    const tabHistoryRef = useRef11(["dashboard"]);
-    const isGoingBackRef = useRef11(false);
-    const tabNowRef = useRef11("dashboard");
+    const tabHistoryRef = useRef12(["dashboard"]);
+    const isGoingBackRef = useRef12(false);
+    const tabNowRef = useRef12("dashboard");
     tabNowRef.current = tab;
     const setTab = useCallback4((next) => {
       const target = typeof next === "function" ? next(tabNowRef.current) : next;
@@ -49750,7 +49754,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       tabNowRef.current = target;
       queueNav(dir, () => setTabRaw(target));
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (user) return;
       try {
         Object.keys(sessionStorage).filter((k) => k.startsWith("pcg_inbox_shown_")).forEach((k) => sessionStorage.removeItem(k));
@@ -49770,11 +49774,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       if (ids.has(id)) return true;
       return Object.entries(HUB_SUBITEMS).some(([hub, items]) => ids.has(hub) && items.some((x) => x.id === id));
     }, []);
-    const routeUserRef = useRef11(null);
-    const routeAppliedForRef = useRef11(null);
-    const routePendingRef = useRef11(null);
-    const routeFromPopRef = useRef11(false);
-    useEffect24(() => {
+    const routeUserRef = useRef12(null);
+    const routeAppliedForRef = useRef12(null);
+    const routePendingRef = useRef12(null);
+    const routeFromPopRef = useRef12(false);
+    useEffect25(() => {
       routeUserRef.current = user;
       if (!user) {
         routeAppliedForRef.current = null;
@@ -49790,7 +49794,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setTab(want);
       } else window.history.replaceState(window.history.state, "", "/" + window.location.search);
     }, [user]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user) return;
       const pending = routePendingRef.current;
       if (pending) {
@@ -49808,7 +49812,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       if (fromPop) window.history.replaceState({ tab }, "", want);
       else window.history.pushState({ tab }, "", want);
     }, [tab, user]);
-    useEffect24(() => {
+    useEffect25(() => {
       const onPop = () => {
         const u = routeUserRef.current;
         if (!u) return;
@@ -49823,8 +49827,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       window.addEventListener("popstate", onPop);
       return () => window.removeEventListener("popstate", onPop);
     }, []);
-    const sidebarNavRef = useRef11(null);
-    const sidebarScrollPos = useRef11(0);
+    const sidebarNavRef = useRef12(null);
+    const sidebarScrollPos = useRef12(0);
     const [sidebarCollapsed, setSidebarCollapsed] = useState30(() => {
       try {
         const v = localStorage.getItem("pcg_sidebar_collapsed");
@@ -49834,7 +49838,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
     });
     const [pinnedTabIds, setPinnedTabIds] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user?.id) {
         setPinnedTabIds(null);
         return;
@@ -49920,7 +49924,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       return open;
     }, [stores, user?.realUserType, (user?.districts || []).join(",")]);
-    useEffect24(() => {
+    useEffect25(() => {
       LIVE_OPEN_STORES = openStores;
     }, [openStores]);
     const [districts, setDistricts] = useState30(() => {
@@ -49992,7 +49996,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const [annGateIdx, setAnnGateIdx] = useState30(0);
     const [annGateDone, setAnnGateDone] = useState30(false);
     const [termsState, setTermsState] = useState30("checking");
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user) {
         setTermsState("checking");
         return;
@@ -50014,37 +50018,37 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     }, [user?.id]);
     const [bioPromptDone, setBioPromptDone] = useState30(false);
     const [bioPromptEligible, setBioPromptEligible] = useState30(false);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user) return;
       webauthnAvailable().then((avail) => {
         setBioPromptEligible(avail && !webauthnDeviceEnrolled() && !webauthnDeviceDeclined());
       });
     }, [user?.id]);
     const [accessOverrides, setAccessOverrides] = useState30({});
-    const cloudAccessLoaded = useRef11(false);
-    const cloudProjectsLoaded = useRef11(false);
-    const cloudDailyReportsLoaded = useRef11(false);
-    const cloudChatLoaded = useRef11(false);
-    const cloudAnnouncementsLoaded = useRef11(false);
-    const cloudStoresLoaded = useRef11(false);
-    const cloudDistrictsLoaded = useRef11(false);
-    const cloudContactsLoaded = useRef11(false);
-    const cloudVendorsLoaded = useRef11(false);
-    const cloudLinksLoaded = useRef11(false);
-    const cloudNotesLoaded = useRef11(false);
-    const cloudTodosLoaded = useRef11(false);
-    const cloudNotificationsLoaded = useRef11(false);
-    const cloudGlobalNotifyLoaded = useRef11(false);
-    const cloudTicketNotifyLoaded = useRef11(false);
-    const cloudTicketNotifyPhonesLoaded = useRef11(false);
-    const skipNextTicketNotifyPhonesSave = useRef11(false);
-    const cloudTicketNotifyOwnersLoaded = useRef11(false);
-    const cloudTicketNotifyPhoneOwnersLoaded = useRef11(false);
-    const projectsUserEdited = useRef11(false);
-    const dailyReportsUserEdited = useRef11(false);
-    const prevDailyReportsRef = useRef11([]);
+    const cloudAccessLoaded = useRef12(false);
+    const cloudProjectsLoaded = useRef12(false);
+    const cloudDailyReportsLoaded = useRef12(false);
+    const cloudChatLoaded = useRef12(false);
+    const cloudAnnouncementsLoaded = useRef12(false);
+    const cloudStoresLoaded = useRef12(false);
+    const cloudDistrictsLoaded = useRef12(false);
+    const cloudContactsLoaded = useRef12(false);
+    const cloudVendorsLoaded = useRef12(false);
+    const cloudLinksLoaded = useRef12(false);
+    const cloudNotesLoaded = useRef12(false);
+    const cloudTodosLoaded = useRef12(false);
+    const cloudNotificationsLoaded = useRef12(false);
+    const cloudGlobalNotifyLoaded = useRef12(false);
+    const cloudTicketNotifyLoaded = useRef12(false);
+    const cloudTicketNotifyPhonesLoaded = useRef12(false);
+    const skipNextTicketNotifyPhonesSave = useRef12(false);
+    const cloudTicketNotifyOwnersLoaded = useRef12(false);
+    const cloudTicketNotifyPhoneOwnersLoaded = useRef12(false);
+    const projectsUserEdited = useRef12(false);
+    const dailyReportsUserEdited = useRef12(false);
+    const prevDailyReportsRef = useRef12([]);
     const [dailyReportSyncStatus, setDailyReportSyncStatus] = useState30({});
-    useEffect24(() => {
+    useEffect25(() => {
       const handler = (e) => {
         const pending = Object.values(dailyReportSyncStatus).some((s) => s === "syncing" || s === "failed");
         if (pending) {
@@ -50056,18 +50060,18 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       window.addEventListener("beforeunload", handler);
       return () => window.removeEventListener("beforeunload", handler);
     }, [dailyReportSyncStatus]);
-    useEffect24(() => {
+    useEffect25(() => {
       try {
         localStorage.setItem("pcg_dark_mode", JSON.stringify(dark));
       } catch {
       }
     }, [dark]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (sidebarNavRef.current) sidebarNavRef.current.scrollTop = sidebarScrollPos.current;
     });
     const [showNotifs, setShowNotifs] = useState30(false);
-    const notifRef = useRef11(null);
-    const chatPanelRef = useRef11(null);
+    const notifRef = useRef12(null);
+    const chatPanelRef = useRef12(null);
     const [showChatPanel, setShowChatPanel] = useState30(false);
     const [chatQuickReply, setChatQuickReply] = useState30({ channelId: null, text: "" });
     const [salesWeeks, setSalesWeeks] = useState30([]);
@@ -50075,28 +50079,28 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const [cashUploads, setCashUploads] = useState30([]);
     const [cashNotes, setCashNotes] = useState30([]);
     const [cashPOS, setCashPOS] = useState30({});
-    const cloudCashLoaded = useRef11(false);
+    const cloudCashLoaded = useRef12(false);
     const [professionals, setProfessionals] = useState30(DEFAULT_PROFESSIONALS);
-    const cloudProfessionalsLoaded = useRef11(false);
+    const cloudProfessionalsLoaded = useRef12(false);
     const [showProfile, setShowProfile] = useState30(false);
     const [cloudStatus, setCloudStatus] = useState30("idle");
     const [logoAnim, setLogoAnim] = useState30(false);
     const [showTimeoutWarning, setShowTimeoutWarning] = useState30(false);
     const [timeoutCountdown, setTimeoutCountdown] = useState30(60);
-    const lastActivityRef = useRef11(Date.now());
-    const warningActiveRef = useRef11(false);
+    const lastActivityRef = useRef12(Date.now());
+    const warningActiveRef = useRef12(false);
     const [dataAlert, setDataAlert] = useState30(null);
-    const importRef = useRef11(null);
-    const logoRef = useRef11(null);
-    const toggleBtnRef = useRef11(null);
-    const deepLinkRef = useRef11(null);
-    const todoDeepLinkRef = useRef11(null);
-    const ticketDeepLinkRef = useRef11(null);
-    const txnDeepLinkRef = useRef11(null);
+    const importRef = useRef12(null);
+    const logoRef = useRef12(null);
+    const toggleBtnRef = useRef12(null);
+    const deepLinkRef = useRef12(null);
+    const todoDeepLinkRef = useRef12(null);
+    const ticketDeepLinkRef = useRef12(null);
+    const txnDeepLinkRef = useRef12(null);
     const isMobile = useIsMobile();
     const th = getTheme(dark);
     const [pnlAllowed, setPnlAllowed] = useState30(DEFAULT_PNL_ALLOWED);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_pnl_access_v1").then((d) => {
         if (Array.isArray(d?.allowed)) setPnlAllowed(d.allowed);
       }).catch(() => {
@@ -50105,7 +50109,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const canPnl = canViewPnl(user, pnlAllowed);
     const canManagePnl = canManagePnlAccess(user);
     const [dealAuth, setDealAuth] = useState30({ token: null, role: null, loaded: false });
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user) {
         setDealAuth({ token: null, role: null, loaded: false });
         return;
@@ -50181,12 +50185,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       return null;
     };
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user || !tab || tab === MOBILE_LAUNCHER_TAB_ID) return;
       const ids = tabsForUser(user).map((t) => t.id);
       if (!ids.includes(tab)) setTab(ids[0] || "dashboard");
     }, [accessOverrides, tab, user?.userType]);
-    useEffect24(() => {
+    useEffect25(() => {
       const hiddenAt = { t: null };
       const TIMEOUT_MS = 15 * 60 * 1e3;
       const onVisibility = () => {
@@ -50229,9 +50233,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       };
     }, [user]);
     const [updateReady, setUpdateReady] = useState30(false);
-    const signedInRef = useRef11(false);
+    const signedInRef = useRef12(false);
     signedInRef.current = !!user;
-    useEffect24(() => startUpdateWatch({
+    useEffect25(() => startUpdateWatch({
       onUpdate: ({ hiddenMs }) => {
         const away = hiddenMs >= 2 * 60 * 1e3 && hiddenMs < 15 * 60 * 1e3;
         if (!signedInRef.current || away) {
@@ -50240,11 +50244,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setUpdateReady(true);
       }
     }), []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (updateReady && !user) reloadForUpdate();
     }, [updateReady, user]);
     const [taxAccess, setTaxAccess] = useState30(null);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user) {
         setTaxAccess(null);
         return;
@@ -50259,7 +50263,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       };
     }, [user?.id]);
     const taxFormsOk = !!(taxAccess && (taxAccess.canW4 || taxAccess.canW9 || taxAccess.viewW4 || taxAccess.viewW9));
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user || !storageWasRefused()) return;
       if (!getSessionToken()) {
         clearStorageRefused();
@@ -50278,8 +50282,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       window.location.reload();
     }, [user]);
-    useEffect24(() => updateReady ? startIdleReload() : void 0, [updateReady]);
-    useEffect24(() => {
+    useEffect25(() => updateReady ? startIdleReload() : void 0, [updateReady]);
+    useEffect25(() => {
       if (!updateReady) return;
       const onVis = () => {
         if (!document.hidden) reloadForUpdate();
@@ -50287,7 +50291,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       document.addEventListener("visibilitychange", onVis);
       return () => document.removeEventListener("visibilitychange", onVis);
     }, [updateReady]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user || user.userType?.startsWith("kiosk")) return;
       let cancelled = false;
       const forceOut = (reason) => {
@@ -50318,7 +50322,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         clearInterval(interval);
       };
     }, [user]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user || user.userType?.startsWith("kiosk")) return;
       const WARN_AFTER = 29 * 60 * 1e3 + 45 * 1e3;
       const LOGOUT_AFTER = 30 * 60 * 1e3;
@@ -50361,7 +50365,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         clearInterval(interval);
       };
     }, [user]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user || !isTwoFactorRequired(user)) return;
       const check = async () => {
         if (!user.twoFactorSecret) return;
@@ -50389,7 +50393,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         document.removeEventListener("visibilitychange", onVisibility);
       };
     }, [user]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (isGoingBackRef.current) {
         isGoingBackRef.current = false;
         return;
@@ -50405,7 +50409,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       isGoingBackRef.current = true;
       setTab(next[next.length - 1]);
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!isMobile) return;
       let startX = 0, startY = 0, edgeSwipe = false;
       const onStart = (e) => {
@@ -50427,7 +50431,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         document.removeEventListener("touchend", onEnd);
       };
     }, [isMobile, goBack]);
-    useEffect24(() => {
+    useEffect25(() => {
       try {
         localStorage.setItem("pcg_sidebar_collapsed", sidebarCollapsed);
       } catch {
@@ -50525,19 +50529,19 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       return missing;
     }, [cashDeposits, cashUploads, stores, user]);
-    useEffect24(() => {
+    useEffect25(() => {
       fetch("/.netlify/functions/users?action=list", { headers: { ...authHeader() } }).then((r) => r.ok ? r.json() : null).then((data) => {
         if (Array.isArray(data) && data.length > 0) setUsers(data);
       }).catch(() => {
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!restoredFromTokenRef.current || !rawUser || !users.length) return;
       const acct = users.find((x) => String(x.id) === String(rawUser.id) && x.active !== false);
       restoredFromTokenRef.current = false;
       if (acct) setUser((prev) => prev && String(prev.id) === String(acct.id) ? { ...acct, officeClockLinked: prev.officeClockLinked || false, districts: prev.districts ?? acct.districts } : prev);
     }, [users, rawUser]);
-    useEffect24(() => {
+    useEffect25(() => {
       let updated = [...projects];
       let changed = false;
       for (const seed of PROJECTS_SEED) {
@@ -50559,7 +50563,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }
       if (changed) setProjects(updated);
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user) return;
       const params = new URLSearchParams(window.location.search);
       const projId = parseInt(params.get("project"));
@@ -50576,7 +50580,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setTab("reports");
       }
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user) return;
       const params = new URLSearchParams(window.location.search);
       const ticketParam = params.get("ticket");
@@ -50631,10 +50635,10 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         window.history.replaceState({}, "", window.location.pathname);
       }
     }, [user]);
-    useEffect24(() => {
+    useEffect25(() => {
       saveToStorage({ links, notes, todos, stores, districts, contacts, vendors, dark, projects, notifications, dailyReports, globalNotifyEmails, ticketNotifyEmails, ticketNotifyPhones, ticketNotifyEmailOwners, ticketNotifyPhoneOwners });
     }, [links, notes, todos, stores, districts, contacts, vendors, dark, projects, notifications, dailyReports, globalNotifyEmails, ticketNotifyEmails, ticketNotifyPhones, ticketNotifyEmailOwners, ticketNotifyPhoneOwners]);
-    useEffect24(() => {
+    useEffect25(() => {
       setCloudStatus("loading");
       cloudLoadOrThrow("pcg_sales_v1").then((data) => {
         if (Array.isArray(data)) {
@@ -50654,7 +50658,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setCloudStatus("error");
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (salesWeeks.length === 0) return;
       setCloudStatus("saving");
       try {
@@ -50666,7 +50670,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setTimeout(() => setCloudStatus("idle"), 2500);
       });
     }, [salesWeeks]);
-    useEffect24(() => {
+    useEffect25(() => {
       let cancelled = false;
       (async () => {
         let legacy = null;
@@ -50694,7 +50698,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cancelled = true;
       };
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       Promise.all([
         cloudLoad("pcg_cash_deposits_v1"),
         cloudLoad("pcg_cash_uploads_v1"),
@@ -50708,22 +50712,22 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudCashLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudCashLoaded.current) return;
       if (cashDeposits.length === 0) return;
       cloudSave("pcg_cash_deposits_v1", cashDeposits);
     }, [cashDeposits]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudCashLoaded.current) return;
       if (cashUploads.length === 0) return;
       cloudSave("pcg_cash_uploads_v1", cashUploads);
     }, [cashUploads]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudCashLoaded.current) return;
       if (cashNotes.length === 0) return;
       cloudSave("pcg_cash_notes_v1", cashNotes);
     }, [cashNotes]);
-    useEffect24(() => {
+    useEffect25(() => {
       const refresh = () => {
         if (!cloudProjectsLoaded.current || projectsUserEdited.current || document.hidden) return;
         loadProjects();
@@ -50760,7 +50764,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         document.removeEventListener("visibilitychange", refresh);
       };
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudProjectsLoaded.current) return;
       if (!projectsUserEdited.current) return;
       if (projects.length === 0) return;
@@ -50794,7 +50798,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       const full = await cloudLoadReport(id);
       return full || null;
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       (async () => {
         try {
           const [index, legacy, delRec] = await Promise.all([
@@ -50855,7 +50859,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         }
       })();
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       const poll = async () => {
         if (dailyReportsUserEdited.current) return;
         if (!cloudDailyReportsLoaded.current) return;
@@ -50909,7 +50913,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         document.removeEventListener("visibilitychange", onShow);
       };
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!dailyReportsUserEdited.current) return;
       if (!cloudDailyReportsLoaded.current) return;
       dailyReportsUserEdited.current = false;
@@ -50986,14 +50990,14 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         }
       })();
     }, [dailyReports]);
-    const storesSyncedRef = useRef11(null);
+    const storesSyncedRef = useRef12(null);
     const storeKey = (s) => String(s?.pc || s?.id || "");
     const storeSig = (s) => {
       if (!s) return "";
       const { updatedAt, ...rest } = s;
       return JSON.stringify(rest);
     };
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_stores_v1").then((data) => {
         cloudStoresLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) {
@@ -51011,7 +51015,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudStoresLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudStoresLoaded.current) return;
       if (stores.length === 0) return;
       const synced = storesSyncedRef.current || /* @__PURE__ */ new Map();
@@ -51042,7 +51046,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }, 500);
       return () => clearTimeout(t);
     }, [stores]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_districts_v1").then((data) => {
         cloudDistrictsLoaded.current = true;
         if (data && typeof data === "object" && Object.keys(data).length > 0) setDistricts(data);
@@ -51050,12 +51054,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudDistrictsLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudDistrictsLoaded.current) return;
       if (!districts || Object.keys(districts).length === 0) return;
       cloudSave("pcg_districts_v1", districts);
     }, [districts]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_contacts_v1").then((data) => {
         cloudContactsLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) setContacts(data);
@@ -51063,12 +51067,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudContactsLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudContactsLoaded.current) return;
       if (contacts.length === 0) return;
       cloudSave("pcg_contacts_v1", contacts);
     }, [contacts]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_vendors_v1").then((data) => {
         cloudVendorsLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) setVendors(data);
@@ -51076,12 +51080,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudVendorsLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudVendorsLoaded.current) return;
       if (vendors.length === 0) return;
       cloudSave("pcg_vendors_v1", vendors);
     }, [vendors]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_professionals_v1").then((data) => {
         cloudProfessionalsLoaded.current = true;
         if (data && typeof data === "object" && data.attorneys) setProfessionals((prev) => ({ ...DEFAULT_PROFESSIONALS, ...prev, ...data }));
@@ -51089,11 +51093,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudProfessionalsLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudProfessionalsLoaded.current) return;
       cloudSave("pcg_professionals_v1", professionals);
     }, [professionals]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_links_v1").then((data) => {
         cloudLinksLoaded.current = true;
         if (data && typeof data === "object" && !Array.isArray(data) && Object.keys(data).length > 0) setLinks(data);
@@ -51101,12 +51105,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudLinksLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudLinksLoaded.current) return;
       if (!links || Object.keys(links).length === 0) return;
       cloudSave("pcg_links_v1", links);
     }, [links]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_notes_v1").then((data) => {
         cloudNotesLoaded.current = true;
         if (data && typeof data === "object" && !Array.isArray(data) && Object.keys(data).length > 0) setNotes(data);
@@ -51114,12 +51118,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudNotesLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudNotesLoaded.current) return;
       if (!notes || Object.keys(notes).length === 0) return;
       cloudSave("pcg_notes_v1", notes);
     }, [notes]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_todos_v1").then((data) => {
         cloudTodosLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) setTodos(data);
@@ -51127,12 +51131,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudTodosLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudTodosLoaded.current) return;
       if (todos.length === 0) return;
       cloudSave("pcg_todos_v1", todos);
     }, [todos]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_notifications_v1").then((data) => {
         cloudNotificationsLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) {
@@ -51145,12 +51149,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudNotificationsLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (chatPollActive.current || !cloudNotificationsLoaded.current) return;
       if (notifications.length === 0) return;
       cloudSave("pcg_notifications_v1", notifications);
     }, [notifications]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_global_notify_v1").then((data) => {
         cloudGlobalNotifyLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) setGlobalNotifyEmails(data);
@@ -51158,12 +51162,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudGlobalNotifyLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudGlobalNotifyLoaded.current) return;
       if (globalNotifyEmails.length === 0) return;
       cloudSave("pcg_global_notify_v1", globalNotifyEmails);
     }, [globalNotifyEmails]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_ticket_notify_v1").then((data) => {
         cloudTicketNotifyLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) setTicketNotifyEmails(data);
@@ -51171,12 +51175,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudTicketNotifyLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudTicketNotifyLoaded.current) return;
       if (ticketNotifyEmails.length === 0) return;
       cloudSave("pcg_ticket_notify_v1", ticketNotifyEmails);
     }, [ticketNotifyEmails]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_ticket_notify_phones_v1").then((data) => {
         cloudTicketNotifyPhonesLoaded.current = true;
         if (data && Array.isArray(data) && data.length > 0) {
@@ -51187,7 +51191,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudTicketNotifyPhonesLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudTicketNotifyPhonesLoaded.current) return;
       if (skipNextTicketNotifyPhonesSave.current) {
         skipNextTicketNotifyPhonesSave.current = false;
@@ -51196,7 +51200,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       if (ticketNotifyPhones.length === 0) return;
       cloudSave("pcg_ticket_notify_phones_v1", ticketNotifyPhones);
     }, [ticketNotifyPhones]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_ticket_notify_owners_v1").then((data) => {
         cloudTicketNotifyOwnersLoaded.current = true;
         if (Array.isArray(data)) setTicketNotifyEmailOwners(data);
@@ -51210,17 +51214,17 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudTicketNotifyPhoneOwnersLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudTicketNotifyOwnersLoaded.current) return;
       cloudSave("pcg_ticket_notify_owners_v1", ticketNotifyEmailOwners);
     }, [ticketNotifyEmailOwners]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudTicketNotifyPhoneOwnersLoaded.current) return;
       cloudSave("pcg_ticket_notify_phone_owners_v1", ticketNotifyPhoneOwners);
     }, [ticketNotifyPhoneOwners]);
-    const chatPollRef = useRef11(null);
-    const chatPollActive = useRef11(false);
-    useEffect24(() => {
+    const chatPollRef = useRef12(null);
+    const chatPollActive = useRef12(false);
+    useEffect25(() => {
       Promise.all([
         cloudLoad("pcg_chat_channels_v1"),
         cloudLoad("pcg_chat_messages_v1"),
@@ -51234,19 +51238,19 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudChatLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (chatPollActive.current || !cloudChatLoaded.current || chatChannels.length === 0) return;
       cloudSave("pcg_chat_channels_v1", chatChannels);
     }, [chatChannels]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (chatPollActive.current || !cloudChatLoaded.current || chatMessages.length === 0) return;
       cloudSave("pcg_chat_messages_v1", chatMessages);
     }, [chatMessages]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (chatPollActive.current || !cloudChatLoaded.current || Object.keys(chatReadState).length === 0) return;
       cloudSave("pcg_chat_read_v1", chatReadState);
     }, [chatReadState]);
-    useEffect24(() => {
+    useEffect25(() => {
       Promise.all([
         cloudLoad("pcg_announcements_v1"),
         cloudLoad("pcg_announcements_dismissed_v1")
@@ -51258,15 +51262,15 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudAnnouncementsLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (chatPollActive.current || !cloudAnnouncementsLoaded.current) return;
       cloudSave("pcg_announcements_v1", announcements);
     }, [announcements]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (chatPollActive.current || !cloudAnnouncementsLoaded.current || Object.keys(announcementsDismissed).length === 0) return;
       cloudSave("pcg_announcements_dismissed_v1", announcementsDismissed);
     }, [announcementsDismissed]);
-    useEffect24(() => {
+    useEffect25(() => {
       cloudLoad("pcg_access_overrides_v1").then((ov) => {
         cloudAccessLoaded.current = true;
         if (ov && typeof ov === "object" && !Array.isArray(ov)) setAccessOverrides(ov);
@@ -51274,11 +51278,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         cloudAccessLoaded.current = true;
       });
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (chatPollActive.current || !cloudAccessLoaded.current) return;
       cloudSave("pcg_access_overrides_v1", accessOverrides);
     }, [accessOverrides]);
-    useEffect24(() => {
+    useEffect25(() => {
       const SET = {
         pcg_todos_v1: setTodos,
         pcg_links_v1: setLinks,
@@ -51309,13 +51313,13 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       window.addEventListener("pcg-cloud-merged", on);
       return () => window.removeEventListener("pcg-cloud-merged", on);
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       registerServiceWorker();
     }, []);
-    useEffect24(() => {
+    useEffect25(() => {
       if (user && user.pushNotify) subscribeToPush(user.id);
     }, [user?.id]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user) return;
       chatPollRef.current = setInterval(async () => {
         try {
@@ -51350,8 +51354,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }, 12e3);
       return () => clearInterval(chatPollRef.current);
     }, [user]);
-    const mentionAlertRef = useRef11({});
-    useEffect24(() => {
+    const mentionAlertRef = useRef12({});
+    useEffect25(() => {
       if (!user) return;
       const interval = setInterval(() => {
         const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1e3).toISOString();
@@ -51386,7 +51390,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       }, 5 * 60 * 1e3);
       return () => clearInterval(interval);
     }, [user, chatMessages, chatChannels, chatReadState, users, globalNotifyEmails]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!cloudNotificationsLoaded.current) return;
       const completedIds = new Set(projects.filter((p) => p.completed).map((p) => p.id));
       if (completedIds.size === 0) return;
@@ -51395,7 +51399,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         return cleaned.length !== prev.length ? cleaned : prev;
       });
     }, [projects]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!showNotifs) return;
       const handleOutside = (e) => {
         if (notifRef.current && !notifRef.current.contains(e.target)) setShowNotifs(false);
@@ -51410,7 +51414,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         document.removeEventListener("keydown", handleEsc);
       };
     }, [showNotifs]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!showChatPanel) return;
       const handleOutside = (e) => {
         if (chatPanelRef.current && !chatPanelRef.current.contains(e.target)) setShowChatPanel(false);
@@ -51425,7 +51429,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         document.removeEventListener("keydown", handleEsc);
       };
     }, [showChatPanel]);
-    useEffect24(() => {
+    useEffect25(() => {
       const mkId = () => `notif_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const checkDeadlines = () => {
         const now = /* @__PURE__ */ new Date();
@@ -51455,7 +51459,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       const interval = setInterval(checkDeadlines, 864e5);
       return () => clearInterval(interval);
     }, [projects.map((p) => `${p.id}:${p.dueDate || ""}:${p.completed ? 1 : 0}`).join("|")]);
-    const prevProjectsRef = useRef11(projects);
+    const prevProjectsRef = useRef12(projects);
     const getNotifyRecipients = (p) => {
       const perProject = p.notifyEmails ? p.notifyEmails.split(",").map((e) => e.trim()).filter(Boolean) : [];
       const all = [...globalNotifyEmails, ...perProject];
@@ -51465,7 +51469,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     PROJECT_PHASES.forEach((ph) => ph.items.forEach((it) => {
       itemLabels[it.key] = { label: it.label, type: it.type, phase: ph.label };
     }));
-    useEffect24(() => {
+    useEffect25(() => {
       if (!projectsUserEdited.current) {
         prevProjectsRef.current = projects;
         return;
@@ -51607,7 +51611,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const [managerPending, setManagerPending] = useState30({});
     const loadManagerPending = () => cloudLoad("pcg_manager_pending_v1").then((d) => setManagerPending(d && typeof d === "object" ? d : {})).catch(() => {
     });
-    useEffect24(() => {
+    useEffect25(() => {
       loadManagerPending();
     }, []);
     const dismissManagerPending = async (pc) => {
@@ -51657,7 +51661,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
         setDark(newDark);
       }
     }, [dark]);
-    useEffect24(() => {
+    useEffect25(() => {
       if (!user || annGateDone || user.userType?.startsWith("kiosk")) return;
       const GATE_MAX_AGE_DAYS = 14;
       const cutoff = Date.now() - GATE_MAX_AGE_DAYS * 864e5;
@@ -51676,8 +51680,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       setAnnGateQueue(queue);
       setAnnGateIdx(0);
     }, [user?.id, user?.userType, announcements, annGateDone, announcementsDismissed]);
-    const annBackfillRef = useRef11(false);
-    useEffect24(() => {
+    const annBackfillRef = useRef12(false);
+    useEffect25(() => {
       if (!user || annBackfillRef.current || user.userType?.startsWith("kiosk")) return;
       if (!announcements || announcements.length === 0) return;
       annBackfillRef.current = true;

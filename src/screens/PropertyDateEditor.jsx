@@ -5,7 +5,7 @@
 import { btn, inp, microLabel } from '../theme.js';
 import { fmtDate, ANCHOR_FIELDS, ANCHOR_LABELS, anchoredDeadline, deadlineField } from '../pm-view.mjs';
 
-const { useState } = React;
+const { useState, useRef, useEffect } = React;
 
 const RED = '#dc2626', AMBER = '#d97706';
 const small = (th, extra) => btn(th, { padding: '0.4rem 0.8rem', fontSize: '0.8rem', ...extra });
@@ -72,8 +72,11 @@ export function DateEditor({ th, lease, date, busy, onSave, onCancel }) {
     </select>
   );
 
+  // The form sits below the list, which can be long: bring it into view when it opens.
+  const box = useRef(null);
+  useEffect(() => { box.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [date?.id]);
   return (
-    <div style={{ border: `1px solid ${th.cardBorder}`, borderRadius: 10, padding: '0.9rem', marginTop: '0.8rem' }}>
+    <div ref={box} style={{ border: `1px solid ${th.cardBorder}`, borderRadius: 10, padding: '0.9rem', marginTop: '0.8rem' }}>
       <div style={{ color: th.text, fontWeight: 700, fontSize: '0.92rem', marginBottom: '0.6rem' }}>{date ? `Edit date: ${date.type}` : 'Add a date'}</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '0.7rem 1rem' }}>
         {label('What it is', <input value={row.type} onChange={set('type')} placeholder="Right to Renew" style={field} />)}
