@@ -12,7 +12,9 @@ import { parsePaycorPunchMs } from '../../src/paycor-time.mjs';
 import { managerMatches, namesCorrespond, detectManagerCandidate, advanceVacantStreak, suggestUsername, generatePassword, shouldAutoApplyReplace } from '../../src/manager-sync.mjs';
 import { sql } from './_shared/db.mjs';
 import { hashPassword } from './auth-lib/passwords.js';
-import { sendEmail } from './_shared/channels.mjs';
+import { sendHtmlEmail } from './_shared/channels.mjs';
+import { paycorPhoneFor } from './_shared/paycor-phone.mjs';
+import { managerWelcomeHtml } from '../../src/manager-welcome.mjs';
 import { refreshStoreList } from './_shared/store-status.mjs';
 
 export const config = { schedule: "0 9-23,0-3 * * *" };
@@ -1113,18 +1115,23 @@ async function autoApplyManagerReplace({ pc, storeName, candidate, outgoingUserI
     // blocks account creation on a delivery failure; the account is real either way.
     try {
       const subject = 'Welcome to the PCG Company Portal!';
-      const htmlBody = `
-        <h2 style="color:#333;margin-bottom:8px;">Welcome, ${candidate.name}! 👋</h2>
-        <p style="color:#555;font-size:15px;">Your account has been created on the <strong>PCG Company Portal</strong>.</p>
-        <div style="background:#f8f8f8;border-radius:8px;padding:16px 20px;margin:16px 0;">
-          <p style="margin:4px 0;font-size:14px;"><strong>Portal URL:</strong> <a href="https://pcg-ops.netlify.app/" style="color:#FF671F;">https://pcg-ops.netlify.app/</a></p>
-          <p style="margin:4px 0;font-size:14px;"><strong>Username:</strong> ${username}</p>
-          <p style="margin:4px 0;font-size:14px;"><strong>Password:</strong> ${password}</p>
-        </div>
-        <p style="color:#555;font-size:14px;">On your first login, you'll be asked to change your password and set up your profile.</p>
-      `;
-      await sendEmail([email], subject, htmlBody);
+      const htmlBody = managerWelcomeHtml({ name: candidate.name, username, password }); // src/manager-welcome.mjs
+      // v23.73: was sendEmail — the PLAIN-TEXT sender, which escapes its body, so the welcome email
+      // arrived as raw HTML code (Shiv Kumar Pathania, 2026-12-07). sendHtmlEmail sends it as HTML.
+      const ok = await sendHtmlEmail([email], subject, htmlBody);
+      if (!ok) console.warn('[manager-sync] welcome email not accepted for', pc);
     } catch (e) { console.warn('[manager-sync] welcome email failed for', pc, ':', e.message); }
+
+    // v23.73: the phone from Paycor, like a manager created by hand (users.mjs create, v23.69) —
+    // this auto-create inserts the row directly, so it never got one. Best-effort, capped at 12 s.
+    try {
+      const r = await Promise.race([
+        paycorPhoneFor(db, { name: candidate.name, paycorEmployeeId: candidate.employeeId }),
+        new Promise(res => setTimeout(() => res({ found: false, why: 'Paycor took too long' }), 12000)),
+      ]);
+      if (r.found) await db`UPDATE users SET phone = ${r.phone}, updated_at = now() WHERE id = ${row.id} AND (phone IS NULL OR phone = '')`;
+      else console.warn('[manager-sync] no Paycor phone for', pc, ':', r.why);
+    } catch (e) { console.warn('[manager-sync] Paycor phone lookup failed for', pc, ':', e.message); }
   }
 
   if (outgoingUserId) {
