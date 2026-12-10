@@ -153,7 +153,7 @@ async function sendAlerts(v, fromName, toName, submittedBy, driveLink, fileName,
   const t = transferAlertText(v, fromName, toName, submittedBy);
   const [emailed, sms, push] = await Promise.all([
     emails.length ? emailWithPdf(emails, t.title, transferEmailHtml(v, fromName, toName, submittedBy, driveLink, clients), fileName, pdf) : false,
-    phones.length ? sendSms(phones, t.sms) : { sent: 0 },
+    phones.length ? sendSms(phones, t.sms, { reason: 'Transfer Notice: notify list' }) : { sent: 0 },
     userIds.length ? sendPush(b, userIds, t.title, t.line, 'transfer-notice') : { sent: 0 },
   ]);
   if (userIds.length) {

@@ -195,7 +195,7 @@ export async function ask(db, row) {
   const it = await itName(db);
   const line = `${who(claimed)} was terminated in Paycor on ${usDay(claimed.termination_date)}.`;
   const sms = `PCG: ${line} Reply YES to have ${it} deactivate their accounts (Crunch Time, WorkPulse, etc.) and turn off their portal login, or NO to skip.`;
-  const res = await sendSms(l.phones, sms, { replyWebhookUrl: webhookUrl(), webhookData: `lt:${claimed.id}` });
+  const res = await sendSms(l.phones, sms, { replyWebhookUrl: webhookUrl(), webhookData: `lt:${claimed.id}`, reason: 'Leader termination: YES/NO question' });
   const asked = (res.results || []).map(x => ({ phone: x.number, ok: !!x.success, textId: x.textId || null, error: x.error || null }));
   // v23.29: what Textbelt said for each number (masked), so a text that never arrives can be traced.
   console.log('[leader-terminations] asked', claimed.id, JSON.stringify(asked.map(a => ({ phone: mask(a.phone), ok: a.ok, textId: a.textId, error: a.error }))), 'reply to', webhookUrl());
@@ -226,7 +226,7 @@ async function nameForPhone(db, phone) {
   const rows = await db`SELECT name, phone FROM users WHERE active IS NOT FALSE AND phone IS NOT NULL`.catch(() => []);
   return rows.find(u => digits(u.phone) === d)?.name || null;
 }
-const textThem = (phones, msg, rowId) => phones.length ? sendSms(phones, `PCG: ${msg}`, rowId ? { replyWebhookUrl: webhookUrl(), webhookData: `lt:${rowId}` } : undefined) : null;
+const textThem = (phones, msg, rowId) => phones.length ? sendSms(phones, `PCG: ${msg}`, rowId ? { replyWebhookUrl: webhookUrl(), webhookData: `lt:${rowId}`, reason: 'Leader termination: follow-up' } : { reason: 'Leader termination: follow-up' }) : null;
 
 export async function handleReply(db, { fromNumber, text, data }) {
   await ensureTable(db);
@@ -284,7 +284,7 @@ async function tellIT(db, r, by) {
   const link = `${PORTAL}/tools/leader-terminations`;
   const b = blobs();
   await Promise.all([
-    l.phones.length ? sendSms(l.phones, `PCG: ${line} Checklist: Tools > Leader Terminations (Crunch Time, WorkPulse, email...).`) : null,
+    l.phones.length ? sendSms(l.phones, `PCG: ${line} Checklist: Tools > Leader Terminations (Crunch Time, WorkPulse, email...).`, { reason: 'Leader termination: IT checklist' }) : null,
     l.emails.length ? sendHtmlEmail(l.emails, `${r.is_test ? 'TEST: ' : ''}Deactivate accounts: ${r.name}`, `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222"><p>${esc(line)}</p>
 <p>To do: ${CHECKLIST.map(esc).join(', ')}. Tick each off in the portal.</p>
 <p><a href="${esc(link)}" style="display:inline-block;background:#FF671F;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Open the checklist</a></p></div>`) : null,

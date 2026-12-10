@@ -98,7 +98,7 @@ async function fileLetter(db, id, by = null) {
       const t = resignationAlertText(v, store?.name, upd.submitted_by_name);
       const [emailed, sms, push] = await Promise.all([
         l.emails.length ? emailWithPdf(l.emails, t.title, resignationEmailHtml(v, store?.name, upd.submitted_by_name, drive.link), fileName, pdf) : false,
-        l.phones.length ? sendSms(l.phones, t.sms) : { sent: 0 },
+        l.phones.length ? sendSms(l.phones, t.sms, { reason: 'Resignation Letter: notify list' }) : { sent: 0 },
         l.ids.length ? sendPush(b, l.ids, t.title, t.line, 'resignation-letter') : { sent: 0 },
       ]);
       await bell(b, l.ids, t.line, 'filed');

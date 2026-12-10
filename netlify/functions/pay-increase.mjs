@@ -107,7 +107,7 @@ export async function notifyOfficeStep(db, row, { reminder = false } = {}) {
 <p><a href="${esc(link)}" style="display:inline-block;background:#FF671F;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Open it</a></p>
 <p style="color:#666">Or open the portal: Tools, then Pay Rate Change, Office tab.</p></div>`) : null,
     // No link in the text — Textbelt refuses links on this account; the email has it.
-    d.phones.length ? sendSms(d.phones, `PCG: ${line} Check your email or open the portal (Tools > Pay Rate Change > Office).`) : null,
+    d.phones.length ? sendSms(d.phones, `PCG: ${line} Check your email or open the portal (Tools > Pay Rate Change > Office).`, { reason: reminder ? 'Approval reminder: Pay Rate Change (office)' : 'Approval request: Pay Rate Change (office)' }) : null,
     !reminder && d.ids.length ? sendPush(b, d.ids, title, line, `pay-increase-office-${row.id}`) : null,
   ]);
   if (!reminder) await bell(b, d.ids, line, 'office-step');
@@ -122,7 +122,7 @@ async function alertOffice(v, storeName, submittedBy, driveLink, fileName, pdf, 
   const t = payAlertText(v, storeName, submittedBy);
   const [emailed, sms, push] = await Promise.all([
     l.emails.length ? emailWithPdf(l.emails, t.title, payEmailHtml(v, storeName, submittedBy, driveLink, clientId, approvedBy), fileName, pdf) : false,
-    l.phones.length ? sendSms(l.phones, t.sms) : { sent: 0 },
+    l.phones.length ? sendSms(l.phones, t.sms, { reason: 'Pay Rate Change: notify list' }) : { sent: 0 },
     l.ids.length ? sendPush(b, l.ids, t.title, t.line, 'pay-increase') : { sent: 0 },
   ]);
   await bell(b, l.ids, t.line, 'office');
@@ -155,7 +155,7 @@ export async function notifyApprovers(db, row, { reminder = false } = {}) {
   const b = blobs();
   await Promise.all([
     appr.emails.length ? sendHtmlEmail(appr.emails, title, approvalEmailHtml(v, store?.name, row.submitted_by_name, link, store?.paycor, waited)) : null,
-    appr.phones.length ? sendSms(appr.phones, `${sms}\n${link}`) : null,
+    appr.phones.length ? sendSms(appr.phones, `${sms}\n${link}`, { reason: reminder ? 'Approval reminder: Pay Rate Change' : 'Approval request: Pay Rate Change' }) : null,
     !reminder && appr.ids.length ? sendPush(b, appr.ids, t.title, t.line, `pay-increase-${row.id}`) : null,
   ]);
   if (!reminder) await bell(b, appr.ids, t.line, 'request');
@@ -267,7 +267,7 @@ export async function notifyPaycorList(db, row, kind, extra = {}) {
 <p><a href="${esc(link)}" style="display:inline-block;background:#FF671F;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Open it</a></p>
 <p style="color:#666">Or open the portal: Tools, then Pay Rate Change, Complete tab.</p></div>`) : null,
       // No link in the text — Textbelt refuses links on this account; the email has it.
-      phones.length ? sendSms(phones, `PCG: ${t.line}`) : null,
+      phones.length ? sendSms(phones, `PCG: ${t.line}`, { reason: 'Pay Rate Change: Paycor update' }) : null,
       ids.length ? sendPush(b, ids, t.title, t.line, `pay-increase-paycor-${row.id}`) : null,
     ]);
     await bell(b, ids, t.line, `paycor-${kind}`);

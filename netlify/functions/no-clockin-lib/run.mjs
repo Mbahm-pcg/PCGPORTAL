@@ -60,7 +60,7 @@ async function deliver(bs, recipients, subject, text, compactText = text) {
   const emails = uniq(recipients.map(r => r.email).filter(Boolean));
   const ids = uniq(recipients.map(r => r.id).filter(id => id != null).map(String));
   await Promise.allSettled([
-    sendSms(phones, compactText),
+    sendSms(phones, compactText, { reason: 'No clock-in alert' }),
     sendEmail(emails, subject, text),
     sendPush(bs, ids, subject, compactText, 'no_clockin'),
   ]);

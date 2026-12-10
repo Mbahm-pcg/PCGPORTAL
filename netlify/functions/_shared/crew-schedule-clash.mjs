@@ -113,7 +113,7 @@ async function deliver(to, subject, text) {
   const ids = to.map(u => String(u.id));
   await Promise.all([
     to.some(u => u.email) ? sendHtmlEmail(to.map(u => u.email).filter(Boolean), subject, mail(text)) : null,
-    to.some(u => u.phone) ? sendSms(to.map(u => u.phone).filter(Boolean), `PCG: ${text}`) : null,
+    to.some(u => u.phone) ? sendSms(to.map(u => u.phone).filter(Boolean), `PCG: ${text}`, { reason: 'Crew Time Off: schedule clash' }) : null,
     sendPush(blobs(), ids, subject, text, `crew-clash-${Date.now()}`, '/tools/crew-time-off'),
     bell(ids, text, `clash-${Date.now()}`, 'crew_time_off'),
   ].map(p => Promise.resolve(p).catch(e => console.warn('[crew-clash] send', e.message))));

@@ -31,7 +31,7 @@ async function deliver(bs, recipients, subject, text) {
   const emails = uniq(recipients.map(r => r.email).filter(Boolean));
   const ids = uniq(recipients.map(r => r.id).filter(id => id != null).map(String));
   const [sms, email, push] = await Promise.allSettled([
-    sendSms(phones, text),
+    sendSms(phones, text, { reason: 'Walk-in temperature alert' }),
     sendEmail(emails, subject, text),
     sendPush(bs, ids, subject, text, 'temp_alert'),
   ]);

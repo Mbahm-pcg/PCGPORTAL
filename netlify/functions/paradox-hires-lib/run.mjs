@@ -22,7 +22,7 @@ import { px, pxCandidates, pool } from '../paradox-lib/client.mjs';
 import { sendSms, sendHtmlEmail } from '../_shared/channels.mjs';
 import { refreshStoreList } from '../_shared/store-status.mjs';
 import { STORES, ALL_STORES } from '../labor-cron.mjs';
-import { loadHiresConfig, hiresModeNow, hireAudience, loadLocations } from '../interview-reminders-lib/run.mjs';
+import { loadHiresConfig, hiresModeNow, hireAudience, loadLocations, INTERVIEW_TEXTS_ON } from '../interview-reminders-lib/run.mjs';
 import { buildHireEmail, buildHireText } from '../../../src/ally-hires.mjs';
 import { HIRED_STATUS, readHiredRow, newHires, hireSource } from '../../../src/paradox-hires.mjs';
 
@@ -116,6 +116,7 @@ export async function runParadoxHires({ trigger = 'cron' } = {}) {
       const aud = await hireAudience(db, cfg, trial ? 'shadow' : hm);
       const testLabel = trial ? `Paradox trial — the live alert still comes from the store email` : aud.testLabel;
       const locs = await loadLocations();
+      const audPhones = INTERVIEW_TEXTS_ON ? aud.phones : []; // v23.77: hire alerts are email only
       let sent = 0;
       for (const r of pending) {
         // Claim it first so an overlapping run (a slow minute) can't send the same hire twice.
@@ -127,9 +128,9 @@ export async function runParadoxHires({ trigger = 'cron' } = {}) {
         const e = buildHireEmail({ candidate: r.candidate, store, receivedAt: r.hired_at, details, testLabel, via: 'paradox' });
         const mailed = aud.emails.length ? await sendHtmlEmail(aud.emails, e.subject, e.html) : false;
         let texted = 0;
-        if (aud.phones.length) { try { texted = (await sendSms(aud.phones, buildHireText({ candidate: r.candidate, store, receivedAt: r.hired_at }))).sent || 0; } catch {} }
+        if (audPhones.length) { try { texted = (await sendSms(audPhones, buildHireText({ candidate: r.candidate, store, receivedAt: r.hired_at }), { reason: 'New hire alert' })).sent || 0; } catch {} }
         const ok = mailed || texted > 0;
-        const note = trial ? 'emailed (Paradox trial)' : hm === 'shadow' ? 'emailed (test mode)' : [mailed ? `emailed ${aud.emails.length}` : null, aud.phones.length ? `texted ${texted}/${aud.phones.length}` : null].filter(Boolean).join(', ');
+        const note = trial ? 'emailed (Paradox trial)' : hm === 'shadow' ? 'emailed (test mode)' : [mailed ? `emailed ${aud.emails.length}` : null, audPhones.length ? `texted ${texted}/${audPhones.length}` : null].filter(Boolean).join(', ');
         if (ok) { sent++; await db`UPDATE paradox_hires SET notified_at = now(), notify_note = ${note} WHERE oid = ${r.oid}`; }
         else await db`UPDATE paradox_hires SET notify_note = 'email failed' WHERE oid = ${r.oid}`;
       }

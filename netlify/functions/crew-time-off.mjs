@@ -255,7 +255,7 @@ export default async (request) => {
           const t = timeOffAlertText(v);
           const [emailed, sms, push] = await Promise.all([
             l.emails.length ? emailWithFiles(l.emails, `Crew: ${t.title}`, timeOffEmailHtml(v, drive.link, docLinks), [{ name: fileName, buf: pdf }, ...docs]) : false,
-            l.phones.length ? sendSms(l.phones, `Crew: ${t.sms}`) : { sent: 0 },
+            l.phones.length ? sendSms(l.phones, `Crew: ${t.sms}`, { reason: 'Crew Time Off: office notice' }) : { sent: 0 },
             l.ids.length ? sendPush(blobs(), l.ids, `Crew: ${t.title}`, t.line, 'crew-time-off', '/tools/crew-time-off') : { sent: 0 },
           ]);
           alert = { recipients: l.emails.length + l.phones.length + l.ids.length, emailed: !!emailed, texted: sms.sent || 0, pushed: push.sent || 0 };

@@ -10,6 +10,7 @@ import { requireActiveUser } from './auth-lib/require-user.js';
 import { recordHealth } from './health-lib/record-health.mjs';
 import { buildPulseSms } from '../../src/pulse-sms.mjs';
 import { refreshStoreList } from './_shared/store-status.mjs';
+import { logTexts } from './_shared/sms-log.mjs';
 
 // Lazy Neon client — same pattern as paycor.mjs — used only to gate the
 // testSms path below via requireActiveUser's DB-backed active/revocation check.
@@ -212,7 +213,7 @@ function pushDayLabel(busDt) {
 function fmtNum(n) { return Number(n).toLocaleString('en-US'); }
 
 // Best-effort SMS via Textbelt (same provider/contract as sms.mjs). Never throws.
-async function sendSms(numbers, message) {
+async function sendSms(numbers, message, reason = 'Nightly Pulse sales') {
   const KEY = process.env.TEXTBELT_API_KEY;
   const list = (Array.isArray(numbers) ? numbers : [numbers]).filter(Boolean);
   if (!KEY || !list.length) return { sent: 0, results: [] };
@@ -232,6 +233,7 @@ async function sendSms(numbers, message) {
     });
     results.push(r);
   }
+  await logTexts(reason, results); // v23.77: Admin · Data text log
   return { sent: results.filter(r => r.success).length, results };
 }
 
@@ -586,7 +588,7 @@ export default async (request) => {
     // Test mode: send ONLY the SMS to the requested number; no email/push, no guard write.
     if (testSms) {
       let sms = { sent: 0, results: [] };
-      try { sms = await sendSms(testTo ? [testTo] : [], smsMessage); } catch (e) { sms = { sent: 0, error: e.message }; }
+      try { sms = await sendSms(testTo ? [testTo] : [], smsMessage, 'Pulse sales: test text'); } catch (e) { sms = { sent: 0, error: e.message }; }
       return new Response(JSON.stringify({ ok: true, testSms: true, busDt, message: smsMessage, sms }), { status: 200, headers });
     }
 

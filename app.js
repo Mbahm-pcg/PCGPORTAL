@@ -21487,12 +21487,12 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     }
     return res.json();
   }
-  async function sendNotifySMS(to, message) {
+  async function sendNotifySMS(to, message, reason) {
     try {
       await fetch("/.netlify/functions/sms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to: Array.isArray(to) ? to : [to], message })
+        body: JSON.stringify({ to: Array.isArray(to) ? to : [to], message, reason: reason || "Portal notification" })
       });
     } catch (e) {
       console.warn("SMS notification failed:", e);
@@ -21592,7 +21592,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         if (digits4.length >= 10) smsNumbers.push(digits4);
       }
     }
-    if (smsNumbers.length > 0) sendNotifySMS(smsNumbers, smsBody);
+    if (smsNumbers.length > 0) sendNotifySMS(smsNumbers, smsBody, "Project notification");
     const pushUserIds = [];
     for (const email of recipientEmails) {
       const u = allUsers.find((usr) => (usr.email || "").toLowerCase() === email.toLowerCase());
@@ -29097,7 +29097,7 @@ ${t2.slice(0, 300)}`);
         const res = await fetch("/.netlify/functions/sms", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ to: [digits4], message: `${BRAND_CONFIG.portalName} Test: SMS notifications are working! \u{1F389}` })
+          body: JSON.stringify({ to: [digits4], message: `${BRAND_CONFIG.portalName} Test: SMS notifications are working! \u{1F389}`, reason: "Test text (Admin)" })
         });
         const data = await res.json();
         if (res.ok) {
@@ -33450,7 +33450,29 @@ ${t2.slice(0, 300)}`);
         title: "Check again"
       }
     ];
-    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.75rem", marginBottom: "1.25rem" } }, cards.map((c) => /* @__PURE__ */ React.createElement("div", { key: c.label, style: card(th, { padding: "1rem", cursor: c.onClick ? "pointer" : void 0 }), onClick: c.onClick, title: c.title }, /* @__PURE__ */ React.createElement("div", { style: { ...microLabel(th), marginBottom: "0.35rem" } }, c.label), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 900, fontSize: "1.5rem", color: c.color || th.text, lineHeight: 1 } }, c.value), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: c.color || th.muted, marginTop: "0.3rem" } }, c.sub)))), /* @__PURE__ */ React.createElement("div", { style: accentCard(th, "#a78bfa", { padding: "1.25rem" }) }, /* @__PURE__ */ React.createElement("div", { style: { ...sectionTitle(th), marginBottom: "0.75rem" } }, "Role Breakdown"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.5rem" } }, Object.entries(roleCounts).sort((a, b) => b[1] - a[1]).map(([t, n]) => /* @__PURE__ */ React.createElement("span", { key: t, style: pill("#a78bfa", { fontSize: "0.72rem", padding: "0.3rem 0.7rem" }) }, ROLE_META[t]?.label || t, " \xB7 ", n)))));
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.75rem", marginBottom: "1.25rem" } }, cards.map((c) => /* @__PURE__ */ React.createElement("div", { key: c.label, style: card(th, { padding: "1rem", cursor: c.onClick ? "pointer" : void 0 }), onClick: c.onClick, title: c.title }, /* @__PURE__ */ React.createElement("div", { style: { ...microLabel(th), marginBottom: "0.35rem" } }, c.label), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 900, fontSize: "1.5rem", color: c.color || th.text, lineHeight: 1 } }, c.value), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: c.color || th.muted, marginTop: "0.3rem" } }, c.sub)))), /* @__PURE__ */ React.createElement(TextLogPanel, { th }), /* @__PURE__ */ React.createElement("div", { style: accentCard(th, "#a78bfa", { padding: "1.25rem" }) }, /* @__PURE__ */ React.createElement("div", { style: { ...sectionTitle(th), marginBottom: "0.75rem" } }, "Role Breakdown"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.5rem" } }, Object.entries(roleCounts).sort((a, b) => b[1] - a[1]).map(([t, n]) => /* @__PURE__ */ React.createElement("span", { key: t, style: pill("#a78bfa", { fontSize: "0.72rem", padding: "0.3rem 0.7rem" }) }, ROLE_META[t]?.label || t, " \xB7 ", n)))));
+  }
+  function TextLogPanel({ th }) {
+    const [d, setD] = useState36(null);
+    const [showRecent, setShowRecent] = useState36(false);
+    const load = useCallback7(() => {
+      setD(null);
+      fetch("/.netlify/functions/sms", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json", ...authHeader() }, body: JSON.stringify({ action: "log" }) }).then((r) => r.json()).then((j) => setD(j && j.ok ? j : { error: j && j.error || "Could not load the text log" })).catch(() => setD({ error: "Could not load the text log" }));
+    }, []);
+    useEffect31(() => {
+      load();
+    }, [load]);
+    const when5 = (iso4) => {
+      try {
+        return new Date(iso4).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      } catch {
+        return "";
+      }
+    };
+    const monthName = (/* @__PURE__ */ new Date()).toLocaleString("en-US", { month: "long" });
+    const cell = { padding: "0.45rem 0.6rem", borderBottom: `1px solid ${th.cardBorder}`, fontSize: "0.8rem", color: th.text, textAlign: "left" };
+    const head = { ...cell, color: th.muted, fontWeight: 700, fontSize: "0.72rem" };
+    return /* @__PURE__ */ React.createElement("div", { style: accentCard(th, "#FF671F", { padding: "1.25rem", marginBottom: "1.25rem" }) }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: "0.75rem", flexWrap: "wrap", marginBottom: "0.75rem" } }, /* @__PURE__ */ React.createElement("div", { style: sectionTitle(th) }, "Texts by reason, ", monthName), d && !d.error && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, d.total.toLocaleString(), " sent", d.failed ? `, ${d.failed} failed` : ""), /* @__PURE__ */ React.createElement("button", { onClick: load, style: btn(th, { marginLeft: "auto", fontSize: "0.75rem", padding: "0.3rem 0.7rem" }) }, "Refresh")), d === null && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, "Loading\u2026"), d && d.error && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: "#dc2626" } }, d.error), d && !d.error && (d.byReason.length === 0 ? /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, "No texts sent this month yet. Texts are counted from v23.77 on.") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: head }, "Reason"), /* @__PURE__ */ React.createElement("th", { style: { ...head, textAlign: "right" } }, "Sent"), /* @__PURE__ */ React.createElement("th", { style: { ...head, textAlign: "right" } }, "Failed"), /* @__PURE__ */ React.createElement("th", { style: head }, "Last one"))), /* @__PURE__ */ React.createElement("tbody", null, d.byReason.map((r) => /* @__PURE__ */ React.createElement("tr", { key: r.reason }, /* @__PURE__ */ React.createElement("td", { style: cell }, r.reason), /* @__PURE__ */ React.createElement("td", { style: { ...cell, textAlign: "right", fontWeight: 700 } }, r.sent), /* @__PURE__ */ React.createElement("td", { style: { ...cell, textAlign: "right", color: r.failed ? "#dc2626" : th.muted } }, r.failed), /* @__PURE__ */ React.createElement("td", { style: { ...cell, color: th.muted } }, when5(r.last))))))), /* @__PURE__ */ React.createElement("div", { style: { ...microLabel(th), margin: "1rem 0 0.4rem" } }, "Who gets the most texts"), /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: head }, "Person"), /* @__PURE__ */ React.createElement("th", { style: { ...head, textAlign: "right" } }, "Texts"), /* @__PURE__ */ React.createElement("th", { style: head }, "For"))), /* @__PURE__ */ React.createElement("tbody", null, d.byRecipient.map((r, i) => /* @__PURE__ */ React.createElement("tr", { key: i }, /* @__PURE__ */ React.createElement("td", { style: cell }, r.who), /* @__PURE__ */ React.createElement("td", { style: { ...cell, textAlign: "right", fontWeight: 700 } }, r.sent), /* @__PURE__ */ React.createElement("td", { style: { ...cell, color: th.muted } }, (r.reasons || []).join(", "))))))), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowRecent((v) => !v), style: btn(th, { marginTop: "0.9rem", fontSize: "0.75rem", padding: "0.3rem 0.7rem" }) }, showRecent ? "Hide" : "Show", " the latest 50 texts"), showRecent && /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto", marginTop: "0.5rem" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: head }, "When"), /* @__PURE__ */ React.createElement("th", { style: head }, "To"), /* @__PURE__ */ React.createElement("th", { style: head }, "Reason"), /* @__PURE__ */ React.createElement("th", { style: head }, "Result"))), /* @__PURE__ */ React.createElement("tbody", null, d.recent.map((r, i) => /* @__PURE__ */ React.createElement("tr", { key: i }, /* @__PURE__ */ React.createElement("td", { style: { ...cell, color: th.muted, whiteSpace: "nowrap" } }, when5(r.at)), /* @__PURE__ */ React.createElement("td", { style: cell }, r.who), /* @__PURE__ */ React.createElement("td", { style: cell }, r.reason), /* @__PURE__ */ React.createElement("td", { style: { ...cell, color: r.success ? th.muted : "#dc2626" } }, r.success ? "Sent" : r.error || "Failed")))))))));
   }
   var ROLE_META = {
     executive: { label: "VP / Executive", admin: true, scope: "Full access to every section, network-wide." },
@@ -34918,7 +34940,7 @@ ${t2.slice(0, 300)}`);
         const d = String(raw || "").replace(/\D/g, "");
         if (d.length >= 10 && !smsNumbers.includes(d)) smsNumbers.push(d);
       }
-      if (smsNumbers.length > 0) sendNotifySMS(smsNumbers, smsBody);
+      if (smsNumbers.length > 0) sendNotifySMS(smsNumbers, smsBody, "Ticket notification");
       if (pushIds.length > 0) sendPushNotification(pushIds, subject, smsBody, "/", `ticket_${t.id}`);
     };
     const [creating, setCreating] = React.useState(false);
@@ -38834,7 +38856,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.76";
+  var APP_VERSION = "v23.77";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {

@@ -189,7 +189,7 @@ export async function deliverAlerts(plan, { mode, shadowEmail, channels, blobSto
       b.user.email ? channels.sendHtmlEmail([b.user.email], subject, html) : false,
       // Tapping it opens Property Management, on the lease itself when every date is on the same one.
       channels.sendPush(blobStore, [id], 'Property Management: critical dates', line, 'pm_alerts', bundlePath(b.items)),
-      near.length && b.user.phone ? channels.sendSms([b.user.phone], `PCG Property: ${near.length} lease date${near.length === 1 ? '' : 's'} inside 14 days. ${headline(near)}. Open ${PORTAL}${bundlePath(near)}`) : null,
+      near.length && b.user.phone ? channels.sendSms([b.user.phone], `PCG Property: ${near.length} lease date${near.length === 1 ? '' : 's'} inside 14 days. ${headline(near)}. Open ${PORTAL}${bundlePath(near)}`, { reason: 'Property lease date alert' }) : null,
     ]);
     await channels.bell([id], `Property Management: ${line}`, `alerts-${plan.today}`, 'property');
     out.belled++;

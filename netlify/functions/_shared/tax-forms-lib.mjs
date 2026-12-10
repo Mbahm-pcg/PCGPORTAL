@@ -68,7 +68,7 @@ export async function sendLink(db, row, base = PORTAL) {
       sent_at = now(), send_count = send_count + 1, email_id = ${sent.id || null}, email_delivered_at = NULL, email_opened_at = NULL, email_bounced_at = NULL, email_bounce_reason = NULL
     WHERE id = ${row.id} RETURNING *`)[0];
   // Texts can't carry links on this Textbelt account — the text just points at the email.
-  if (row.recipient_phone) await sendSms([row.recipient_phone], `PCG: we emailed you a link to complete your Form ${what}. Check ${String(row.recipient_email).replace(/^(.).*(@.*)$/, '$1***$2')} (and spam). It works for ${LINK_DAYS} days.`).catch(() => {});
+  if (row.recipient_phone) await sendSms([row.recipient_phone], `PCG: we emailed you a link to complete your Form ${what}. Check ${String(row.recipient_email).replace(/^(.).*(@.*)$/, '$1***$2')} (and spam). It works for ${LINK_DAYS} days.`, { reason: 'W-4 / W-9: link sent to person' }).catch(() => {});
   return upd;
 }
 
@@ -115,7 +115,7 @@ export async function notifyDone(db, row) {
   const b = blobs();
   await Promise.all([
     l.emails.length ? sendHtmlEmail(l.emails, `Form ${what} signed: ${row.recipient_name}`, mail(paras, row.drive_link || `${PORTAL}/tools/tax-forms`, row.drive_link ? 'Open in Google Drive' : 'Open the portal')) : null,
-    l.phones.length ? sendSms(l.phones, `PCG: ${line} It's in Google Drive / the portal (Tools > W-4 / W-9).`) : null,
+    l.phones.length ? sendSms(l.phones, `PCG: ${line} It's in Google Drive / the portal (Tools > W-4 / W-9).`, { reason: 'W-4 / W-9: completed notice' }) : null,
     l.ids.length ? sendPush(b, l.ids, `Form ${what} signed`, line, `tax-done-${row.id}`, '/tools/tax-forms') : null,
   ].map(p => Promise.resolve(p).catch(() => {})));
   if (l.ids.length) await bell(l.ids, line, `tax-done-${row.id}`, 'tax_forms');

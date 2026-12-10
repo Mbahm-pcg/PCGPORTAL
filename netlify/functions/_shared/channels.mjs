@@ -4,11 +4,14 @@
 // so one failing channel can't block the others.
 import https from 'node:https';
 import webpush from 'web-push';
+import { logTexts } from './sms-log.mjs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // v23.27: opts { replyWebhookUrl, webhookData } — Textbelt posts the person's reply to that address
 // (textbelt-reply.mjs), with webhookData (max 100 chars) to tell which question it answers.
+// v23.77: opts.reason — short label saved with every text in sms_log (_shared/sms-log.mjs) so
+// Admin · Data shows where the texts go. Always pass one.
 export async function sendSms(numbers, message, opts = {}) {
   const KEY = process.env.TEXTBELT_API_KEY;
   const list = (Array.isArray(numbers) ? numbers : [numbers]).filter(Boolean);
@@ -32,6 +35,7 @@ export async function sendSms(numbers, message, opts = {}) {
     });
     results.push(r);
   }
+  await logTexts(opts.reason, results);
   return { sent: results.filter(r => r.success).length, results };
 }
 

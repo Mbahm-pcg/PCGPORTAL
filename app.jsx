@@ -8010,12 +8010,12 @@ async function sendNotifyEmail(to, subject, htmlBody, attachments) {
   return res.json();
 }
 
-async function sendNotifySMS(to, message) {
+async function sendNotifySMS(to, message, reason) {
   try {
     await fetch('/.netlify/functions/sms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ to: Array.isArray(to) ? to : [to], message }),
+      body: JSON.stringify({ to: Array.isArray(to) ? to : [to], message, reason: reason || 'Portal notification' }),
     });
   } catch (e) { console.warn('SMS notification failed:', e); }
 }
@@ -8121,7 +8121,7 @@ function dispatchNotifications(recipientEmails, subject, htmlBody, smsBody, allU
       if (digits.length >= 10) smsNumbers.push(digits);
     }
   }
-  if (smsNumbers.length > 0) sendNotifySMS(smsNumbers, smsBody);
+  if (smsNumbers.length > 0) sendNotifySMS(smsNumbers, smsBody, 'Project notification');
 
   // Push: send to users whose email matches a recipient and have pushNotify enabled
   const pushUserIds = [];
@@ -18235,7 +18235,7 @@ function TestNotificationsPanel({ th, user, showAlert }) {
       const digits = testPhone.replace(/\D/g, "");
       const res = await fetch('/.netlify/functions/sms', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to: [digits], message: `${BRAND_CONFIG.portalName} Test: SMS notifications are working! 🎉` }),
+        body: JSON.stringify({ to: [digits], message: `${BRAND_CONFIG.portalName} Test: SMS notifications are working! 🎉`, reason: 'Test text (Admin)' }),
       });
       const data = await res.json();
       if (res.ok) { setTestStatus("sms_ok"); showAlert("success", "Test SMS sent!"); }
@@ -20553,7 +20553,7 @@ function AdminSettings({ globalNotifyEmails, setGlobalNotifyEmails, ticketNotify
             const digits = testPhone.replace(/\D/g, "");
             const res = await fetch('/.netlify/functions/sms', {
               method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ to: [digits], message: `${BRAND_CONFIG.portalName} Test: SMS notifications are working! 🎉` }),
+              body: JSON.stringify({ to: [digits], message: `${BRAND_CONFIG.portalName} Test: SMS notifications are working! 🎉`, reason: 'Test text (Admin)' }),
             });
             const data = await res.json();
             if (res.ok) { setTestStatus("sms_ok"); showAlert("success", "Test SMS sent!"); }
@@ -24456,6 +24456,8 @@ function AdminDataPanel({ th, user, users, stores, districts, version }) {
         ))}
       </div>
 
+      <TextLogPanel th={th} />
+
       {/* Role breakdown */}
       <div style={accentCard(th, '#a78bfa', { padding: '1.25rem' })}>
         <div style={{ ...sectionTitle(th), marginBottom: '0.75rem' }}>Role Breakdown</div>
@@ -24467,6 +24469,67 @@ function AdminDataPanel({ th, user, users, stores, districts, version }) {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+// v23.77: every text the portal sends is saved (sms_log, netlify/functions/_shared/sms-log.mjs)
+// with why it was sent. This shows this month's texts by reason and by person. Exec/IT only (server-checked).
+function TextLogPanel({ th }) {
+  const [d, setD] = useState(null); // null = loading, { error } or the summary
+  const [showRecent, setShowRecent] = useState(false);
+  const load = useCallback(() => {
+    setD(null);
+    fetch('/.netlify/functions/sms', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', ...authHeader() }, body: JSON.stringify({ action: 'log' }) })
+      .then(r => r.json()).then(j => setD(j && j.ok ? j : { error: (j && j.error) || 'Could not load the text log' }))
+      .catch(() => setD({ error: 'Could not load the text log' }));
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const when = (iso) => { try { return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
+  const monthName = new Date().toLocaleString('en-US', { month: 'long' });
+  const cell = { padding: '0.45rem 0.6rem', borderBottom: `1px solid ${th.cardBorder}`, fontSize: '0.8rem', color: th.text, textAlign: 'left' };
+  const head = { ...cell, color: th.muted, fontWeight: 700, fontSize: '0.72rem' };
+  return (
+    <div style={accentCard(th, '#FF671F', { padding: '1.25rem', marginBottom: '1.25rem' })}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+        <div style={sectionTitle(th)}>Texts by reason, {monthName}</div>
+        {d && !d.error && <div style={{ fontSize: '0.8rem', color: th.muted }}>{d.total.toLocaleString()} sent{d.failed ? `, ${d.failed} failed` : ''}</div>}
+        <button onClick={load} style={btn(th, { marginLeft: 'auto', fontSize: '0.75rem', padding: '0.3rem 0.7rem' })}>Refresh</button>
+      </div>
+      {d === null && <div style={{ fontSize: '0.8rem', color: th.muted }}>Loading…</div>}
+      {d && d.error && <div style={{ fontSize: '0.8rem', color: '#dc2626' }}>{d.error}</div>}
+      {d && !d.error && (d.byReason.length === 0
+        ? <div style={{ fontSize: '0.8rem', color: th.muted }}>No texts sent this month yet. Texts are counted from v23.77 on.</div>
+        : <>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead><tr><th style={head}>Reason</th><th style={{ ...head, textAlign: 'right' }}>Sent</th><th style={{ ...head, textAlign: 'right' }}>Failed</th><th style={head}>Last one</th></tr></thead>
+              <tbody>{d.byReason.map(r => (
+                <tr key={r.reason}><td style={cell}>{r.reason}</td><td style={{ ...cell, textAlign: 'right', fontWeight: 700 }}>{r.sent}</td><td style={{ ...cell, textAlign: 'right', color: r.failed ? '#dc2626' : th.muted }}>{r.failed}</td><td style={{ ...cell, color: th.muted }}>{when(r.last)}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <div style={{ ...microLabel(th), margin: '1rem 0 0.4rem' }}>Who gets the most texts</div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead><tr><th style={head}>Person</th><th style={{ ...head, textAlign: 'right' }}>Texts</th><th style={head}>For</th></tr></thead>
+              <tbody>{d.byRecipient.map((r, i) => (
+                <tr key={i}><td style={cell}>{r.who}</td><td style={{ ...cell, textAlign: 'right', fontWeight: 700 }}>{r.sent}</td><td style={{ ...cell, color: th.muted }}>{(r.reasons || []).join(', ')}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <button onClick={() => setShowRecent(v => !v)} style={btn(th, { marginTop: '0.9rem', fontSize: '0.75rem', padding: '0.3rem 0.7rem' })}>{showRecent ? 'Hide' : 'Show'} the latest 50 texts</button>
+          {showRecent && (
+            <div style={{ overflowX: 'auto', marginTop: '0.5rem' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead><tr><th style={head}>When</th><th style={head}>To</th><th style={head}>Reason</th><th style={head}>Result</th></tr></thead>
+                <tbody>{d.recent.map((r, i) => (
+                  <tr key={i}><td style={{ ...cell, color: th.muted, whiteSpace: 'nowrap' }}>{when(r.at)}</td><td style={cell}>{r.who}</td><td style={cell}>{r.reason}</td><td style={{ ...cell, color: r.success ? th.muted : '#dc2626' }}>{r.success ? 'Sent' : (r.error || 'Failed')}</td></tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </>)}
     </div>
   );
 }
@@ -26478,7 +26541,7 @@ function AdminTickets({ user, users, stores, th, showAlert, ticketNotifyEmails, 
       const d = String(raw || "").replace(/\D/g, "");
       if (d.length >= 10 && !smsNumbers.includes(d)) smsNumbers.push(d);
     }
-    if (smsNumbers.length > 0) sendNotifySMS(smsNumbers, smsBody);
+    if (smsNumbers.length > 0) sendNotifySMS(smsNumbers, smsBody, 'Ticket notification');
     if (pushIds.length > 0) sendPushNotification(pushIds, subject, smsBody, "/", `ticket_${t.id}`);
   };
 
@@ -31938,7 +32001,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.76";
+const APP_VERSION = "v23.77";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";

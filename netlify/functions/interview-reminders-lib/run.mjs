@@ -251,13 +251,17 @@ async function realRecipients(db, store, muted) {
   return flag(await db`SELECT id, name, phone, email FROM users WHERE active = true AND user_type = 'dm' AND district::text = ${String(store.district)} AND (phone IS NOT NULL OR email IS NOT NULL)`);
 }
 
+// v23.77: interview reminders and hire alerts are EMAIL ONLY (user, 2026-12-10: texts cost too
+// much). Set to true to text them again — every text is then logged as below.
+export const INTERVIEW_TEXTS_ON = false;
+
 async function deliver(people, text, subject) {
-  const phones = people.map(p => p.phone).filter(Boolean);
+  const phones = INTERVIEW_TEXTS_ON ? people.map(p => p.phone).filter(Boolean) : [];
   const emails = people.map(p => p.email).filter(Boolean);
-  let sms = await sendSms(phones, text);
+  let sms = phones.length ? await sendSms(phones, text, { reason: 'Interview reminder' }) : { sent: 0, results: [] };
   // Textbelt rejects links on keys that aren't link-verified — retry without the link.
   if (phones.length && !sms.sent && sms.results.some(r => /url|link/i.test(r.error || ''))) {
-    sms = await sendSms(phones, text.replace(/\s*Join: \S+/, ''));
+    sms = await sendSms(phones, text.replace(/\s*Join: \S+/, ''), { reason: 'Interview reminder' });
   }
   for (const e of emails) { try { await sendEmail([e], subject, text); } catch {} }
   return { smsSent: sms.sent, emails: emails.length };
@@ -295,7 +299,8 @@ async function processHires(db, hires) {
     await db`UPDATE ally_hires SET notify_note = 'recorded — alerts come from Paradox' WHERE msg_id = ANY(${ids}) AND notified_at IS NULL`;
     return { mode: hm, source: 'paradox', sent: 0, pending: pending.length };
   }
-  const { emails, phones, testLabel } = await hireAudience(db, cfg, hm);
+  const { emails, phones: allPhones, testLabel } = await hireAudience(db, cfg, hm);
+  const phones = INTERVIEW_TEXTS_ON ? allPhones : []; // v23.77: email only
   if (!emails.length && !phones.length) return { mode: hm, sent: 0, pending: pending.length, note: 'no recipients chosen' };
   const locs = await loadLocations();
   let sent = 0;
@@ -304,7 +309,7 @@ async function processHires(db, hires) {
     const e = buildHireEmail({ candidate: r.candidate, store, receivedAt: r.received_at, details: Array.isArray(r.details) ? r.details : [], testLabel });
     const mailed = emails.length ? await sendHtmlEmail(emails, e.subject, e.html) : false;
     let texted = 0;
-    if (phones.length) { try { texted = (await sendSms(phones, buildHireText({ candidate: r.candidate, store, receivedAt: r.received_at }))).sent || 0; } catch {} }
+    if (phones.length) { try { texted = (await sendSms(phones, buildHireText({ candidate: r.candidate, store, receivedAt: r.received_at }), { reason: 'New hire alert' })).sent || 0; } catch {} }
     const ok = mailed || texted > 0;
     const note = hm === 'shadow' ? 'emailed (test mode)' : [mailed ? `emailed ${emails.length}` : null, phones.length ? `texted ${texted}/${phones.length}` : null].filter(Boolean).join(', ');
     if (ok) { sent++; await db`UPDATE ally_hires SET notified_at = now(), notify_note = ${note} WHERE msg_id = ${r.msg_id}`; }

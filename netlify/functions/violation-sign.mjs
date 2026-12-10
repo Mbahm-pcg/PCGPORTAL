@@ -155,7 +155,7 @@ export async function createSignRequest(db, { request, role = 'employee', layout
 <p style="color:#666">This private link expires ${esc(until)}. ${tenDigits(phone) ? "You'll be asked for the last 4 digits of your phone number, and to agree to sign electronically." : "You'll be asked to agree to sign electronically."} If you'd rather sign on paper, tell your supervisor or HR.${role === 'employee' && !isRes ? ' Signing confirms you received the notice, not that you agree with it.' : ''}</p></div>`);
   const emailed = sentMail.ok;
   if (sentMail.id) await db`UPDATE violation_sign_requests SET email_id = ${sentMail.id} WHERE id = ${inserted[0].id}`;
-  const sms = !tenDigits(phone) ? { sent: 0, results: [{ error: 'no cell number' }] } : await sendSms([tenDigits(phone)], `People Capital Group: we emailed you a request to ${what}. Please check your email inbox (and spam folder) and sign by ${until}.`);
+  const sms = !tenDigits(phone) ? { sent: 0, results: [{ error: 'no cell number' }] } : await sendSms([tenDigits(phone)], `People Capital Group: we emailed you a request to ${what}. Please check your email inbox (and spam folder) and sign by ${until}.`, { reason: 'Signature request (employee)' });
   // No email address in the text: Textbelt reads "peoplecapitalgroup.com" in it as a link and refuses the whole text (2026-11-11).
   const smsError = sms.sent || !tenDigits(phone) ? null : String(sms.results?.[0]?.error || 'not sent'); // no cell → no text, not an error
   if (smsError) console.error('[violation-sign] text failed', role, smsError.replace(/https?:\S+/g, '<url>'));
@@ -353,7 +353,7 @@ export async function runSignFollowups(db) {
     await sendHtmlEmail([q.email], `Reminder: your ${whatOf(q)} is waiting for your signature`, `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222"><p>Hi ${esc(who)},</p>
 <p>You opened your ${esc(whatOf(q))} from People Capital Group but haven't signed it yet. Please open our earlier email (sent ${esc(etDate(new Date(q.created_at)))}) and tap <b>Review and sign</b>. The link works until ${esc(until)}.</p>
 <p style="color:#666">If you can't find it, or something on it is wrong, talk to your supervisor.</p></div>`);
-    await sendSms([q.phone], `People Capital Group: reminder, your ${whatOf(q)} is still waiting for your signature. Please open our earlier email and sign by ${until}.`);
+    await sendSms([q.phone], `People Capital Group: reminder, your ${whatOf(q)} is still waiting for your signature. Please open our earlier email and sign by ${until}.`, { reason: 'Signature reminder (employee)' });
     reminded++;
   }
   const soon = await db`SELECT * FROM violation_sign_requests WHERE signed_at IS NULL AND cancelled_at IS NULL AND expiry_warned_at IS NULL

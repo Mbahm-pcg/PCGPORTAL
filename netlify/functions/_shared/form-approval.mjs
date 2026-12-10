@@ -115,7 +115,7 @@ export async function notifyFormApprovers(db, key, { title, line, link, pushTag,
   const b = blobs();
   await Promise.all([
     appr.emails.length ? sendHtmlEmail(appr.emails, t, `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222"><p>${esc(l)}</p>${button(link, 'Open it to approve')}<p style="color:#666">Or open the portal: ${esc(where)}.</p></div>`) : null,
-    appr.phones.length ? sendSms(appr.phones, `PCG: ${l} Check your email or open the portal (${where}).`) : null,
+    appr.phones.length ? sendSms(appr.phones, `PCG: ${l} Check your email or open the portal (${where}).`, { reason: `${reminder ? 'Approval reminder' : 'Approval request'}: ${where}` }) : null,
     !reminder && appr.ids.length ? sendPush(b, appr.ids, t, l, pushTag, link.replace(PORTAL, '')) : null, // tap → straight to it
   ]);
   if (!reminder) await bell(appr.ids, l, 'request', type);
@@ -132,7 +132,7 @@ export async function tellPerson(db, userId, { title, line, pushTag, type, link,
     await Promise.all([
       sendPush(b, [String(u.id)], title, line, pushTag, path),
       u.email ? sendHtmlEmail([u.email], title, `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222"><p>${esc(line)}</p>${link ? button(link, linkLabel || 'Open it') : ''}</div>`) : null,
-      text && u.phone ? sendSms([u.phone], `PCG: ${line}`).then(r => { if (!r.sent) console.error('[form-approval] text not sent', r.results?.[0]?.error || 'no result'); }) : null,
+      text && u.phone ? sendSms([u.phone], `PCG: ${line}`, { reason: `Result to requester (${type || 'form'})` }).then(r => { if (!r.sent) console.error('[form-approval] text not sent', r.results?.[0]?.error || 'no result'); }) : null,
     ]);
     await bell([u.id], line, 'maker', type);
   } catch (e) { console.error('[form-approval] tell person', e.message); }

@@ -177,7 +177,7 @@ export async function notifyManagers(db, row, { reminder = false } = {}) {
   const ids = who.map(u => String(u.id));
   await Promise.all([
     who.some(u => u.email) ? sendHtmlEmail(who.map(u => u.email).filter(Boolean), `${reminder ? 'Reminder: ' : ''}Crew time off to approve: ${row.employee_name}`, mail(line, STAFF_LINK, 'Open it')) : null,
-    who.some(u => u.phone) ? sendSms(who.map(u => u.phone).filter(Boolean), `PCG: ${line} Open the portal: Tools > Crew Time Off.`) : null,
+    who.some(u => u.phone) ? sendSms(who.map(u => u.phone).filter(Boolean), `PCG: ${line} Open the portal: Tools > Crew Time Off.`, { reason: reminder ? 'Approval reminder: Crew Time Off (manager)' : 'Approval request: Crew Time Off (manager)' }) : null,
     !reminder && ids.length ? sendPush(b, ids, `Crew time off: ${row.employee_name}`, line, `crew-to-${row.id}`, '/tools/crew-time-off') : null,
   ]);
   if (!reminder) await bell(ids, line, `mgr-${row.id}`, 'crew_time_off');
@@ -191,7 +191,7 @@ export async function notifyOffice(db, row, { reminder = false } = {}) {
   const b = blobs();
   await Promise.all([
     l.emails.length ? sendHtmlEmail(l.emails, `${reminder ? 'Reminder: ' : ''}Crew time off for the office: ${row.employee_name}`, mail(line, STAFF_LINK, 'Open it')) : null,
-    l.phones.length ? sendSms(l.phones, `PCG: ${line} Open the portal: Tools > Crew Time Off.`) : null,
+    l.phones.length ? sendSms(l.phones, `PCG: ${line} Open the portal: Tools > Crew Time Off.`, { reason: reminder ? 'Approval reminder: Crew Time Off (office)' : 'Approval request: Crew Time Off (office)' }) : null,
     !reminder && l.ids.length ? sendPush(b, l.ids, `Crew time off: ${row.employee_name}`, line, `crew-to-office-${row.id}`, '/tools/crew-time-off') : null,
   ]);
   if (!reminder) await bell(l.ids, line, `office-${row.id}`, 'crew_time_off');
@@ -204,7 +204,7 @@ export async function tellCrew(row, line, subject) {
   const phone = row.contact_phone || row.invite_phone;
   await Promise.all([
     email ? sendHtmlEmail([email], subject, mail(line, null, null)) : null,
-    phone ? sendSms([phone], `PCG: ${line}`) : null,
+    phone ? sendSms([phone], `PCG: ${line}`, { reason: 'Crew Time Off: result to crew member' }) : null,
   ]);
 }
 
@@ -217,7 +217,7 @@ export async function sendInvite(row, token, byName, base = PORTAL) {
   if (row.invite_email) out.emailed = !!(await sendHtmlEmail([row.invite_email], 'Your time off request form', mail(line, link, 'Open the form')));
   if (row.invite_phone) {
     const sms = textLinks() ? `PCG: ${line} Open it: ${link}` : row.invite_email ? `PCG: ${line} We emailed you the link.` : `PCG: ${line} Ask your manager to show you the QR code to open it.`;
-    out.texted = ((await sendSms([row.invite_phone], sms)).sent || 0) > 0;
+    out.texted = ((await sendSms([row.invite_phone], sms, { reason: 'Crew Time Off: form link to crew member' })).sent || 0) > 0;
   }
   return out;
 }

@@ -54,9 +54,10 @@ function sendEmail(to, subject, html) {
   });
 }
 
+const TEXTS_ON = false;
 function sendSms(numbers, message) {
   return new Promise((resolve) => {
-    const body = JSON.stringify({ to: numbers, message });
+    const body = JSON.stringify({ to: numbers, message, reason: 'Food license reminder' });
     const req = https.request({
       hostname: 'pcg-ops.netlify.app', port: 443, path: '/.netlify/functions/sms', method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
@@ -109,7 +110,8 @@ export async function runFoodLicenseAlerts() {
         const status = await sendEmail(emails, title, `<p>${body}</p>`);
         if (status < 200 || status >= 300) console.error(`[food-license-alerts] PC ${lic.pc_number} email HTTP ${status}`);
       }
-      if (phones.length) {
+      // v23.77: email only (user, 2026-12-10: texts cost too much). TEXTS_ON brings texts back.
+      if (TEXTS_ON && phones.length) {
         await sendSms(phones, `${title}\n${body}`);
       }
     } catch (err) {

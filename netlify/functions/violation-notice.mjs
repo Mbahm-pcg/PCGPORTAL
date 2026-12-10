@@ -82,7 +82,7 @@ async function sendAlerts(v, storeName, submittedBy, driveLink, fileName, pdf, c
   const t = violationAlertText(v, storeName, submittedBy);
   const [emailed, sms, push] = await Promise.all([
     l.emails.length ? emailWithPdf(l.emails, t.title, violationEmailHtml(v, storeName, submittedBy, driveLink, clientId), fileName, pdf) : false,
-    l.phones.length ? sendSms(l.phones, t.sms) : { sent: 0 },
+    l.phones.length ? sendSms(l.phones, t.sms, { reason: 'Violation Notice: notify list' }) : { sent: 0 },
     l.ids.length ? sendPush(b, l.ids, t.title, t.line, 'violation-notice') : { sent: 0 },
   ]);
   await bell(b, l.ids, t.line, 'filed');
@@ -116,7 +116,7 @@ export async function notifyViolationApprovers(db, row, { reminder = false } = {
 <p><a href="${esc(link)}" style="display:inline-block;background:#FF671F;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Review and approve</a></p>
 <p style="color:#666">Or open the portal: Tools, then Violation Notice.</p></div>`) : null,
     // No link in the text — Textbelt refuses links on this account; the email has it.
-    appr.phones.length ? sendSms(appr.phones, `PCG: ${line} Check your email or open the portal (Tools > Violation Notice) to review it.`) : null,
+    appr.phones.length ? sendSms(appr.phones, `PCG: ${line} Check your email or open the portal (Tools > Violation Notice) to review it.`, { reason: reminder ? 'Approval reminder: Violation Notice' : 'Approval request: Violation Notice' }) : null,
     !reminder && appr.ids.length ? sendPush(b, appr.ids, title, line, `violation-${row.id}`) : null,
   ]);
   if (!reminder) await bell(b, appr.ids, line, 'request');

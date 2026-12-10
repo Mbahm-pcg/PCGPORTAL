@@ -4,12 +4,15 @@
 // where `to` is a single phone number or an array of numbers.
 
 import https from 'node:https';
+import { logTexts, monthSummary } from './_shared/sms-log.mjs';
+import { requireActiveUser } from './auth-lib/require-user.js';
+import { sql } from './_shared/db.mjs';
 
 export default async (request, context) => {
   const headers = {
     'Access-Control-Allow-Origin':  '*',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Content-Type': 'application/json',
   };
 
@@ -35,6 +38,15 @@ export default async (request, context) => {
       }).on('error', (err) => resolve({ success: false, error: err.message }));
     });
     return new Response(JSON.stringify({ success: !!q.success, quotaRemaining: q.quotaRemaining, error: q.error }), { status: 200, headers });
+  }
+
+  // v23.77: the text log — Admin · Data "Texts by reason, this month". Exec/IT only.
+  if (payload.action === 'log') {
+    const caller = await requireActiveUser({ headers: Object.fromEntries(request.headers.entries()) }, sql());
+    if (!caller) return new Response(JSON.stringify({ error: 'Sign in required.' }), { status: 401, headers });
+    if (caller.userType !== 'executive' && caller.userType !== 'it') return new Response(JSON.stringify({ error: 'Executive or IT only.' }), { status: 403, headers });
+    try { return new Response(JSON.stringify({ ok: true, ...(await monthSummary()) }), { status: 200, headers }); }
+    catch (e) { return new Response(JSON.stringify({ error: e.message }), { status: 500, headers }); }
   }
 
   const { to, message } = payload;
@@ -94,6 +106,7 @@ export default async (request, context) => {
     results.push(result);
   }
 
+  await logTexts(payload.reason || 'Sent from the portal page (no reason given)', results);
   const allOk = results.every(r => r.success);
   return new Response(JSON.stringify({ provider: 'textbelt', results }), {
     status: allOk ? 200 : 207,

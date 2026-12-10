@@ -257,7 +257,13 @@ netlify/functions/
   email-send.js               — Email via Google SMTP (nodemailer)
   email-sync-cron.js          — Hourly Gmail inbox poll (Google service account)
   push.js                     — Web push subscription mgmt + send (VAPID)
-  sms.js                      — SMS via Twilio
+  sms.js                      — SMS via Textbelt (open endpoint: { to, message, reason } sends; { action:'quota' };
+                                { action:'log' } exec/IT = this month's text log)
+  _shared/sms-log.mjs         — v23.77: EVERY text is saved in `sms_log` (when, reason, number, ok/failed) — via
+                                channels.mjs sendSms (pass `{ reason }`), pulse-notify's own sender, and sms.mjs.
+                                Shown in Admin · Data "Texts by reason, this month". Interview reminders, hire
+                                alerts (INTERVIEW_TEXTS_ON), vehicle + food license alerts (TEXTS_ON) are EMAIL ONLY
+                                since v23.77 (user: texts cost too much).
   # ── Storage / DB / Auth / Misc ──
   storage.js                  — Netlify Blobs CRUD wrapper
   db.js                       — Neon Postgres client (NEON_DATABASE_URL)

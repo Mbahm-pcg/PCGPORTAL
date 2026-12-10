@@ -168,7 +168,7 @@ export default async (request) => {
         try { await sendPush(pushIds, title, body, 'system_health'); } catch {}
         try { await sendEmail(emails, title, `<p>${body}</p><p>As of ${new Date(nowMs).toISOString()}.</p>`); } catch {}
         // Database alerts also go by text: nobody can sign in to see them in the portal.
-        if (t.key === 'database' && phones.length) { try { await sendSms(phones, `PCG Portal: ${title.replace(/^\S+\s/, '')}. ${body}`); } catch {} }
+        if (t.key === 'database' && phones.length) { try { await sendSms(phones, `PCG Portal: ${title.replace(/^\S+\s/, '')}. ${body}`, { reason: 'System health: database down' }); } catch {} }
         log.lastAlerted[t.key] = recovered ? 0 : nowMs; // arm guard only when recipients were reachable
         log.events.unshift({ key: t.key, from: t.from, to: t.to, at: new Date(nowMs).toISOString(), delivered: true });
         alerted++;

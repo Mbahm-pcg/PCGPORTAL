@@ -52,7 +52,7 @@ async function tellDistrictLeaders(db, row, approvedBy) {
     const ids = to.map(u => String(u.id));
     await Promise.all([
       to.some(u => u.email) ? sendHtmlEmail(to.map(u => u.email).filter(Boolean), title, `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222"><p>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p><p style="color:#666">Plan coverage for those days. HR has the request.</p></div>`) : null,
-      to.some(u => u.phone) ? sendSms(to.map(u => u.phone).filter(Boolean), `PCG: ${line}`) : null,
+      to.some(u => u.phone) ? sendSms(to.map(u => u.phone).filter(Boolean), `PCG: ${line}`, { reason: 'Time Off Request: notice' }) : null,
       sendPush(blobs(), ids, title, line, `timeoff-dist-${row.id}`, '/'),
     ].map(p => Promise.resolve(p).catch(e => console.warn('[time-off-request] district notice', e.message))));
     const { bell } = await import('./_shared/form-approval.mjs');
@@ -166,7 +166,7 @@ async function fileAndAlert(db, row, v, pdf, docs) {
       const t = timeOffAlertText(v);
       const [emailed, sms, push] = await Promise.all([
         emails.length ? emailWithFiles(emails, t.title, timeOffEmailHtml(v, drive.link, docLinks), [{ name: fileName, buf: pdf }, ...docs]) : false,
-        phones.length ? sendSms(phones, t.sms) : { sent: 0 },
+        phones.length ? sendSms(phones, t.sms, { reason: 'Time Off Request: notify list' }) : { sent: 0 },
         ids.length ? sendPush(b, ids, t.title, t.line, 'time-off-request') : { sent: 0 },
       ]);
       if (ids.length) {

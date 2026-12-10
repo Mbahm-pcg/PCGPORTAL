@@ -108,7 +108,7 @@ export async function notifyMissingHoursApprovers(db, row, { reminder = false } 
 <p><a href="${esc(link)}" style="display:inline-block;background:#FF671F;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Review and approve</a></p>
 <p style="color:#666">Once approved, the hours are added to the employee's Paycor payroll grid for review before payroll is submitted.</p></div>`) : null,
     // No link in the text — Textbelt refuses links on this account; the email has it.
-    appr.phones.length ? sendSms(appr.phones, `PCG: ${line} Check your email or open the portal (Tools > Missing Hours) to review it.`) : null,
+    appr.phones.length ? sendSms(appr.phones, `PCG: ${line} Check your email or open the portal (Tools > Missing Hours) to review it.`, { reason: reminder ? 'Approval reminder: Missing Hours' : 'Approval request: Missing Hours' }) : null,
     !reminder && appr.ids.length ? sendPush(b, appr.ids, title, line, `missinghours-${row.id}`) : null,
   ]);
   if (!reminder) await bell(b, appr.ids, line, 'request');
