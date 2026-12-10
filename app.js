@@ -30032,6 +30032,7 @@ ${t2.slice(0, 300)}`);
     foodLicense: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "3", width: "14", height: "18", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M9 8h6M9 12h6M9 16h4" })),
     systemHealth: /* @__PURE__ */ React.createElement("path", { d: "M3 12h4l2-6 4 12 2-6h6" }),
     minorTimecard: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "13", r: "7" }), /* @__PURE__ */ React.createElement("path", { d: "M12 10v3l2 1.5M5 5 3 7M19 5l2 2" })),
+    minorTurns18: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M4 21h16" }), /* @__PURE__ */ React.createElement("rect", { x: "5.5", y: "12", width: "13", height: "9", rx: "1.5" }), /* @__PURE__ */ React.createElement("path", { d: "M5.5 15.5c2 1.4 4.5 1.4 6.5 0s4.5-1.4 6.5 0" }), /* @__PURE__ */ React.createElement("path", { d: "M9 12V9M15 12V9" }), /* @__PURE__ */ React.createElement("path", { d: "M9 6.5v.01M15 6.5v.01" })),
     weeklyHoursSchedule: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "5", width: "17", height: "15.5", rx: "2.5" }), /* @__PURE__ */ React.createElement("path", { d: "M3.5 10h17M8 3v4M16 3v4" }), /* @__PURE__ */ React.createElement("path", { d: "M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" })),
     newHires: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("circle", { cx: "9", cy: "8", r: "3.2" }), /* @__PURE__ */ React.createElement("path", { d: "M2.5 20a6.5 6.5 0 0 1 13 0" }), /* @__PURE__ */ React.createElement("path", { d: "M19 8v6M16 11h6" })),
     transferNotice: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M4 8h13M13 4l4 4-4 4" }), /* @__PURE__ */ React.createElement("path", { d: "M20 16H7M11 12l-4 4 4 4" })),
@@ -30075,6 +30076,7 @@ ${t2.slice(0, 300)}`);
     foodLicense: "Food license reminders",
     systemHealth: "System health alerts",
     minorTimecard: "Minor timecard escalations",
+    minorTurns18: "Turned 18 alerts",
     weeklyHoursSchedule: "Weekly hours report",
     transferNotice: "Transfer notices",
     violationNotice: "Violation notices",
@@ -30389,7 +30391,7 @@ ${t2.slice(0, 300)}`);
     const [nfDetail, setNfDetail] = useState36(false);
     const [nfQuery, setNfQuery] = useState36("");
     const [nfOpen, setNfOpen] = useState36({ ops: true });
-    const NOTIFY_BLOB_KEYS = { fleet: "pcg_fleet_notify_v1", foodLicense: "pcg_food_license_notify_v1", systemHealth: "pcg_system_health_notify_v1", minorTimecard: "pcg_minor_timecard_notify_v1", weeklyHoursSchedule: "pcg_weekly_hours_schedule_notify_v1", transferNotice: "pcg_transfer_notice_notify_v1", payIncrease: "pcg_pay_increase_notify_v1", payIncreaseApprovers: "pcg_pay_increase_approvers_v1", violationNotice: "pcg_violation_notice_notify_v1", timeOffRequest: "pcg_time_off_notify_v1", violationApprovers: "pcg_violation_approvers_v1", resignationLetter: "pcg_resignation_notify_v1", missingHoursApprovers: "pcg_missing_hours_approvers_v1", payIncreaseOffice: "pcg_pay_increase_office_step_v1", payIncreasePaycor: "pcg_pay_increase_paycor_notify_v1", transferApprovers: "pcg_transfer_approvers_v1", leaderTermAsk: "pcg_leader_termination_notify_v1", crewTimeOffOffice: "pcg_crew_time_off_office_v1", leaderTermIt: "pcg_leader_termination_it_v1", timeOffApprovers: "pcg_time_off_approvers_v1", w4Approvers: "pcg_w4_approvers_v1", w4Done: "pcg_w4_done_v1", w9Senders: "pcg_w9_senders_v1", w9Done: "pcg_w9_done_v1" };
+    const NOTIFY_BLOB_KEYS = { fleet: "pcg_fleet_notify_v1", foodLicense: "pcg_food_license_notify_v1", systemHealth: "pcg_system_health_notify_v1", minorTimecard: "pcg_minor_timecard_notify_v1", minorTurns18: "pcg_minor_turns18_notify_v1", weeklyHoursSchedule: "pcg_weekly_hours_schedule_notify_v1", transferNotice: "pcg_transfer_notice_notify_v1", payIncrease: "pcg_pay_increase_notify_v1", payIncreaseApprovers: "pcg_pay_increase_approvers_v1", violationNotice: "pcg_violation_notice_notify_v1", timeOffRequest: "pcg_time_off_notify_v1", violationApprovers: "pcg_violation_approvers_v1", resignationLetter: "pcg_resignation_notify_v1", missingHoursApprovers: "pcg_missing_hours_approvers_v1", payIncreaseOffice: "pcg_pay_increase_office_step_v1", payIncreasePaycor: "pcg_pay_increase_paycor_notify_v1", transferApprovers: "pcg_transfer_approvers_v1", leaderTermAsk: "pcg_leader_termination_notify_v1", crewTimeOffOffice: "pcg_crew_time_off_office_v1", leaderTermIt: "pcg_leader_termination_it_v1", timeOffApprovers: "pcg_time_off_approvers_v1", w4Approvers: "pcg_w4_approvers_v1", w4Done: "pcg_w4_done_v1", w9Senders: "pcg_w9_senders_v1", w9Done: "pcg_w9_done_v1" };
     const [notifCounts, setNotifCounts] = useState36({});
     useEffect31(() => {
       Object.entries(NOTIFY_BLOB_KEYS).forEach(([id, key]) => {
@@ -30636,6 +30638,7 @@ ${t2.slice(0, 300)}`);
           ] },
           { key: "compliance", title: "Compliance & Safety", icon: "grpShield", items: [
             { id: "minorTimecard", label: "Minor Timecard", count: notifCounts.minorTimecard },
+            { id: "minorTurns18", label: "Turned 18", count: notifCounts.minorTurns18 },
             { id: "violationNotice", label: "Violation Notice", count: notifCounts.violationNotice }
           ] }
         ] : []
@@ -30782,6 +30785,18 @@ ${t2.slice(0, 300)}`);
         tagKey: "minorTimecard",
         onCountChange: setNotifCount("minorTimecard"),
         description: "These email addresses receive the Monday escalation for a Minor Timecard Compliance issue that's still open (PA under-18 break violations) \u2014 manager and DM still get their own copy regardless of this list; this is specifically the office-side recipients. Empty until you add someone."
+      }
+    ), notifSubTab === "minorTurns18" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(
+      ManualNotifyListPanel,
+      {
+        th,
+        user,
+        users,
+        showAlert: showAlert2,
+        blobKey: "pcg_minor_turns18_notify_v1",
+        tagKey: "minorTurns18",
+        onCountChange: setNotifCount("minorTurns18"),
+        description: "These email addresses get an email every morning an employee (active or terminated) turns 18 in Paycor, so the minor policy can be removed from their Paycor profile. Paycor can't change a policy from the portal, so this is a reminder to do it in Paycor. Each person is emailed about once. Empty until you add someone."
       }
     ), notifSubTab === "weeklyHoursSchedule" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
       ManualNotifyListPanel,
@@ -38819,7 +38834,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.73";
+  var APP_VERSION = "v23.76";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {

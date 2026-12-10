@@ -124,6 +124,23 @@ export default async (request) => {
       return json(200, { ok: true, contact: { address, phone, email, birthDate } });
     }
 
+    // ── minors (v23.74, user 2026-12-10) ──────────────────────────────────────
+    // exec/IT only, read-only: everyone in the synced Paycor directory (any status) born on or
+    // after Jan 1 of the year that turns 18 this year — i.e. today's minors plus everyone who
+    // turned 18 this calendar year. Name, birthday, status, store. Birth date only; nothing else.
+    if (action === 'minors') {
+      if (caller.userType !== 'executive' && caller.userType !== 'it') return json(403, { error: 'Executive or IT only.' });
+      const from = `${new Date().getFullYear() - 18}-01-01`;
+      const rows = await sql`SELECT first_name, last_name, birth_date, status, store_pc, synced_at
+        FROM employee_directory WHERE birth_date ~ '^\\d{4}-\\d{2}-\\d{2}' AND left(birth_date, 10) >= ${from}
+        ORDER BY left(birth_date, 10) DESC, last_name, first_name`;
+      const storeName = (pc) => STORES.find(s => String(s.pc) === String(pc))?.name || (pc ? `PC ${pc}` : '');
+      return json(200, { ok: true, bornOnOrAfter: from, rows: rows.map(r => ({
+        firstName: r.first_name || '', lastName: r.last_name || '', birthDate: String(r.birth_date).slice(0, 10),
+        status: r.status || '', store: storeName(r.store_pc), storePc: r.store_pc || '',
+      })) });
+    }
+
     return json(400, { error: `Unknown action: ${action}` });
   } catch (err) {
     console.error('employee-directory.mjs error:', err);

@@ -104,6 +104,13 @@ netlify/functions/
                                 though the email's clock-in/out text was already re-derived fresh each
                                 time; confirmed live with Jessup Charlotte/Tollgate, 9/27 and 10/3).
   minor-timecard-resolve.mjs  — Manual "Mark Resolved" endpoint (exec/IT/DM, DM district-scoped)
+  minor-turns-18-cron.mjs     — daily 9am ET (v23.76): employees (active and terminated) who turned 18 (today, or the last 7 days
+                                if a run was missed) → one email to Admin · Notifications · Turned 18
+                                (`pcg_minor_turns18_notify_v1`) to remove the minor policy in Paycor BY HAND —
+                                Paycor's API has no policy-assignment call, so the portal never removes it.
+                                Birthdays from employee_directory (4am Paycor sync); each person emailed once
+                                (`pcg_minor_turns18_sent_v1`); empty list = nothing sent or marked.
+                                Logic + tests: src/minor-turns-18.mjs.
   # ── Office Hourly Time Clock (office/corporate staff, Paycor legal entity 193872) ──
   office-clock-punch.mjs      — office_staff's own punch (clock in/meal/clock out) + today's list;
                                 409s if the caller isn't linked (paycor_employee_id + paycor_department_id
@@ -325,6 +332,7 @@ npx netlify status           # Check auth + site link
 | `no-clockin-cron` | `*/15 * * * *` | log-only until `NO_CLOCKIN_LIVE=true`; scheduled shifts with no punch |
 | `minor-timecard-detect-cron-background` | `0 10 * * 0` | Sun 6am ET; log-only until `MINOR_TIMECARD_LIVE` is set; PA under-18 break violations for the closed week |
 | `minor-timecard-followup-cron` | `30 11 * * *` | 7:30am ET daily re-check/escalation; **90 min after detect on purpose** — both write `pcg_minor_timecard_issues_v1` |
+| `minor-turns-18-cron` | `0 14 * * *` (inline `config`) | 9am EST daily; "turned 18 — remove the minor policy in Paycor" email to Admin · Notifications · Turned 18 |
 | `reports-backup` | `59 4 * * *` | nightly rolling 7-day backup |
 | `pay-increase-reminder-cron` | `*/15 * * * *` | 3-hour reminders, 8am–9pm ET, for anything waiting on an approver: Pay Rate Change (approval + office step), Violation Notice, Missing Hours, Transfer Notice and Time Off Request (v23.22) |
 | `pay-rate-queue-cron` | `*/15 * * * *` (inline `config`, 7am–9pm ET) | Pay Rate Change → Paycor: on a raise's effective date reads Paycor (read-only) and tells Admin · Notifications · Pay Increase Paycor update "starts today" / "check Paycor"; also sends anything left `queued`. Writes to Paycor only through `pushPayRate`, and only while exec/IT's "Update Paycor" switch (`pcg_payrate_write_v1`) is on |
