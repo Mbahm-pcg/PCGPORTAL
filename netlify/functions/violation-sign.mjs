@@ -70,6 +70,8 @@ export async function ensureSignTable(db) {
   await db`ALTER TABLE violation_sign_requests ADD COLUMN IF NOT EXISTS expiry_warned_at timestamptz`;
   // v22.92: when the signer agreed to sign electronically (the consent box on the signing page).
   await db`ALTER TABLE violation_sign_requests ADD COLUMN IF NOT EXISTS esign_consent_at timestamptz`;
+  // v23.83: the employee chose "I don't want to sign" on their link (signed_at is also set, closing the link).
+  await db`ALTER TABLE violation_sign_requests ADD COLUMN IF NOT EXISTS declined_at timestamptz`;
 }
 
 // ── Warning letters (v22.84, Sam: "drag and drop it on the portal and it gets sent to them and also
@@ -187,6 +189,63 @@ export async function stampRefused(pdfBuf, byName) {
   return Buffer.from(await doc.save());
 }
 
+// v23.79 (user, 2026-12-14): the employee didn't sign within NO_RESPONSE_DAYS of HR's approval —
+// "Did not sign" on their line, with the date, and an audit line saying it was filed automatically.
+export async function stampNoResponse(pdfBuf, { days, approvedAt, seenAt }) {
+  const sp = SPOTS.employee;
+  const doc = await PDFDocument.load(pdfBuf);
+  const page = doc.getPage(0);
+  const H = page.getHeight();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const t = 'Did not sign';
+  page.drawText(t, { x: (sp.x0 + sp.x1) / 2 - font.widthOfTextAtSize(t, 9) / 2, y: H - sp.baseline + 2, size: 9, font, color: rgb(0, 0, 0) });
+  const date = etDate();
+  page.drawText(date, { x: sp.dateX - font.widthOfTextAtSize(date, 9) / 2, y: H - sp.dateY, size: 9, font, color: rgb(0, 0, 0) });
+  page.drawText(winAnsiText(`Employee did not sign within ${days} days (HR approved ${etDate(new Date(approvedAt))}${seenAt ? `; link opened ${etStamp(new Date(seenAt))} ET` : '; link never opened'}). Filed automatically ${etStamp()} ET.`), { x: 36, y: sp.auditY, size: 7, font, color: rgb(0.35, 0.35, 0.35) });
+  doc.setModificationDate(new Date());
+  return Buffer.from(await doc.save());
+}
+
+// v23.83 (user, 2026-12-14: "give the employee a not-to-sign function … it will say opt out or
+// something where a lawyer would say we had the right of it"). The employee opened their private
+// link, confirmed they received and read the notice, and chose not to sign. Their line says
+// "Declined to sign" with the date; two audit lines record how it was delivered, who it was
+// verified as, when it was opened and when they declined.
+export async function stampDeclined(pdfB64, { phone, openedAt }) {
+  const sp = SPOTS.employee;
+  const doc = await PDFDocument.load(Buffer.from(pdfB64, 'base64'));
+  const page = doc.getPage(0);
+  const H = page.getHeight();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const t = 'Declined to sign';
+  page.drawText(t, { x: (sp.x0 + sp.x1) / 2 - font.widthOfTextAtSize(t, 9) / 2, y: H - sp.baseline + 2, size: 9, font, color: rgb(0, 0, 0) });
+  const date = etDate();
+  page.drawText(date, { x: sp.dateX - font.widthOfTextAtSize(date, 9) / 2, y: H - sp.dateY, size: 9, font, color: rgb(0, 0, 0) });
+  const grey = rgb(0.35, 0.35, 0.35);
+  const l1 = `Employee declined to sign. The notice was delivered by a private emailed link (${verifiedBy(phone)}), opened ${etStamp(new Date(openedAt || Date.now()))} ET.`;
+  const l2 = `On ${etStamp()} ET the employee confirmed they received and read this notice and chose not to sign it. Declining does not change the notice.`;
+  page.drawText(winAnsiText(l1), { x: 36, y: sp.auditY, size: 7, font, color: grey }); // witness audit sits at 29
+  page.drawText(winAnsiText(l2), { x: 36, y: sp.auditY - 8, size: 7, font, color: grey });
+  doc.setModificationDate(new Date());
+  return Buffer.from(await doc.save());
+}
+
+// v23.84: what's written on the witness line when no witness signed — "No witness" (HR filed it
+// without one) or "Did not sign" (the witness's link ran out) — with the date and an audit line.
+export async function stampWitnessOutcome(pdfBuf, { text, audit }) {
+  const sp = SPOTS.witness;
+  const doc = await PDFDocument.load(pdfBuf);
+  const page = doc.getPage(0);
+  const H = page.getHeight();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  page.drawText(text, { x: (sp.x0 + sp.x1) / 2 - font.widthOfTextAtSize(text, 9) / 2, y: H - sp.baseline + 2, size: 9, font, color: rgb(0, 0, 0) });
+  const date = etDate();
+  page.drawText(date, { x: sp.dateX - font.widthOfTextAtSize(date, 9) / 2, y: H - sp.dateY, size: 9, font, color: rgb(0, 0, 0) });
+  page.drawText(winAnsiText(audit).slice(0, 160), { x: 36, y: sp.auditY, size: 7, font, color: rgb(0.35, 0.35, 0.35) });
+  doc.setModificationDate(new Date());
+  return Buffer.from(await doc.save());
+}
+
 // v22.98: the witness's name on its blank, before their emailed link goes out.
 export async function stampWitnessName(pdfBuf, name) {
   const doc = await PDFDocument.load(pdfBuf);
@@ -284,7 +343,7 @@ async function stampLetter(pdfB64, signature, phone) {
 // ── v22.91 tracking: what each signing link has been through, for the screens ──
 const SIGN_FIELDS = (q) => ({ role: q.role || 'employee', signer: q.signer_name || q.employee_name, email: maskEmail(q.email), sentAt: q.created_at, emailed: !!q.email_id || null,
   deliveredAt: q.email_delivered_at, bouncedAt: q.email_bounced_at, bounceReason: q.email_bounce_reason, emailOpenedAt: q.email_opened_at,
-  seenAt: q.first_seen_at, openedAt: q.opened_at, signedAt: q.signed_at, cancelledAt: q.cancelled_at, expiresAt: q.expires_at,
+  seenAt: q.first_seen_at, openedAt: q.opened_at, signedAt: q.declined_at ? null : q.signed_at, declinedAt: q.declined_at || null, cancelledAt: q.cancelled_at, expiresAt: q.expires_at,
   expired: !q.signed_at && new Date(q.expires_at) < new Date(), locked: !q.signed_at && (q.attempts || 0) >= MAX_TRIES });
 
 // { [noticeId]: [latest request per role] } for violation notices / warning letters ('violation') or resignation letters ('resignation').
@@ -369,6 +428,20 @@ export async function runSignFollowups(db) {
   return { reminded, warned };
 }
 
+// v23.86 (user, 2026-12-14: witness name on the email but not on the Drive copy). What a link
+// signature is stamped onto. A violation notice / warning letter: the notice's CURRENT copy, which
+// holds every earlier step — HR approval, the employee's "declined", the witness's name written when
+// HR sent the link. (It used to take the last OTHER link's signed copy, which predates the witness
+// name, so the name was lost.) A resignation letter keeps the old rule (its own table).
+async function currentPdf(db, r, kind) {
+  if (kind !== 'resignation') {
+    const n = (await db`SELECT pdf FROM violation_notices WHERE id = ${r.notice_id}`)[0];
+    if (n?.pdf) return Buffer.from(n.pdf).toString('base64');
+  }
+  const latest = (await db`SELECT signed_pdf FROM violation_sign_requests WHERE notice_id = ${r.notice_id} AND (COALESCE(layout, 'notice') = 'resignation') = ${kind === 'resignation'} AND id <> ${r.id} AND signed_pdf IS NOT NULL ORDER BY signed_at DESC LIMIT 1`)[0];
+  return latest?.signed_pdf || r.pdf;
+}
+
 export default async (request) => {
   if (request.method !== 'POST') return json(405, { error: 'Method not allowed' });
   const body = await request.json().catch(() => ({}));
@@ -379,6 +452,7 @@ export default async (request) => {
     await ensureSignTable(db);
     const r = (await db`SELECT * FROM violation_sign_requests WHERE token_hash = ${hash(token)}`)[0];
     if (!r) return json(404, { error: 'This link is not valid.' });
+    if (r.declined_at) return json(410, { error: "You chose not to sign this notice. Your supervisor and HR have it on record. If you change your mind, talk to your supervisor or HR.", done: true, declined: true });
     if (r.signed_at) return json(410, { error: 'This has already been signed. Thank you.', done: true });
     if (r.cancelled_at) return json(410, { error: 'This link was replaced or cancelled. Ask your supervisor to send a new one.' });
     if (new Date(r.expires_at) < new Date()) return json(410, { error: 'This link has expired. Ask your supervisor to send a new one.' });
@@ -388,7 +462,7 @@ export default async (request) => {
     const signer = r.signer_name || r.employee_name;
     const kind = r.layout === 'letter' || r.layout === 'resignation' ? r.layout : 'notice';
     if (body.action === 'hello' && !r.first_seen_at) await db`UPDATE violation_sign_requests SET first_seen_at = now() WHERE id = ${r.id}`;
-    if (body.action === 'hello') return json(200, { needsLast4: !!r.phone, role, kind, firstName: String(signer || '').split(' ')[0], employeeName: role === 'witness' ? r.employee_name : undefined, storeName: r.store_name });
+    if (body.action === 'hello') return json(200, { canDecline: kind === 'notice' && role === 'employee', needsLast4: !!r.phone, role, kind, firstName: String(signer || '').split(' ')[0], employeeName: role === 'witness' ? r.employee_name : undefined, storeName: r.store_name });
 
     if (r.phone && digits(body.last4) !== r.phone.slice(-4)) {
       const left = MAX_TRIES - r.attempts - 1;
@@ -398,7 +472,30 @@ export default async (request) => {
 
     if (body.action === 'open') {
       if (!r.opened_at) await db`UPDATE violation_sign_requests SET opened_at = now() WHERE id = ${r.id}`;
-      return json(200, { role, kind, signerName: signer, employeeName: r.employee_name, storeName: r.store_name, expiresAt: r.expires_at, pdf: r.pdf });
+      return json(200, { canDecline: kind === 'notice' && role === 'employee', role, kind, signerName: signer, employeeName: r.employee_name, storeName: r.store_name, expiresAt: r.expires_at, pdf: r.pdf });
+    }
+    // v23.83: the employee chooses not to sign (Violation Notice, employee only).
+    if (body.action === 'decline') {
+      if (kind !== 'notice' || role !== 'employee') return json(400, { error: 'This one can only be signed.' });
+      if (body.acknowledged !== true) return json(400, { error: 'Tick the box confirming you received and read the notice first.' });
+      const claimed = await db`UPDATE violation_sign_requests SET signed_at = now(), declined_at = now(), signer_ip = ${request.headers.get('x-nf-client-connection-ip') || request.headers.get('x-forwarded-for') || null},
+        signer_agent = ${String(request.headers.get('user-agent') || '').slice(0, 300)} WHERE id = ${r.id} AND signed_at IS NULL RETURNING id`;
+      if (!claimed.length) return json(410, { error: 'This one is already done. Thank you.', done: true });
+      const base = await currentPdf(db, r, kind);
+      let stamped;
+      try {
+        stamped = await stampDeclined(base, { phone: r.phone, openedAt: r.opened_at || r.first_seen_at });
+        await db`UPDATE violation_sign_requests SET signed_pdf = ${stamped.toString('base64')} WHERE id = ${r.id}`;
+      } catch (e) { await db`UPDATE violation_sign_requests SET signed_at = NULL, declined_at = NULL WHERE id = ${r.id}`; throw e; }
+      // v23.84: a new-flow notice goes back to HR (file it, or send it to a witness).
+      await db`UPDATE violation_notices SET employee_refused = true, employee_declined = true,
+        status = CASE WHEN status = 'awaiting_employee' THEN 'hr_unsigned' ELSE status END,
+        hr_unsigned_at = CASE WHEN status = 'awaiting_employee' THEN now() ELSE hr_unsigned_at END
+        WHERE id = ${r.notice_id}`.catch(e => console.error('[violation-sign] decline status', e.message));
+      await auditForm(db, 'violation', 'declined_by_link', { id: r.notice_id, employee_name: r.employee_name, pc: r.pc }, null);
+      try { await afterRemoteSign(db, r.notice_id, stamped, `${r.employee_name} (${r.store_name}) chose not to sign their Violation Notice.`); }
+      catch (e) { console.error('[violation-sign] after decline', e.message); }
+      return json(200, { ok: true, declined: true, pdf: stamped.toString('base64') });
     }
     if (body.action !== 'sign') return json(400, { error: 'Unknown action' });
     if (!isSig(body.signature)) return json(400, { error: 'Sign again — the signature did not come through.' });
@@ -410,10 +507,10 @@ export default async (request) => {
     if (!claimed.length) return json(410, { error: 'This has already been signed. Thank you.', done: true });
 
     // Stamp onto the latest copy — if the other remote signer already signed, keep their signature too.
-    const latest = (await db`SELECT signed_pdf FROM violation_sign_requests WHERE notice_id = ${r.notice_id} AND (COALESCE(layout, 'notice') = 'resignation') = ${kind === 'resignation'} AND id <> ${r.id} AND signed_pdf IS NOT NULL ORDER BY signed_at DESC LIMIT 1`)[0];
+    const base = await currentPdf(db, r, kind);
     let signed;
     try {
-      signed = await stampPdf(latest?.signed_pdf || r.pdf, body.signature, r.phone, role, kind);
+      signed = await stampPdf(base, body.signature, r.phone, role, kind);
       await db`UPDATE violation_sign_requests SET signed_pdf = ${signed.toString('base64')} WHERE id = ${r.id}`;
     } catch (e) { await db`UPDATE violation_sign_requests SET signed_at = NULL WHERE id = ${r.id}`; throw e; }
     if (kind === 'resignation') {

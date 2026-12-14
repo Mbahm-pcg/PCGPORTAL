@@ -219,6 +219,25 @@ netlify/functions/
                                 scripts/embed-irs-forms.mjs → _shared/irs-forms.mjs), encrypts answers + PDF
                                 (_shared/tax-crypto.mjs), files in Drive, tells the completed list a Drive link only.
                                 The SSN/TIN is typed by the person and never logged / emailed / shown unmasked.
+  # ── Bank Deposit Slip (v23.79, phone only) ──
+  deposit-slips.mjs           — manager / DM / Director (and exec/IT) photograph the TD deposit receipt on the phone
+                                (src/screens/DepositSlip.jsx: store → photo → AI read → confirm → submit). `read` asks
+                                Claude to read amount/date/time/last-4 (costs API money per photo); the person confirms
+                                or fixes it and picks the cash day(s) covered (default yesterday, Sat+Sun on Monday).
+                                Exact duplicate = refused; another slip for the same day = warn + confirm. Table
+                                `deposit_slips` (self-created; `edited_fields` = what the person changed from the AI read).
+                                Photos in their OWN blob store `pcg-deposit-slips`. Role + stores re-read from `users` every
+                                call. Starts OFF for manager/dm/director (Access Matrix `tools-hub:deposit-slip`).
+                                Finance view: Cash Management › Deposit Slips (src/screens/DepositSlipsReview.jsx) —
+                                slip vs POS cash (`compareToPos`) and vs bank file (`findInBankFile`), src/deposit-slips.mjs.
+  # ── Violation Notice signing flow (v23.79–86) ──
+  violation-notice.mjs / violation-sign.mjs — manager/DM/DO → HR approves ('awaiting_employee') → employee signs
+                                → Drive. Employee doesn't sign (3 days after approval, "I don't want to sign" on the
+                                link, or "Refused" in person) → back to HR ('hr_unsigned', approvers emailed + texted,
+                                daily reminder): file with "No witness", or send to a witness ('awaiting_witness'; witness
+                                link unsigned 3 days → filed automatically). 3-day steps: `fileUnsignedNotices`, run from
+                                pay-increase-reminder-cron. Link signatures stamp onto violation_notices.pdf (current copy).
+                                exec/IT can delete an unfiled notice (status 'deleted').
   # ── Property Management (v23.58, exec/IT only) ──
   pm.mjs                      — Admin · Property Management API: leases we pay and leases that pay us, properties,
                                 critical dates, clauses, contacts, notes, change history, and the one-time

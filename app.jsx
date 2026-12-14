@@ -47,6 +47,7 @@ import { isRefPhoto, isPendingPhoto, isRealReportPhoto, cleanRef, splitReportFor
 import { REPORT_DELETED_KEY, deletedIds } from './src/report-index.mjs';
 import { makeRenditions, readTakenAt, saveReportCaptions, sha256Hex, fetchPhotoLinks, FULL_WIDTH, FULL_QUALITY, uploadReportPhoto, removeReportPhotos, uploadReportPdf, scaleImageDataUrl, runLimited, UPLOAD_CONCURRENCY, MED_WIDTH, MED_QUALITY } from './src/report-photo-upload.mjs';
 import { CashManagement } from './src/screens/CashManagement.jsx';
+import { DepositSlip } from './src/screens/DepositSlip.jsx';
 import { AdminDeals } from './src/screens/AdminDeals.jsx';
 import { TipsReportBuilder } from './src/screens/TipsReportBuilder.jsx';
 import { DistrictAlignmentTool } from './src/screens/DistrictAlignmentTool.jsx';
@@ -24604,6 +24605,8 @@ const HUB_SUBITEMS = {
     { id: 'crew-time-off', label: 'Crew Time Off' },
     { id: 'tax-forms', label: 'W-4 / W-9' },
     { id: 'pay-increase', label: 'Pay Rate Change' },
+    // v23.79: phone-only (manager / DM / Director phone views), no Tools tile. Starts OFF for them.
+    { id: 'deposit-slip', label: 'Deposit Slip (phone)' },
   ],
   finance: [
     { id: 'pnl', label: 'P&L' },
@@ -31206,7 +31209,7 @@ function fetchLaborRefreshShared(pc) {
   return promise;
 }
 
-function ManagerEmbeddableView({ user, stores, th, dark, toggleDark, salesWeeks, cashDeposits, onFullPortal, onTickets, onTasks, onPulse, onLabor, onLogout, onCrewTimeOff }) {
+function ManagerEmbeddableView({ user, stores, th, dark, toggleDark, salesWeeks, cashDeposits, onFullPortal, onTickets, onTasks, onPulse, onLabor, onLogout, onCrewTimeOff, onDeposit }) {
   // v23.32 (user, 2026-11-27): Crew Time Off replaces Tasks / Tickets on the phone home, and the
   // bottom bar is Time Off + Show QR (the mic is gone). Tasks / Tickets stay in Full Portal.
   const [crew, setCrew] = useState(null); // { waiting:[…], poster:{ url, store } }
@@ -31913,7 +31916,13 @@ function ManagerEmbeddableView({ user, stores, th, dark, toggleDark, salesWeeks,
 
       {/* Voice reply card — floats above nav when active */}
       <div style={{ position: "fixed", left: "50%", bottom: 10, transform: "translateX(-50%)", width: "calc(100% - 1.5rem)", maxWidth: 380, zIndex: 12, background: dark ? "rgba(16,18,27,0.96)" : "rgba(255,255,255,0.97)",
-        border: `1px solid ${th.cardBorder}`, borderRadius: 18, boxShadow: "0 8px 28px rgba(0,0,0,0.18)", display: "grid", gridTemplateColumns: "1fr 1fr", padding: "0.3rem", gap: "0.3rem" }}>
+        border: `1px solid ${th.cardBorder}`, borderRadius: 18, boxShadow: "0 8px 28px rgba(0,0,0,0.18)", display: "grid", gridTemplateColumns: onDeposit ? "1fr 1fr 1fr" : "1fr 1fr", padding: "0.3rem", gap: "0.3rem" }}>
+        {onDeposit && (
+          <button onClick={onDeposit} title="Bank deposit slip" style={{ background: "none", border: "none", borderRadius: 12, padding: "0.55rem 0.25rem", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, color: th.text, cursor: "pointer" }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={O} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+            <span style={{ fontSize: "0.6rem", fontWeight: 800, letterSpacing: 0.5 }}>Deposit</span>
+          </button>
+        )}
         <button onClick={openCrew} title="Crew Time Off" style={{ background: "none", border: "none", borderRadius: 12, padding: "0.55rem 0.25rem", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, color: th.text, cursor: "pointer" }}>
           <span style={{ position: "relative", display: "flex" }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={O} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg>
@@ -32001,7 +32010,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.78";
+const APP_VERSION = "v23.86";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -47262,7 +47271,7 @@ function EmailTab({ th, user }) {
 
 // ── Mobile Analyst Shell ─────────────────────────────────────────────────────
 // ── Mobile Analyst Shell ─────────────────────────────────────────────────────
-function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, announcementsDismissed, setAnnouncementsDismissed, onSwitchToFull, onProjects, todos, projects, users }) {
+function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, announcementsDismissed, setAnnouncementsDismissed, onSwitchToFull, onProjects, onDeposit, todos, projects, users }) {
   const O = '#FF671F';
   const [activeTab, setActiveTabState] = React.useState('brief');
   // v23.5: switching bottom tabs fades through (Instagram-style), not an instant swap.
@@ -47625,6 +47634,8 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
     { id: 'pulse',    label: 'Pulse',    color: '#00d084', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> },
     // v23.72 (user): Tickets / Tasks / Expenses removed (desktop screens); Projects opens the phone version.
     { id: 'projects', label: 'Projects', color: '#FF671F', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M12 2v4"/><path d="M2 10h20"/></svg> },
+    // v23.79: bank deposit slip (only when switched on for this role in Admin · Access).
+    ...(onDeposit ? [{ id: 'deposit', label: 'Deposit', color: '#16a34a', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg> }] : []),
     { id: 'calendar', label: 'Calendar', color: '#3b82f6', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> },
     { id: 'ask',      label: 'Ask',      color: '#06b6d4', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={20} height={20}><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> },
   ].filter(item => !(isDir && item.id === 'ask'));
@@ -48160,6 +48171,7 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
                 const isActive = item.id === activeTab;
                 const handleClick = () => {
                   if (item.id === 'projects' && onProjects) { onProjects(); return; }
+                  if (item.id === 'deposit' && onDeposit) { onDeposit(); return; }
                   setActiveTab(item.id);
                 };
                 const showRedDot = item.id === 'tasks';
@@ -51369,6 +51381,7 @@ function PCGPortal() {
   const [managerMode, setManagerMode] = useState(null);
   const [preferFullPortal, setPreferFullPortal] = useState(() => { try { return localStorage.getItem('pcg_prefer_full_portal') === 'true'; } catch { return false; } });
   const [mobileProjects, setMobileProjects] = useState(false); // v23.72: phone Projects opened from the Orion phone view
+  const [mobileDeposit, setMobileDeposit] = useState(false); // v23.79: phone Deposit slip (manager / DM / Director)
   const togglePortalMode = (full) => {
     // Mobile DM/exec/IT/manager/maintenance/office_staff users: never persist — next
     // login on mobile should always start in the mobile shell. Construction users:
@@ -51644,6 +51657,8 @@ function PCGPortal() {
   }, [user?.id]);
   // IT/exec-managed per-role tab visibility overrides: { [userType]: { [tabId]: false } }
   const [accessOverrides, setAccessOverrides] = useState({});
+  // v23.79: Deposit slip (phone). exec/IT always; manager / DM / Director only when switched on in Admin · Access.
+  const canDepositSlip = !!user && (['executive','it'].includes(user.userType) || (['manager','dm','director'].includes(user.userType) && accessSubOn(accessOverrides, user.userType, 'tools-hub', 'deposit-slip')));
   const cloudAccessLoaded = useRef(false);
 
   // Flags to prevent cloud save effects from firing before initial cloud load completes
@@ -53561,8 +53576,14 @@ function PCGPortal() {
   }
 
   if (user.userType === "manager" && (isMobile && !preferFullPortal)) {
+    if (mobileDeposit) return (
+      <Guard name="mgr-deposit" fallback={<div style={{ padding: '2rem', textAlign: 'center' }}><button onClick={() => setMobileDeposit(false)} style={{ ...btn(th), padding: '0.6rem 1.2rem' }}>Back</button></div>}>
+        <DepositSlip th={th} onClose={() => setMobileDeposit(false)} />
+      </Guard>
+    );
     return (
       <ManagerEmbeddableView
+        onDeposit={canDepositSlip ? () => setMobileDeposit(true) : undefined}
         user={user}
         stores={openStores}
         th={th}
@@ -54255,6 +54276,12 @@ function PCGPortal() {
   );
 
   if (user && isMobile && !preferFullPortal && (isDirector(user) || user.userType === 'dm' || user.userType === 'executive' || user.userType === 'it')) {
+    // v23.79: Deposit slip (phone). Server re-checks role, stores and the Access switch.
+    if (mobileDeposit) return (
+      <Guard name="mobile-deposit" fallback={<div style={{ padding: '2rem', textAlign: 'center' }}><button onClick={() => setMobileDeposit(false)} style={{ ...btn(th), padding: '0.6rem 1.2rem' }}>Back</button></div>}>
+        <DepositSlip th={th} onClose={() => setMobileDeposit(false)} />
+      </Guard>
+    );
     // v23.72 (user): the phone view's Projects tab opens the phone version of Projects; "Back" returns.
     if (mobileProjects) return (
       <Guard name="mobile-projects" fallback={
@@ -54277,7 +54304,7 @@ function PCGPortal() {
         </div>
       }>
         <>
-        <MobileAnalystShell user={user} th={th} dark={dark} onLogout={handleLogout} stores={openStores} announcements={announcements} announcementsDismissed={announcementsDismissed} setAnnouncementsDismissed={setAnnouncementsDismissed} onSwitchToFull={() => { togglePortalMode(true); setTab(MOBILE_LAUNCHER_TAB_ID); }} onProjects={() => setMobileProjects(true)} todos={todos} projects={projects} users={users} />
+        <MobileAnalystShell user={user} th={th} dark={dark} onLogout={handleLogout} stores={openStores} announcements={announcements} announcementsDismissed={announcementsDismissed} setAnnouncementsDismissed={setAnnouncementsDismissed} onSwitchToFull={() => { togglePortalMode(true); setTab(MOBILE_LAUNCHER_TAB_ID); }} onProjects={() => setMobileProjects(true)} onDeposit={canDepositSlip ? () => setMobileDeposit(true) : undefined} todos={todos} projects={projects} users={users} />
         <ApprovalInbox th={th} user={user} onOpen={(t) => { togglePortalMode(true); setTab(t); }} />
         </>
       </Guard>

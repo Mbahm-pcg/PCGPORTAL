@@ -80,8 +80,8 @@ export function violationEmailHtml(v, storeName, submittedBy, driveLink, clientI
     ['Notice', label(NOTICE_TYPES, v.notice)], ['Violation', (v.types || []).map(t => label(VIOLATION_TYPES, t)).join(', ')],
     ['Date of violation', usDate(v.violationDate)], ['Description', v.description], ['Action taken', label(ACTIONS, v.action) + sus],
     ['Plans for improvement', v.improvement], ['Consequences', v.consequences], ['Supervisor', v.supervisorName],
-    ['Employee signature', v.employeeSignature ? 'Signed' : v.employeeRefused ? 'Refused to sign' : 'Not signed'],
-    ['Witness', v.witnessSignature ? v.witnessName : ''], ['Sent by', submittedBy],
+    ['Employee signature', v.employeeSignature ? 'Signed' : v.employeeDeclined ? 'Declined to sign (chose not to sign from their emailed link)' : v.employeeRefused ? 'Refused to sign' : v.employeeNoResponse ? 'Did not sign within 3 days' : 'Not signed'],
+    ['Witness', v.witnessSignature ? v.witnessName : v.witnessOutcome === 'none' ? 'No witness (HR filed it without one)' : v.witnessOutcome === 'no_response' ? `${v.witnessName || 'The witness'} did not sign within 3 days` : ''], ['Sent by', submittedBy],
   ];
   return `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">
 <p>A violation notice was completed. The signed form is attached.</p>

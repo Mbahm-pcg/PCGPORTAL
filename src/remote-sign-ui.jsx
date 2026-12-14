@@ -60,7 +60,9 @@ export function RemoteSignPage({ token }) {
   const [consent, setConsent] = useState(false); // v22.92: consent to sign electronically (ESIGN / PA UETA)
   const [signing, setSigning] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(null); // { url }
+  const [done, setDone] = useState(null); // { url, declined }
+  const [declining, setDeclining] = useState(false); // v23.83: "I don't want to sign"
+  const [declineAck, setDeclineAck] = useState(false);
   const width = Math.min(820, (typeof window !== 'undefined' ? window.innerWidth : 820) - 32);
 
   useEffect(() => { document.title = 'Review and sign · PCG'; call({ token, action: 'hello' }).then(setHello).catch(e => setFatal(e.message)); }, []);
@@ -82,6 +84,14 @@ export function RemoteSignPage({ token }) {
     } catch (err) { if (err.done) setDone({}); else setError(err.message); }
     setBusy(false);
   };
+  const decline = async () => {
+    setBusy(true); setError(null);
+    try {
+      const b = await call({ token, last4, action: 'decline', acknowledged: declineAck });
+      setDone({ declined: true, url: URL.createObjectURL(new Blob([b64ToBytes(b.pdf)], { type: 'application/pdf' })) });
+    } catch (err) { if (err.done) setDone({ declined: true }); else setError(err.message); }
+    setBusy(false);
+  };
 
   const shell = (children) => (
     <div className="fin-root" style={{ minHeight: '100vh', background: th.bg, color: th.text, fontFamily: FONTS.body, padding: '20px 16px 48px', boxSizing: 'border-box' }}>
@@ -96,6 +106,11 @@ export function RemoteSignPage({ token }) {
     </div>
   );
 
+  if (done?.declined) return shell(<>
+    <h1 style={{ ...S.title, textAlign: 'center' }}>Your choice is recorded</h1>
+    <p style={{ ...S.lede, textAlign: 'center', margin: '0 auto 1.2rem' }}>The notice now says you received it and chose not to sign it. It is still on file with your supervisor and HR. If you want to talk about it, or change your mind, talk to your supervisor or HR. You can close this page.</p>
+    {done.url && <p style={{ textAlign: 'center' }}><a href={done.url} target="_blank" rel="noreferrer" style={{ ...S.ghost, textDecoration: 'none', display: 'inline-flex' }}>Open your copy</a></p>}
+  </>);
   if (done) return shell(<>
     <h1 style={{ ...S.title, textAlign: 'center' }}>Thank you, it's signed</h1>
     <p style={{ ...S.lede, textAlign: 'center', margin: '0 auto 1.2rem' }}>Your signature was added and your supervisor has the signed copy. You can close this page.</p>
@@ -156,6 +171,29 @@ export function RemoteSignPage({ token }) {
       <button type="button" className="fin-btn" disabled={!read || !consent || busy} onClick={() => setSigning(true)}
         style={{ ...S.primary, width: '100%', marginTop: '1rem', opacity: read && consent && !busy ? 1 : 0.5, cursor: read && consent && !busy ? 'pointer' : 'not-allowed' }}>{busy ? 'Signing…' : doc.kind === 'resignation' ? 'Sign the letter' : doc.kind === 'letter' ? 'Sign the acknowledgment' : 'Sign the notice'}</button>
     </div>
+    {doc.canDecline && (
+      <div style={{ ...S.panel, padding: '1rem 1.2rem', marginTop: '1rem' }}>
+        {!declining ? (
+          <button type="button" className="fin-btn" disabled={busy} onClick={() => { setDeclining(true); setError(null); }} style={{ ...S.ghost, width: '100%' }}>I don't want to sign</button>
+        ) : (<>
+          <h2 style={{ fontSize: '1rem', margin: '0 0 0.5rem', fontWeight: 700 }}>Choosing not to sign</h2>
+          <ul style={{ margin: '0 0 0.8rem', paddingLeft: '1.2rem', fontSize: '0.9rem', lineHeight: 1.5 }}>
+            <li>You don't have to sign. Signing would only confirm you received the notice; it would not mean you agree with it.</li>
+            <li>Not signing does not cancel or change the notice. It stays on file, marked "Declined to sign" with today's date and time.</li>
+            <li>You can still talk to your supervisor or HR about it, and you can ask HR for a free paper copy at any time.</li>
+          </ul>
+          <label style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', fontSize: '0.95rem', lineHeight: 1.45, cursor: 'pointer' }}>
+            <input type="checkbox" checked={declineAck} onChange={e => setDeclineAck(e.target.checked)} style={{ accentColor: O, width: 20, height: 20, marginTop: 2, flexShrink: 0 }} />
+            {`I, ${doc.signerName}, received and read this Violation Notice, and I choose not to sign it.`}
+          </label>
+          <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.9rem', flexWrap: 'wrap' }}>
+            <button type="button" className="fin-btn" disabled={busy} onClick={() => { setDeclining(false); setDeclineAck(false); }} style={{ ...S.ghost, flex: '1 1 8em' }}>Go back</button>
+            <button type="button" className="fin-btn" disabled={!declineAck || busy} onClick={decline}
+              style={{ ...S.primary, background: '#7c2d12', flex: '2 1 12em', opacity: declineAck && !busy ? 1 : 0.5, cursor: declineAck && !busy ? 'pointer' : 'not-allowed' }}>{busy ? 'Saving…' : 'Confirm: I choose not to sign'}</button>
+          </div>
+        </>)}
+      </div>
+    )}
     {signing && <SignatureModal th={th} title={`Your signature — ${doc.signerName}`} onCancel={() => setSigning(false)} onDone={sign} />}
   </>);
 }

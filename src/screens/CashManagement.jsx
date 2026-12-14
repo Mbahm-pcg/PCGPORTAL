@@ -1,6 +1,7 @@
 // src/screens/CashManagement.jsx — moved out of app.jsx unchanged (v23.36, scripts/extract-screen.mjs).
 import { O, btn, card, inp } from '../theme.js';
 import { districtNumbers } from '../store-status.mjs';
+import { DepositSlipsReview } from './DepositSlipsReview.jsx';
 import { DISTRICTS_SEED, districtLabel, getBusinessDatesForDeposit, getExpectedDepositDate, isBankClosed, isCashAdmin, localDateStr, parseAnyDate } from '../../app.jsx';
 
 const { useEffect, useRef, useState } = React;
@@ -324,7 +325,7 @@ export function CashManagement({ user, th, stores, districts, cashDeposits, setC
   // We use weekOffset + distFilter + view which are all state hooks declared earlier.
   const posAutoLoadedRef = useRef('');
   useEffect(() => {
-    if (view !== 'recon') return;
+    if (view !== 'recon' && view !== 'slips') return; // v23.79: Slips compares to POS cash too
     // weekRange is now in scope (React runs effects after render)
     const key = `${weekOffset}|${distFilter}|${view}`;
     if (posAutoLoadedRef.current === key) return;
@@ -617,6 +618,7 @@ export function CashManagement({ user, th, stores, districts, cashDeposits, setC
             { key: 'alerts', label: `🚨 Alerts${missing.length > 0 ? ' (' + missing.length + ')' : ''}` },
             { key: 'grid', label: '📊 Deposit Grid' },
             { key: 'recon', label: '💵 POS Cash Match' },
+            { key: 'slips', label: '🧾 Deposit Slips' },
             { key: 'history', label: '📋 Upload History' },
           ].map(t => {
             const active = view === t.key;
@@ -1167,6 +1169,14 @@ export function CashManagement({ user, th, stores, districts, cashDeposits, setC
       })()}
 
       {/* ── Upload History ── */}
+      {/* ── Deposit Slips (v23.79): photographed on the phone, checked vs POS cash + bank file ── */}
+      {view === 'slips' && (
+        <DepositSlipsReview th={th} from={weekRange.dates[0]} to={weekRange.dates[6]}
+          visiblePCs={new Set(visibleStores.map(s => String(s.pc)))} getPOSCash={getPOSCash}
+          bankDeposits={effectiveDeposits} posLoading={posLoading}
+          canRemove={user?.userType === 'executive' || user?.userType === 'it'} />
+      )}
+
       {view === 'history' && (
         <div>
           {cashUploads.length === 0 ? (

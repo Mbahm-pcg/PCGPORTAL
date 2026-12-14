@@ -13,7 +13,7 @@ import { FIN_CSS, FinBanner, finStyles } from './finance-ui.jsx';
 import { SignatureModal, InlineSign, toB64, deliverPdf, PdfOpenButton } from './transfer-notice-ui.jsx';
 import { FormPreview, FormModal } from './pay-increase-ui.jsx';
 import { SignProgress } from './sign-progress-ui.jsx';
-import { VnCollect } from './violation-collect-ui.jsx';
+import { VnCollect, VnHrUnsigned } from './violation-collect-ui.jsx';
 import { buildViolationPdf, VIO_FONT, VIO_CHROME, formatVioDate } from './violation-notice-pdf.mjs';
 import { NOTICE_TYPES, VIOLATION_TYPES, ACTIONS, DESCRIPTION_MIN, violationValues, violationFingerprint, missingViolationFields } from './violation-notice.mjs';
 
@@ -63,7 +63,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .vn-blank, .vn-sigbtn { transition: none; } }`;
 
 // Approver's view of one waiting notice: the signed PDF, then Approve or Send back (like Pay Rate Change).
-function VnReview({ th, isMobile, form, onClose, canApprove, onEdit }) {
+function VnReview({ th, isMobile, form, onClose, canApprove, onEdit, canDelete }) {
   const S = finStyles(th);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
@@ -117,6 +117,11 @@ function VnReview({ th, isMobile, form, onClose, canApprove, onEdit }) {
       )}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.9rem' }}>
         <button type="button" className="fin-btn" style={S.ghost} onClick={() => onClose(null)} disabled={busy}>Back</button>
+        {canDelete && !backing && <button type="button" className="fin-btn" style={{ ...S.ghost, color: '#b91c1c' }} disabled={busy} onClick={async () => {
+          if (!window.confirm(`Delete ${form.employeeName}'s violation notice? It disappears from every list. This can't be undone here.`)) return;
+          setBusy(true); setErr(null);
+          try { await call({ action: 'deleteNotice', id: form.id }); onClose(`Deleted ${form.employeeName}'s notice.`); } catch (e) { setErr(e.message); setBusy(false); }
+        }}>Delete</button>}
         {!canApprove && <span style={{ color: th.muted, fontSize: '0.85rem', alignSelf: 'center' }}>{form.mine ? 'You sent this one, so someone else has to approve it.' : 'Only the violation notice approver can approve this.'}</span>}
         {canApprove && (backing
           ? <button type="button" className="fin-btn" style={{ ...S.primary, background: '#b91c1c', opacity: note.trim().length >= 3 && !busy ? 1 : 0.5 }} disabled={note.trim().length < 3 || busy} onClick={() => decide('reject')}>{busy ? 'Sending…' : 'Send back'}</button>
@@ -165,7 +170,8 @@ export function ViolationNotice({ th, isMobile, onBack }) {
   // v22.81 approval step: the approver (Sam) and exec / IT see the list first.
   const [listView, setListView] = useState(false);
   const [canApprove, setCanApprove] = useState(false);
-  const [lists, setLists] = useState({ pending: [], waiting: [], complete: [] });
+  const [canDelete, setCanDelete] = useState(false); // v23.85: exec / IT
+  const [lists, setLists] = useState({ pending: [], waiting: [], unsigned: [], complete: [] });
   const [view, setView] = useState('list');
   const [listTab, setListTab] = useState('pending');
   const [reviewing, setReviewing] = useState(null);
@@ -189,8 +195,8 @@ export function ViolationNotice({ th, isMobile, onBack }) {
     setStores(b.stores || []); setEmployees(b.employees || []);
     setSupervisor(s => s || b.myName || ''); setSupervisorName(s => s || b.myName || '');
     if (b.rosterError) setError(b.rosterError);
-    setListView(!!b.listView); setCanApprove(!!b.canApprove);
-    setLists({ pending: b.pending || [], waiting: b.waiting || [], complete: b.complete || [] });
+    setListView(!!b.listView); setCanApprove(!!b.canApprove); setCanDelete(!!b.canDelete);
+    setLists({ pending: b.pending || [], waiting: b.waiting || [], unsigned: b.unsigned || [], complete: b.complete || [] });
     setSentBack(b.sentBack || []);
     setMyWaiting(b.myWaiting || []);
     // ?violation=<id> from the approval email opens that notice straight away.
@@ -413,17 +419,29 @@ export function ViolationNotice({ th, isMobile, onBack }) {
     } catch (e) { setBackMsg({ tone: 'error', text: e.message }); }
     setBackBusy(null);
   };
+  // v23.85: exec / IT delete a notice that isn't filed yet (tests, mistakes).
+  const deleteNotice = async (item) => {
+    if (!window.confirm(`Delete ${item.employeeName}'s violation notice? It disappears from every list and any signing link stops working. This can't be undone here.`)) return;
+    setBackBusy(item.id); setBackMsg(null);
+    try { await call({ action: 'deleteNotice', id: item.id }); setBackMsg({ tone: 'success', text: `Deleted ${item.employeeName}'s notice.` }); setCollecting(null); loadMain(); }
+    catch (e) { setBackMsg({ tone: 'error', text: e.message }); }
+    setBackBusy(null);
+  };
   const waitingRow = (f, rowStyle, day, who, showMaker) => (
     <div key={f.id} style={rowStyle}>
       <span style={{ minWidth: 0, flex: '1 1 20em' }}>{kindTag(f)}{who(f)}<span style={{ display: 'block', color: th.muted, fontSize: '0.8rem', marginTop: 2 }}>{showMaker ? `From ${f.submittedBy}, ` : 'Sent '}{day(f.createdAt)}: {f.kind === 'letter' ? 'waiting on the employee to acknowledge it from their email link'
-          : f.status === 'awaiting_employee' ? `approved by ${f.decidedBy || 'HR'}${f.editedBy ? ' (with changes)' : ''}; waiting on the employee's signature` : 'waiting on a signature from an email link'}</span>
+          : f.status === 'awaiting_employee' ? `approved by ${f.decidedBy || 'HR'}${f.editedBy ? ' (with changes)' : ''}; waiting on the employee's signature`
+          : f.status === 'hr_unsigned' ? `the employee ${f.employeeDeclined ? 'chose not to sign from their link' : f.employeeRefused ? 'refused to sign' : 'did not sign within 3 days'}; with HR to file or send to a witness`
+          : f.status === 'awaiting_witness' ? `the employee didn't sign; waiting on the witness${f.witnessName ? ` (${f.witnessName})` : ''}` : 'waiting on a signature from an email link'}</span>
         <SignProgress th={th} signing={f.signing} busy={backBusy === f.id} onFix={(role, email) => fixEmail(f, role, email)} /></span>
       <span style={{ display: 'flex', gap: '0.9rem', alignItems: 'center', fontSize: '0.85rem', fontWeight: 700 }}>
         {f.hasPdf && <button type="button" className="fin-btn" onClick={() => setViewing(f)} style={{ ...S.link, color: O }}>View</button>}
         {f.status === 'awaiting_employee' && <button type="button" className="fin-btn" onClick={() => setCollecting(collecting === f.id ? null : f.id)} style={{ ...S.link, color: O }}>{collecting === f.id ? 'Close' : 'Get signatures'}</button>}
-        {(f.status !== 'awaiting_employee' || (f.signing || []).some(x => !x.signedAt)) && <button type="button" className="fin-btn" disabled={backBusy === f.id} onClick={() => resendLink(f)} style={{ ...S.link, color: O }}>{backBusy === f.id ? 'Sending…' : 'Resend link'}</button>}
+        {listView && (f.status === 'hr_unsigned' || f.status === 'awaiting_witness') && <button type="button" className="fin-btn" onClick={() => setCollecting(collecting === f.id ? null : f.id)} style={{ ...S.link, color: O }}>{collecting === f.id ? 'Close' : f.status === 'hr_unsigned' ? 'Decide' : 'Witness'}</button>}
+        {canDelete && <button type="button" className="fin-btn" disabled={backBusy === f.id} onClick={() => deleteNotice(f)} style={{ ...S.link, color: '#b91c1c' }}>Delete</button>}
+        {f.status !== 'hr_unsigned' && (f.status !== 'awaiting_employee' || (f.signing || []).some(x => !x.signedAt && !x.declinedAt)) && (f.status !== 'awaiting_witness' || listView) && <button type="button" className="fin-btn" disabled={backBusy === f.id} onClick={() => resendLink(f)} style={{ ...S.link, color: O }}>{backBusy === f.id ? 'Sending…' : 'Resend link'}</button>}
       </span>
-      {collecting === f.id && <div style={{ flexBasis: '100%' }}><VnCollect th={th} item={f} call={call} onDone={loadMain} /></div>}
+      {collecting === f.id && <div style={{ flexBasis: '100%' }}>{f.status === 'awaiting_employee' ? <VnCollect th={th} item={f} call={call} onDone={loadMain} /> : <VnHrUnsigned th={th} item={f} call={call} onDone={loadMain} />}</div>}
     </div>
   );
   const resendLink = async (item) => {
@@ -504,16 +522,16 @@ export function ViolationNotice({ th, isMobile, onBack }) {
     const who = (f) => <><strong>{f.employeeName}</strong> <span style={{ color: th.muted }}>{f.storeName}{f.jobTitle ? `, ${f.jobTitle}` : ''}</span></>;
     // In the order a notice moves through them (user, 2026-11-11): signatures → approval → complete.
     // v22.98 order (new flow): approval → sent back → employee signs → complete.
-    const tabs = [['pending', `Pending approval${lists.pending.length ? ` (${lists.pending.length})` : ''}`], ['sentback', `Sent back${sentBack.length ? ` (${sentBack.length})` : ''}`], ['waiting', `Waiting on signatures${lists.waiting.length ? ` (${lists.waiting.length})` : ''}`], ['complete', 'Complete']];
+    const tabs = [['pending', `Pending approval${lists.pending.length ? ` (${lists.pending.length})` : ''}`], ['sentback', `Sent back${sentBack.length ? ` (${sentBack.length})` : ''}`], ['waiting', `Waiting on signatures${lists.waiting.length ? ` (${lists.waiting.length})` : ''}`], ['unsigned', `Didn't sign${lists.unsigned.length ? ` (${lists.unsigned.length})` : ''}`], ['complete', 'Complete']];
     return (
       <div className="fin-root" style={{ maxWidth: 940, margin: '0 auto' }}>
         <style>{FIN_CSS(th) + CSS}</style>
         {onBack && <button type="button" className="fin-btn" onClick={onBack} style={{ ...S.link, color: th.muted, fontWeight: 600, marginBottom: '0.4rem' }}>Back to Tools</button>}
         <h2 style={S.title}>Violation Notice</h2>
-        <p style={S.lede}>Violation notices from supervisors, signed by them. Approve them as they are, edit them before approving, or send them back. Once approved, the employee signs (in person or by emailed link) and it's filed in Google Drive.</p>
+        <p style={S.lede}>Violation notices from supervisors, signed by them. Approve them as they are, edit them before approving, or send them back. Once approved, the employee signs (in person or by emailed link) and it's filed in Google Drive. If they don't sign, it comes back to you under Didn't sign: file it without a witness, or send it to a witness.</p>
         {decided && <FinBanner th={th} tone="success">{decided}</FinBanner>}
         {error && <FinBanner th={th} tone="error">{error}</FinBanner>}
-        {reviewing ? <VnReview th={th} isMobile={isMobile} form={reviewing} canApprove={reviewing.canDecide ?? canApprove} onEdit={editNotice} onClose={(msg) => { setReviewing(null); loadMain(); if (msg) setDecided(msg); }} /> : (<>
+        {reviewing ? <VnReview th={th} isMobile={isMobile} form={reviewing} canDelete={canDelete} canApprove={reviewing.canDecide ?? canApprove} onEdit={editNotice} onClose={(msg) => { setReviewing(null); loadMain(); if (msg) setDecided(msg); }} /> : (<>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
             <div role="tablist" aria-label="Violation notices" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
               {tabs.map(([k, label]) => (
@@ -537,6 +555,13 @@ export function ViolationNotice({ th, isMobile, onBack }) {
               ))}
             </div>
           ) : <p style={{ color: th.muted, fontSize: '0.9rem' }}>Nothing waiting for approval.</p>)}
+          {/* v23.84: the employee didn't sign — HR files it with no witness, or sends it to a witness. */}
+          {listTab === 'unsigned' && backMsg && <FinBanner th={th} tone={backMsg.tone}>{backMsg.text}</FinBanner>}
+          {listTab === 'unsigned' && (lists.unsigned.length ? (
+            <div style={{ display: 'grid', gap: '0.5rem' }}>
+              {lists.unsigned.map(f => waitingRow(f, rowStyle, day, who, true))}
+            </div>
+          ) : <p style={{ color: th.muted, fontSize: '0.9rem' }}>Nothing here. When an employee doesn't sign, the notice comes here for you to file it or send it to a witness.</p>)}
           {listTab === 'waiting' && (lists.waiting.length ? (
             <div style={{ display: 'grid', gap: '0.5rem' }}>
               {lists.waiting.map(f => waitingRow(f, rowStyle, day, who, true))}

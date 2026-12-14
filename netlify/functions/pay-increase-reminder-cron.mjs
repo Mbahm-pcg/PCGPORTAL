@@ -6,7 +6,7 @@
 // Runs every 15 minutes, so a reminder is never more than 15 minutes late.
 import { sql } from './_shared/db.mjs';
 import { notifyApprovers, notifyOfficeStep } from './pay-increase.mjs';
-import { notifyViolationApprovers, ensureNoticeTable } from './violation-notice.mjs';
+import { notifyViolationApprovers, ensureNoticeTable, fileUnsignedNotices, notifyUnsigned } from './violation-notice.mjs';
 import { notifyMissingHoursApprovers, ensureMissingHoursTable } from './missing-hours.mjs';
 import { runSignFollowups } from './violation-sign.mjs';
 import { notifyTransferApprovers } from './transfer-notice.mjs';
@@ -60,6 +60,13 @@ export default async () => {
       catch (e) { console.error('[violation-reminder]', row.id, e.message); }
     }
     if (vDue.length) console.log(`[violation-reminder] ${vDue.length} violation notice reminder(s)`);
+    // v23.84: notices the employee didn't sign, waiting on HR to file them or send them to a witness.
+    const uDue = await db`SELECT * FROM violation_notices WHERE status = 'hr_unsigned' AND deleted_at IS NULL
+      AND COALESCE(reminded_at, hr_unsigned_at) <= now() - make_interval(hours => ${EVERY_HOURS}) ORDER BY hr_unsigned_at`;
+    for (const row of uDue) {
+      try { await notifyUnsigned(db, row, { reminder: true }); sent++; }
+      catch (e) { console.error('[violation-unsigned-reminder]', row.id, e.message); }
+    }
   } catch (e) { console.error('[violation-reminder]', e.message); }
   // v22.89: Missing Hours waiting for approval (Ella). v23.78: once a day.
   try {
@@ -99,5 +106,8 @@ export default async () => {
   // v22.91: signing links opened 24h+ ago but not signed → one reminder; links running out → tell the sender.
   try { const f = await runSignFollowups(db); if (f.reminded || f.warned) console.log('[sign-followups]', JSON.stringify(f)); }
   catch (e) { console.error('[sign-followups]', e.message); }
+  // v23.79: Violation Notices the employee didn't sign within 3 days of approval → filed as "Did not sign".
+  try { const u = await fileUnsignedNotices(db); if (u.due) console.log('[violation-no-response]', JSON.stringify(u)); }
+  catch (e) { console.error('[violation-no-response]', e.message); }
   return new Response(`ok ${sent}`);
 };

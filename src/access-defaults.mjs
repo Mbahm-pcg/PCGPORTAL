@@ -7,6 +7,8 @@
 /** `${hub}:${sub}` → the roles that start switched off. */
 export const ACCESS_DEFAULT_OFF = {
   'tools-hub:tax-forms': ['manager', 'dm', 'director'],
+  // v23.79: phone Deposit slip starts OFF for them; turn on in Admin · Access › Tools.
+  'tools-hub:deposit-slip': ['manager', 'dm', 'director'],
 };
 /** On unless someone switched it off — or, for the entries above, off until someone switches it on. */
 export function accessDefaultOn(role, key) {

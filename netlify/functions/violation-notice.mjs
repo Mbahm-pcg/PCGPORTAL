@@ -25,7 +25,7 @@ import { STORES, ALL_STORES } from './tips-report-cron-background.mjs';
 import { syncDistricts, refreshStoreList } from './_shared/store-status.mjs';
 import { loadRoster, saveToDrive, emailWithPdf } from './transfer-notice.mjs';
 import { sendSms, sendPush, sendHtmlEmail } from './_shared/channels.mjs';
-import { createSignRequest, ensureSignTable, signProgress, stampInPerson, stampRefused, stampFooter, stampWitnessName, stampHrApproval } from './violation-sign.mjs';
+import { createSignRequest, ensureSignTable, signProgress, stampInPerson, stampRefused, stampFooter, stampWitnessName, stampHrApproval, stampNoResponse, stampWitnessOutcome } from './violation-sign.mjs';
 import { missingViolationFields, violationFingerprint, violationFileName, violationAlertText, violationEmailHtml, withTerminated } from '../../src/violation-notice.mjs';
 import { auditForm } from './_shared/audit.mjs';
 import { loadTerminations } from './terminations-lib/run.mjs';
@@ -124,6 +124,33 @@ export async function notifyViolationApprovers(db, row, { reminder = false } = {
   return new Set([...appr.ids, ...appr.emails, ...appr.phones]).size;
 }
 
+// v23.84: the employee didn't sign (3 days passed, declined on their link, or refused in person) —
+// HR decides: file it with no witness, or send it to a witness. Same people as the approval step.
+export const unsignedWhy = (row) => row.employee_declined ? 'chose not to sign from their emailed link'
+  : row.employee_refused ? 'refused to sign in person' : 'did not sign within 3 days';
+export async function notifyUnsigned(db, row, { reminder = false } = {}) {
+  const appr = await approvers(db);
+  const store = storeOf(row.pc);
+  const link = `${PORTAL}/?violation=${row.id}`;
+  const line = `${row.employee_name} (${store?.name || 'PC ' + row.pc}) ${unsignedWhy(row)} on their Violation Notice. File it without a witness, or send it to a witness.`;
+  const title = `${reminder ? 'Reminder: ' : ''}Violation notice not signed: ${row.employee_name}`;
+  const b = blobs();
+  await Promise.all([
+    appr.emails.length ? sendHtmlEmail(appr.emails, title, `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222"><p>${esc(line)}</p>
+<p><a href="${esc(link)}" style="display:inline-block;background:#FF671F;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Open it</a></p>
+<p style="color:#666">Or open the portal: Tools, then Violation Notice, then Didn't sign.</p></div>`) : null,
+    appr.phones.length ? sendSms(appr.phones, `PCG: ${line} Open the portal (Tools > Violation Notice > Didn't sign).`, { reason: reminder ? 'Reminder: Violation Notice not signed' : 'Violation Notice not signed: HR decides' }) : null,
+    !reminder && appr.ids.length ? sendPush(b, appr.ids, title, line, `violation-${row.id}`) : null,
+  ]);
+  if (!reminder) await bell(b, appr.ids, line, 'request');
+  await db`UPDATE violation_notices SET reminded_at = now(), reminder_count = reminder_count + ${reminder ? 1 : 0} WHERE id = ${row.id}`;
+}
+async function toHr(db, id) {
+  const row = (await db`UPDATE violation_notices SET status = 'hr_unsigned', hr_unsigned_at = now() WHERE id = ${id} AND status = 'awaiting_employee' RETURNING *`)[0];
+  if (row) await notifyUnsigned(db, row).catch(e => console.error('[violation-notice] notify unsigned', e.message));
+  return row;
+}
+
 export async function ensureNoticeTable(db) {
   await db`CREATE TABLE IF NOT EXISTS violation_notices (
     id serial PRIMARY KEY, form_key text UNIQUE NOT NULL, pc text, employee_id text, employee_name text, job_title text,
@@ -152,6 +179,15 @@ export async function ensureNoticeTable(db) {
   // filed. NULL = the old flow (everyone signs first), left to finish as it was.
   await db`ALTER TABLE violation_notices ADD COLUMN IF NOT EXISTS flow text`;
   await db`ALTER TABLE violation_notices ADD COLUMN IF NOT EXISTS edited_by_name text`;
+  // v23.79: the employee didn't sign within NO_RESPONSE_DAYS of approval — filed as "Did not sign".
+  await db`ALTER TABLE violation_notices ADD COLUMN IF NOT EXISTS employee_no_response boolean`;
+  // v23.83: the employee chose "I don't want to sign" on their emailed link (employee_refused is set too).
+  await db`ALTER TABLE violation_notices ADD COLUMN IF NOT EXISTS employee_declined boolean`;
+  // v23.84 (user, 2026-12-14): employee didn't sign → back to HR ('hr_unsigned'): file it with no
+  // witness, or send it to a witness ('awaiting_witness'; 3 days, then filed automatically).
+  await db`ALTER TABLE violation_notices ADD COLUMN IF NOT EXISTS hr_unsigned_at timestamptz`;
+  await db`ALTER TABLE violation_notices ADD COLUMN IF NOT EXISTS witness_sent_at timestamptz`;
+  await db`ALTER TABLE violation_notices ADD COLUMN IF NOT EXISTS witness_outcome text`;
 }
 
 const usDate = (iso) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[2]}/${m[3]}/${m[1]}` : String(iso || ''); };
@@ -183,7 +219,7 @@ const etStampNow = () => new Date().toLocaleString('en-US', { timeZone: 'America
 export async function maybeFileApproved(db, noticeId) {
   const open = await db`SELECT id FROM violation_sign_requests WHERE notice_id = ${noticeId} AND COALESCE(layout, 'notice') <> 'resignation' AND signed_at IS NULL AND cancelled_at IS NULL AND expires_at > now()`;
   if (open.length) return null;
-  const upd = (await db`UPDATE violation_notices SET status = 'approved' WHERE id = ${noticeId} AND status = 'awaiting_employee' AND (employee_signed IS TRUE OR employee_refused IS TRUE) RETURNING *`)[0];
+  const upd = (await db`UPDATE violation_notices SET status = 'approved' WHERE id = ${noticeId} AND status IN ('awaiting_employee', 'hr_unsigned', 'awaiting_witness') AND (employee_signed IS TRUE OR employee_refused IS TRUE OR employee_no_response IS TRUE) RETURNING *`)[0];
   if (!upd) return null;
   const store = storeOf(upd.pc);
   const v = upd.form_values || {};
@@ -201,10 +237,66 @@ export async function maybeFileApproved(db, noticeId) {
     await tellMaker(db, upd, `Violation notice NOT saved to Drive: ${upd.employee_name}`, `The Violation Notice for ${upd.employee_name} is complete, but it could NOT be saved to Google Drive (${e.message}). Tell IT so it can be filed.`);
   }
   try {
-    const alert = await sendAlerts({ ...v, employeeSignature: upd.employee_signed ? 'x' : '', employeeRefused: !!upd.employee_refused, witnessSignature: upd.witness_name ? 'x' : '', witnessName: upd.witness_name || '' }, store?.name, upd.submitted_by_name, drive.link, fileName, pdf, store?.paycor);
+    const alert = await sendAlerts({ ...v, employeeSignature: upd.employee_signed ? 'x' : '', employeeRefused: !!upd.employee_refused, employeeNoResponse: !!upd.employee_no_response, employeeDeclined: !!upd.employee_declined, witnessSignature: (upd.witness_outcome === 'signed' || (!upd.witness_outcome && upd.witness_name)) ? 'x' : '', witnessName: upd.witness_name || '', witnessOutcome: upd.witness_outcome || '' }, store?.name, upd.submitted_by_name, drive.link, fileName, pdf, store?.paycor);
     await db`UPDATE violation_notices SET alerted_at = now(), alert_summary = ${JSON.stringify(alert)} WHERE id = ${upd.id}`;
   } catch (e) { console.error('[violation-notice] alert', e.message); }
   return { drive };
+}
+
+// v23.79 / v23.84 (user, 2026-12-14). Run every 15 minutes from pay-increase-reminder-cron.
+//  1. Employee: a new-flow notice HR approved NO_RESPONSE_DAYS+ ago, not signed or refused, with no
+//     employee link still open (a link sent later gets its full 3 days) → stamped "Did not sign" and
+//     sent BACK TO HR, who files it with no witness or sends it to a witness.
+//  2. Witness: HR sent it to a witness NO_RESPONSE_DAYS+ ago and their link ran out unsigned →
+//     stamped "Did not sign" on the witness line and filed automatically.
+//  3. Older notices whose employee signed while a witness link was open (before v23.84) → filed.
+export const NO_RESPONSE_DAYS = 3;
+export async function fileUnsignedNotices(db) {
+  await ensureNoticeTable(db);
+  await ensureSignTable(db);
+  const due = await db`SELECT n.* FROM violation_notices n
+    WHERE n.flow = 'v2' AND n.status = 'awaiting_employee' AND n.deleted_at IS NULL
+      AND n.employee_signed IS NOT TRUE AND n.employee_refused IS NOT TRUE AND n.employee_no_response IS NOT TRUE
+      AND n.decided_at IS NOT NULL AND n.decided_at <= now() - make_interval(days => ${NO_RESPONSE_DAYS})
+      AND NOT EXISTS (SELECT 1 FROM violation_sign_requests q WHERE q.notice_id = n.id AND COALESCE(q.layout, 'notice') <> 'resignation'
+        AND COALESCE(q.role, 'employee') = 'employee' AND q.signed_at IS NULL AND q.cancelled_at IS NULL AND q.expires_at > now())
+    ORDER BY n.decided_at LIMIT 20`;
+  let toHrCount = 0, filed = 0;
+  for (const r of due) {
+    try {
+      // v23.81 (user: "what if I open it but don't sign?"): say when they first opened their link, if they did.
+      const seen = (await db`SELECT MIN(COALESCE(first_seen_at, opened_at)) AS at FROM violation_sign_requests WHERE notice_id = ${r.id} AND COALESCE(layout, 'notice') <> 'resignation' AND COALESCE(role, 'employee') = 'employee'`)[0];
+      const pdf = await stampNoResponse(Buffer.from(r.pdf), { days: NO_RESPONSE_DAYS, approvedAt: r.decided_at, seenAt: seen?.at || null });
+      const upd = (await db`UPDATE violation_notices SET pdf = ${pdf}, employee_no_response = true
+        WHERE id = ${r.id} AND status = 'awaiting_employee' AND employee_signed IS NOT TRUE AND employee_refused IS NOT TRUE RETURNING id`)[0];
+      if (!upd) continue;
+      await db`UPDATE violation_sign_requests SET cancelled_at = now() WHERE notice_id = ${r.id} AND COALESCE(layout, 'notice') <> 'resignation' AND signed_at IS NULL AND cancelled_at IS NULL`;
+      await auditForm(db, 'violation', 'employee_no_response', r, { id: null, role: 'system', name: 'Portal (automatic)' });
+      if (await toHr(db, r.id)) toHrCount++;
+    } catch (e) { console.error('[violation-notice] no-response', r.id, e.message); }
+  }
+  const wDue = await db`SELECT n.* FROM violation_notices n
+    WHERE n.status = 'awaiting_witness' AND n.deleted_at IS NULL
+      AND n.witness_sent_at IS NOT NULL AND n.witness_sent_at <= now() - make_interval(days => ${NO_RESPONSE_DAYS})
+      AND NOT EXISTS (SELECT 1 FROM violation_sign_requests q WHERE q.notice_id = n.id AND COALESCE(q.layout, 'notice') <> 'resignation'
+        AND q.role = 'witness' AND q.signed_at IS NULL AND q.cancelled_at IS NULL AND q.expires_at > now())
+    ORDER BY n.witness_sent_at LIMIT 20`;
+  for (const r of wDue) {
+    try {
+      const pdf = await stampWitnessOutcome(Buffer.from(r.pdf), { text: 'Did not sign',
+        audit: `Witness${r.witness_name ? ` (${r.witness_name})` : ''} did not sign within ${NO_RESPONSE_DAYS} days of being sent the notice. Filed automatically ${etStampNow()} ET.` });
+      const upd = (await db`UPDATE violation_notices SET pdf = ${pdf}, witness_outcome = 'no_response' WHERE id = ${r.id} AND status = 'awaiting_witness' RETURNING id`)[0];
+      if (!upd) continue;
+      await auditForm(db, 'violation', 'witness_no_response', r, { id: null, role: 'system', name: 'Portal (automatic)' });
+      if (await maybeFileApproved(db, r.id)) filed++;
+    } catch (e) { console.error('[violation-notice] witness no-response', r.id, e.message); }
+  }
+  const stuck = await db`SELECT id FROM violation_notices WHERE flow = 'v2' AND status = 'awaiting_employee' AND deleted_at IS NULL
+    AND employee_signed IS TRUE AND decided_at IS NOT NULL AND decided_at <= now() - make_interval(days => ${NO_RESPONSE_DAYS}) LIMIT 20`;
+  for (const r of stuck) {
+    try { if (await maybeFileApproved(db, r.id)) filed++; } catch (e) { console.error('[violation-notice] stuck', r.id, e.message); }
+  }
+  return { due: due.length + wDue.length + stuck.length, toHr: toHrCount, filed };
 }
 
 // Called by violation-sign.mjs after a remote signature: keep the latest PDF, and once nobody is
@@ -216,7 +308,9 @@ export async function afterRemoteSign(db, noticeId, signedPdf, signerLine) {
   const row = (await db`SELECT * FROM violation_notices WHERE id = ${noticeId}`)[0];
   if (!row) return;
   if (row.kind === 'letter') { if (!open.length) await fileLetter(db, row); return; }
-  if (row.status === 'awaiting_employee') { await maybeFileApproved(db, noticeId); return; } // v22.98 new flow
+  if (row.status === 'awaiting_employee') { await maybeFileApproved(db, noticeId); return; } // v22.98 new flow: employee signed
+  if (row.status === 'awaiting_witness') { await db`UPDATE violation_notices SET witness_outcome = 'signed' WHERE id = ${noticeId}`; await maybeFileApproved(db, noticeId); return; } // v23.84
+  if (row.status === 'hr_unsigned') { await notifyUnsigned(db, row).catch(e => console.error('[violation-notice] notify unsigned', e.message)); return; } // v23.84: declined on the link
   if (open.length) return; // still waiting on the other signer (progress shows on the Waiting list)
   const moved = (await db`UPDATE violation_notices SET status = 'pending', pending_at = now() WHERE id = ${noticeId} AND status = 'awaiting_signatures' RETURNING *`)[0];
   if (moved) await notifyViolationApprovers(db, moved); // the approver must act; the maker isn't messaged (v22.93)
@@ -225,7 +319,7 @@ export async function afterRemoteSign(db, noticeId, signedPdf, signerLine) {
 const rowItem = (r) => ({ id: r.id, pc: r.pc, storeName: storeOf(r.pc)?.name || '', employeeName: r.employee_name, jobTitle: r.job_title, notice: r.notice, types: r.types, action: r.action,
   violationDate: r.violation_date, formDate: r.form_date, submittedBy: r.submitted_by_name, createdAt: r.created_at, status: r.status, kind: r.kind || 'notice',
   decidedBy: r.decided_by_name || null, decidedAt: r.decided_at || null, note: r.decision_note || null, driveLink: r.drive_link || null, hasPdf: !!r.has_pdf,
-  flow: r.flow || null, employeeSigned: !!r.employee_signed, employeeRefused: !!r.employee_refused, witnessName: r.witness_name || null, editedBy: r.edited_by_name || null });
+  flow: r.flow || null, employeeSigned: !!r.employee_signed, employeeRefused: !!r.employee_refused, employeeNoResponse: !!r.employee_no_response, employeeDeclined: !!r.employee_declined, hrUnsignedAt: r.hr_unsigned_at || null, witnessSentAt: r.witness_sent_at || null, witnessOutcome: r.witness_outcome || null, witnessName: r.witness_name || null, editedBy: r.edited_by_name || null });
 
 export default async (request) => {
   const db = sql();
@@ -260,7 +354,7 @@ export default async (request) => {
         if (!r?.pdf || !(listView || String(r.submitted_by) === String(authed.sub))) return json(404, { error: 'Not found' });
         return new Response(r.pdf, { status: 200, headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="violation-notice.pdf"', 'Cache-Control': 'no-store' } });
       }
-      const out = { myName, canApprove, listView, stores: STORES.filter(s => inScope(s.pc)).map(s => ({ pc: String(s.pc), name: s.name })), employees: [] };
+      const out = { myName, canApprove, listView, canDelete: realType === 'executive' || realType === 'it', stores: STORES.filter(s => inScope(s.pc)).map(s => ({ pc: String(s.pc), name: s.name })), employees: [] };
       // Sent back: the maker sees their own; approvers / exec / IT see all. Fixing needs the saved
       // answers, which only the maker and exec / IT get.
       const mine = String(authed.sub);
@@ -275,18 +369,20 @@ export default async (request) => {
       // v22.91: `kind` added to these reads — without it a warning letter never got its tag here.
       if (listView) {
         // v22.98: the approver gets the saved answers too, to edit a new-flow notice before approving.
-        out.pending = (await db`SELECT id, pc, employee_id, employee_name, job_title, notice, types, action, violation_date, form_date, submitted_by_name, submitted_by, created_at, status, decided_by_name, decided_at, decision_note, drive_link, kind, flow, employee_signed, employee_refused, witness_name, edited_by_name, (pdf IS NOT NULL) AS has_pdf, form_values FROM violation_notices WHERE status = 'pending' ORDER BY pending_at NULLS FIRST, created_at`).map(r => ({ ...rowItem(r), employeeId: r.employee_id, formValues: r.flow === 'v2' ? (r.form_values || null) : undefined, submittedById: r.submitted_by }));
+        out.pending = (await db`SELECT id, pc, employee_id, employee_name, job_title, notice, types, action, violation_date, form_date, submitted_by_name, submitted_by, created_at, status, decided_by_name, decided_at, decision_note, drive_link, kind, flow, employee_signed, employee_refused, employee_no_response, employee_declined, hr_unsigned_at, witness_sent_at, witness_outcome, witness_name, edited_by_name, (pdf IS NOT NULL) AS has_pdf, form_values FROM violation_notices WHERE status = 'pending' ORDER BY pending_at NULLS FIRST, created_at`).map(r => ({ ...rowItem(r), employeeId: r.employee_id, formValues: r.flow === 'v2' ? (r.form_values || null) : undefined, submittedById: r.submitted_by }));
         // v23.45: may THIS person decide each one (never their own; another exec covers a lone approver)
         for (const x of out.pending) { x.mine = String(x.submittedById) === String(authed.sub); x.canDecide = await mayDecide(db, appr, x.submittedById, authed.sub); }
         if (out.pending.some(x => x.canDecide)) out.canApprove = true;
-        out.waiting = (await db`SELECT id, pc, employee_id, employee_name, job_title, notice, types, action, violation_date, form_date, submitted_by_name, submitted_by, created_at, status, decided_by_name, decided_at, decision_note, drive_link, kind, flow, employee_signed, employee_refused, witness_name, edited_by_name, (pdf IS NOT NULL) AS has_pdf FROM violation_notices WHERE status IN ('awaiting_signatures', 'awaiting_employee') ORDER BY COALESCE(decided_at, created_at) DESC LIMIT 100`).map(rowItem);
+        out.waiting = (await db`SELECT id, pc, employee_id, employee_name, job_title, notice, types, action, violation_date, form_date, submitted_by_name, submitted_by, created_at, status, decided_by_name, decided_at, decision_note, drive_link, kind, flow, employee_signed, employee_refused, employee_no_response, employee_declined, hr_unsigned_at, witness_sent_at, witness_outcome, witness_name, edited_by_name, (pdf IS NOT NULL) AS has_pdf FROM violation_notices WHERE status IN ('awaiting_signatures', 'awaiting_employee') ORDER BY COALESCE(decided_at, created_at) DESC LIMIT 100`).map(rowItem);
+        // v23.84: the employee did not sign — HR files it with no witness, or sends it to a witness.
+        out.unsigned = (await db`SELECT id, pc, employee_id, employee_name, job_title, notice, types, action, violation_date, form_date, submitted_by_name, submitted_by, created_at, status, decided_by_name, decided_at, decision_note, drive_link, kind, flow, employee_signed, employee_refused, employee_no_response, employee_declined, hr_unsigned_at, witness_sent_at, witness_outcome, witness_name, edited_by_name, (pdf IS NOT NULL) AS has_pdf FROM violation_notices WHERE status IN ('hr_unsigned', 'awaiting_witness') ORDER BY COALESCE(hr_unsigned_at, decided_at) DESC LIMIT 100`).map(rowItem);
         out.complete = (await db`SELECT id, pc, employee_name, job_title, notice, types, action, violation_date, form_date, submitted_by_name, created_at, status, decided_by_name, decided_at, decision_note, drive_link, kind, (pdf IS NOT NULL) AS has_pdf FROM violation_notices WHERE status = 'approved' OR status IS NULL ORDER BY COALESCE(decided_at, created_at) DESC LIMIT 300`).map(rowItem);
       }
       // v22.91: the supervisor's own notices still waiting on signatures (shown on their screen too),
       // and each signing link's progress (emailed → delivered / bounced → opened → signed).
-      out.myWaiting = (await db`SELECT id, pc, employee_id, employee_name, job_title, notice, types, action, violation_date, form_date, submitted_by_name, submitted_by, created_at, status, decided_by_name, decided_at, decision_note, drive_link, kind, flow, employee_signed, employee_refused, witness_name, edited_by_name, (pdf IS NOT NULL) AS has_pdf FROM violation_notices WHERE status IN ('awaiting_signatures', 'awaiting_employee') AND submitted_by = ${Number(mine) || -1} ORDER BY COALESCE(decided_at, created_at) DESC LIMIT 50`).map(rowItem);
-      const prog = await signProgress(db, 'violation', [...(out.waiting || []), ...out.myWaiting].map(x => x.id)).catch(e => { console.error('[violation-notice] progress', e.message); return {}; });
-      for (const x of [...(out.waiting || []), ...out.myWaiting]) x.signing = prog[x.id] || [];
+      out.myWaiting = (await db`SELECT id, pc, employee_id, employee_name, job_title, notice, types, action, violation_date, form_date, submitted_by_name, submitted_by, created_at, status, decided_by_name, decided_at, decision_note, drive_link, kind, flow, employee_signed, employee_refused, employee_no_response, employee_declined, hr_unsigned_at, witness_sent_at, witness_outcome, witness_name, edited_by_name, (pdf IS NOT NULL) AS has_pdf FROM violation_notices WHERE status IN ('awaiting_signatures', 'awaiting_employee', 'hr_unsigned', 'awaiting_witness') AND submitted_by = ${Number(mine) || -1} ORDER BY COALESCE(decided_at, created_at) DESC LIMIT 50`).map(rowItem);
+      const prog = await signProgress(db, 'violation', [...(out.waiting || []), ...(out.unsigned || []), ...out.myWaiting].map(x => x.id)).catch(e => { console.error('[violation-notice] progress', e.message); return {}; });
+      for (const x of [...(out.waiting || []), ...(out.unsigned || []), ...out.myWaiting]) x.signing = prog[x.id] || [];
       const roster = await violationRoster().catch(e => { console.error('[violation-notice] roster', e.message); out.rosterError = 'Paycor is not responding, so employee search is unavailable. Try again in a minute.'; return { stores: {} }; });
       for (const s of out.stores) for (const e of roster.stores[s.pc] || []) out.employees.push({ ...e, pc: s.pc });
       out.employees.sort((a, b) => a.name.localeCompare(b.name));
@@ -336,7 +432,7 @@ export default async (request) => {
 
     // ── resend a signing link that hasn't been used (its maker, or exec / IT) ──
     if (body.action === 'resendLink') {
-      const r = (await db`SELECT * FROM violation_notices WHERE id = ${Number(body.id)} AND status IN ('awaiting_signatures', 'awaiting_employee')`)[0];
+      const r = (await db`SELECT * FROM violation_notices WHERE id = ${Number(body.id)} AND status IN ('awaiting_signatures', 'awaiting_employee', 'awaiting_witness')`)[0];
       if (!r) return json(404, { error: 'That one is no longer waiting on a signature — reload.' });
       if (!(String(r.submitted_by) === String(authed.sub) || listView)) return json(403, { error: 'Only the person who sent it can resend the link.' });
       await ensureSignTable(db);
@@ -349,6 +445,9 @@ export default async (request) => {
       for (const q of last) {
         if (q.signed_at) continue;
         if (newEmail && (q.role || 'employee') !== fixRole) continue;
+        // v23.84: only the signer this step is waiting on (the employee's old link stays closed once it's with the witness).
+        if (r.status === 'awaiting_witness' && (q.role || 'employee') !== 'witness') continue;
+        if (r.status === 'awaiting_employee' && (q.role || 'employee') !== 'employee') continue;
         const store = storeOf(r.pc);
         out.push(await createSignRequest(db, { request, role: q.role || 'employee', layout: q.layout || 'notice', signerName: q.signer_name || r.employee_name, noticeId: r.id, pc: r.pc, storeName: store?.name || q.store_name,
           employeeName: r.employee_name, phone: q.phone, email: newEmail || q.email, fileName: q.file_name, pdf: Buffer.from(r.pdf), createdBy: Number(authed.sub) || null, createdByName: myName }));
@@ -358,51 +457,89 @@ export default async (request) => {
     }
 
     // ── v22.98 new flow: after approval, get the employee's (and optionally a witness's) signature ──
-    if (body.action === 'signHere' || body.action === 'refused' || body.action === 'sendLink') {
-      const r = (await db`SELECT * FROM violation_notices WHERE id = ${Number(body.id)} AND status = 'awaiting_employee'`)[0];
-      if (!r) return json(404, { error: 'That notice is no longer waiting on the employee — reload.' });
-      if (!(String(r.submitted_by) === String(authed.sub) || listView)) return json(403, { error: 'Only the supervisor who wrote it, HR, exec or IT can do this.' });
-      const role = body.role === 'witness' ? 'witness' : 'employee';
-      const witnessName = String(body.witnessName || r.witness_name || '').trim().slice(0, 80);
-      if (role === 'witness' && !witnessName) return json(400, { error: "Type the witness's name first." });
-      if (role === 'employee' && (r.employee_signed || r.employee_refused)) return json(409, { error: 'The employee part is already done — reload.' });
+    // v23.84 (user, 2026-12-14): manager/DM/DO → HR → employee. Employee signs → Drive. Employee
+    // doesn't (refused here, declined on the link, or 3 days pass) → back to HR ('hr_unsigned'):
+    // HR files it with no witness (fileNoWitness), or sends it to a witness who signs here or by
+    // link ('awaiting_witness') → Drive. A witness link left unsigned 3 days → filed automatically.
+    if (body.action === 'signHere' || body.action === 'refused' || body.action === 'sendLink' || body.action === 'fileNoWitness') {
+      const r = (await db`SELECT * FROM violation_notices WHERE id = ${Number(body.id)} AND status IN ('awaiting_employee', 'hr_unsigned', 'awaiting_witness')`)[0];
+      if (!r) return json(404, { error: 'That notice is no longer waiting on a signature — reload.' });
+      const role = body.role === 'witness' || body.action === 'fileNoWitness' ? 'witness' : 'employee';
+      if (role === 'employee') {
+        if (r.status !== 'awaiting_employee') return json(409, { error: 'The employee part is already done — reload.' });
+        if (!(String(r.submitted_by) === String(authed.sub) || listView)) return json(403, { error: 'Only the supervisor who wrote it, HR, exec or IT can do this.' });
+        if (r.employee_signed || r.employee_refused) return json(409, { error: 'The employee part is already done — reload.' });
+      } else {
+        if (!listView) return json(403, { error: 'Only HR, exec or IT can do the witness step.' });
+        if (r.status === 'awaiting_employee') return json(409, { error: 'A witness comes in only if the employee does not sign.' });
+      }
       await ensureSignTable(db);
       const cancelOpen = () => db`UPDATE violation_sign_requests SET cancelled_at = now() WHERE notice_id = ${r.id} AND COALESCE(layout, 'notice') <> 'resignation' AND COALESCE(role, 'employee') = ${role} AND signed_at IS NULL AND cancelled_at IS NULL`;
+      const by = { id: authed.sub, role: realType, name: myName };
+
+      if (body.action === 'fileNoWitness') {
+        const pdf = await stampWitnessOutcome(Buffer.from(r.pdf), { text: 'No witness', audit: `No witness. Filed by ${myName} (HR), People Capital Group, ${etStampNow()} ET, after the employee ${unsignedWhy(r)}.` });
+        await cancelOpen();
+        await db`UPDATE violation_notices SET pdf = ${pdf}, witness_outcome = 'none' WHERE id = ${r.id}`;
+        await auditForm(db, 'violation', 'filed_no_witness', r, by);
+        const filed = await maybeFileApproved(db, r.id);
+        return json(200, { ok: true, filed: !!filed, drive: filed?.drive || null });
+      }
+      const witnessName = String(body.witnessName || r.witness_name || '').trim().slice(0, 80);
+      if (role === 'witness' && !witnessName) return json(400, { error: "Type the witness's name first." });
+      // The name is printed on the witness line once — a second, different name would print over it.
+      if (role === 'witness' && r.witness_name && r.witness_name !== witnessName) return json(400, { error: `This notice already names ${r.witness_name} as the witness. Use that name, or file it with no witness.` });
+
       if (body.action === 'sendLink') {
         const email = String(body.email || '').trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { error: `Enter the ${role}'s email — the link goes by email.` });
         const d = String(body.phone || '').replace(/\D/g, '');
         if (d && !(d.length === 10 || (d.length === 11 && d[0] === '1'))) return json(400, { error: 'That cell number should be 10 digits (or leave it blank).' });
         let pdf = Buffer.from(r.pdf);
-        if (role === 'witness' && witnessName !== (r.witness_name || '')) {
-          pdf = await stampWitnessName(pdf, witnessName);
-          await db`UPDATE violation_notices SET pdf = ${pdf}, witness_name = ${witnessName} WHERE id = ${r.id}`;
+        if (role === 'witness') {
+          if (witnessName !== (r.witness_name || '')) pdf = await stampWitnessName(pdf, witnessName);
+          await cancelOpen(); // one witness link at a time
+          await db`UPDATE violation_notices SET pdf = ${pdf}, witness_name = ${witnessName}, status = 'awaiting_witness', witness_sent_at = now() WHERE id = ${r.id}`;
+          await auditForm(db, 'violation', 'sent_to_witness', r, by, { witness: witnessName });
         }
         const store = storeOf(r.pc);
         const sign = await createSignRequest(db, { request, role, layout: 'notice', signerName: role === 'witness' ? witnessName : r.employee_name, noticeId: r.id, pc: r.pc, storeName: store?.name || '',
           employeeName: r.employee_name, phone: d, email, fileName: violationFileName(r.form_values || {}, store?.name || r.pc), pdf, createdBy: Number(authed.sub) || null, createdByName: myName });
         return json(200, { ok: true, sign });
       }
-      let pdf;
       if (body.action === 'refused') {
         if (role !== 'employee') return json(400, { error: 'Only the employee can refuse.' });
-        pdf = await stampRefused(Buffer.from(r.pdf), myName);
+        const pdf = await stampRefused(Buffer.from(r.pdf), myName);
         await cancelOpen();
         await db`UPDATE violation_notices SET pdf = ${pdf}, employee_refused = true WHERE id = ${r.id}`;
-        await auditForm(db, 'violation', 'refused_in_person', r, { id: authed.sub, role: realType, name: myName });
-      } else {
-        if (!isSig(body.signature)) return json(400, { error: 'Sign again — the signature did not come through.' });
-        pdf = await stampInPerson(Buffer.from(r.pdf), body.signature, role, myName, witnessName);
-        await cancelOpen();
-        if (role === 'employee') await db`UPDATE violation_notices SET pdf = ${pdf}, employee_signed = true WHERE id = ${r.id}`;
-        else await db`UPDATE violation_notices SET pdf = ${pdf}, witness_name = ${witnessName} WHERE id = ${r.id}`;
-        await auditForm(db, 'violation', role === 'employee' ? 'signed_in_person' : 'witness_signed', r, { id: authed.sub, role: realType, name: myName });
+        await auditForm(db, 'violation', 'refused_in_person', r, by);
+        await toHr(db, r.id);
+        return json(200, { ok: true, toHr: true });
       }
+      if (!isSig(body.signature)) return json(400, { error: 'Sign again — the signature did not come through.' });
+      const pdf = await stampInPerson(Buffer.from(r.pdf), body.signature, role, myName, witnessName);
+      await cancelOpen();
+      if (role === 'employee') await db`UPDATE violation_notices SET pdf = ${pdf}, employee_signed = true WHERE id = ${r.id}`;
+      else await db`UPDATE violation_notices SET pdf = ${pdf}, witness_name = ${witnessName}, witness_outcome = 'signed' WHERE id = ${r.id}`;
+      await auditForm(db, 'violation', role === 'employee' ? 'signed_in_person' : 'witness_signed', r, by);
       const filed = await maybeFileApproved(db, r.id);
       return json(200, { ok: true, filed: !!filed, drive: filed?.drive || null });
     }
 
     // ── sent back: resend unchanged, or delete (its maker, or exec / IT) ──
+    // v23.85 (user, 2026-12-14: "is there a delete button lol theres a lot of test"): exec / IT can
+    // delete a notice that isn't filed yet. Status 'deleted' takes it off every list and every
+    // automatic step; open signing links stop working. The row stays in the database for the record.
+    if (body.action === 'deleteNotice') {
+      if (!(realType === 'executive' || realType === 'it')) return json(403, { error: 'Only exec or IT can delete a notice.' });
+      const r = (await db`UPDATE violation_notices SET status = 'deleted', deleted_at = now(), deleted_by_name = ${myName}
+        WHERE id = ${Number(body.id)} AND status IN ('pending', 'awaiting_signatures', 'awaiting_employee', 'hr_unsigned', 'awaiting_witness') RETURNING *`)[0];
+      if (!r) return json(404, { error: 'That one is already filed or gone — reload.' });
+      await ensureSignTable(db);
+      await db`UPDATE violation_sign_requests SET cancelled_at = now() WHERE notice_id = ${r.id} AND COALESCE(layout, 'notice') <> 'resignation' AND signed_at IS NULL AND cancelled_at IS NULL`;
+      await auditForm(db, 'violation', 'deleted', r, { id: authed.sub, role: realType, name: myName });
+      return json(200, { ok: true });
+    }
     if (body.action === 'resend' || body.action === 'delete') {
       const r = (await db`SELECT * FROM violation_notices WHERE id = ${Number(body.id)} AND status = 'rejected' AND deleted_at IS NULL`)[0];
       if (!r) return json(404, { error: 'That sent-back notice is gone — reload.' });
