@@ -30833,7 +30833,7 @@ ${t2.slice(0, 300)}`);
         blobKey: "pcg_violation_approvers_v1",
         tagKey: "violationApprovers",
         onCountChange: setNotifCount("violationApprovers"),
-        description: "These people approve Violation Notices (Tools \xB7 Violation Notice). Once everyone has signed a notice, they get an email with a Review button, a text and a phone push, and a reminder every 3 hours until it's approved or sent back. Only people added by name can approve; while no one is named, every executive can. Once approved, the notice is filed in Google Drive and the Violation Notice list below is alerted.",
+        description: "These people approve Violation Notices (Tools \xB7 Violation Notice). Once everyone has signed a notice, they get an email with a Review button, a text and a phone push, and a reminder once a day until it's approved or sent back. Only people added by name can approve; while no one is named, every executive can. Once approved, the notice is filed in Google Drive and the Violation Notice list below is alerted.",
         smsLabel: "Violation Notice approval SMS Numbers"
       }
     ), notifSubTab === "violationNotice" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(
@@ -30872,7 +30872,7 @@ ${t2.slice(0, 300)}`);
         blobKey: "pcg_missing_hours_approvers_v1",
         tagKey: "missingHoursApprovers",
         onCountChange: setNotifCount("missingHoursApprovers"),
-        description: "These people approve Missing Hours forms (Tools \xB7 Missing Hours). Each new form reaches them by email with a Review button, a text and a phone push, with a reminder every 3 hours until it's approved or sent back. Only people added by name can approve; while no one is named, every executive can. Approving adds the hours to the employee's Paycor payroll grid and tells the person who sent it.",
+        description: "These people approve Missing Hours forms (Tools \xB7 Missing Hours). Each new form reaches them by email with a Review button, a text and a phone push, with a reminder once a day until it's approved or sent back. Only people added by name can approve; while no one is named, every executive can. Approving adds the hours to the employee's Paycor payroll grid and tells the person who sent it.",
         smsLabel: "Missing Hours approval SMS Numbers"
       }
     ), notifSubTab === "transferNotice" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(
@@ -30898,7 +30898,7 @@ ${t2.slice(0, 300)}`);
         blobKey: "pcg_pay_increase_office_step_v1",
         tagKey: "payIncreaseOffice",
         onCountChange: setNotifCount("payIncreaseOffice"),
-        description: "These people do the office step of Tools \xB7 Pay Rate Change. Once Mike approves a pay rate change, they get an email with an Open button, a text and a phone push, and a reminder every 3 hours until they set the effective date, the paycheck date and sign. Only people added by name (and exec / IT) can complete it; while no one is named here, the people named on Pay Rate Change (office) can. Completing it files it in Google Drive and emails the person who sent it.",
+        description: "These people do the office step of Tools \xB7 Pay Rate Change. Once Mike approves a pay rate change, they get an email with an Open button, a text and a phone push, and a reminder once a day until they set the effective date, the paycheck date and sign. Only people added by name (and exec / IT) can complete it; while no one is named here, the people named on Pay Rate Change (office) can. Completing it files it in Google Drive and emails the person who sent it.",
         smsLabel: "Pay Rate Change office step SMS Numbers"
       }
     ), notifSubTab === "payIncreasePaycor" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(
@@ -30924,7 +30924,7 @@ ${t2.slice(0, 300)}`);
         blobKey: "pcg_crew_time_off_office_v1",
         tagKey: "crewTimeOffOffice",
         onCountChange: setNotifCount("crewTimeOffOffice"),
-        description: "The office step of Tools \xB7 Crew Time Off (e.g. Roxy). After a crew member's manager approves their time off, these people get an email, a text and a push, and a reminder every 3 hours; approving files it in Google Drive and alerts the Time Off Request list (HR). Add them by name (that's what lets them approve). While no one is here, the people on Pay Rate Change office step do it.",
+        description: "The office step of Tools \xB7 Crew Time Off (e.g. Roxy). After a crew member's manager approves their time off, these people get an email, a text and a push, and a reminder once a day; approving files it in Google Drive and alerts the Time Off Request list (HR). Add them by name (that's what lets them approve). While no one is here, the people on Pay Rate Change office step do it.",
         smsLabel: "Crew time off (office) SMS Numbers"
       }
     ), notifSubTab === "w4Approvers" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(
@@ -31015,7 +31015,7 @@ ${t2.slice(0, 300)}`);
         blobKey: "pcg_transfer_approvers_v1",
         tagKey: "transferApprovers",
         onCountChange: setNotifCount("transferApprovers"),
-        description: "Who approves transfer notices (e.g. Mike). When a DM or manager sends one, these people get an email with an Open button, a text and a phone push, and a reminder every 3 hours, until they approve it or send it back in Tools \xB7 Transfer Notice. Approving files it in Google Drive and alerts the Transfer Notice list. Add the approver by name (that's what lets them approve). While no one is added by name, the Pay Rate Change approver approves.",
+        description: "Who approves transfer notices (e.g. Mike). When a DM or manager sends one, these people get an email with an Open button, a text and a phone push, and a reminder once a day, until they approve it or send it back in Tools \xB7 Transfer Notice. Approving files it in Google Drive and alerts the Transfer Notice list. Add the approver by name (that's what lets them approve). While no one is added by name, the Pay Rate Change approver approves.",
         smsLabel: "Transfer Notice approval SMS Numbers"
       }
     ), notifSubTab === "timeOffApprovers" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(
@@ -31028,7 +31028,7 @@ ${t2.slice(0, 300)}`);
         blobKey: "pcg_time_off_approvers_v1",
         tagKey: "timeOffApprovers",
         onCountChange: setNotifCount("timeOffApprovers"),
-        description: "Who approves time off requests (e.g. Mike). When someone sends one, these people get an email with an Open button, a text and a phone push, and a reminder every 3 hours, until they approve it or send it back in Tools \xB7 Time Off Request. Approving files it in Google Drive and sends it to the Time Off Request list (HR). Add the approver by name (that's what lets them approve). While no one is added by name, the Pay Rate Change approver approves.",
+        description: "Who approves time off requests (e.g. Mike). When someone sends one, these people get an email with an Open button, a text and a phone push, and a reminder once a day, until they approve it or send it back in Tools \xB7 Time Off Request. Approving files it in Google Drive and sends it to the Time Off Request list (HR). Add the approver by name (that's what lets them approve). While no one is added by name, the Pay Rate Change approver approves.",
         smsLabel: "Time Off approval SMS Numbers"
       }
     ), notifSubTab === "payIncreaseApprovers" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(
@@ -38856,7 +38856,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.77";
+  var APP_VERSION = "v23.78";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {

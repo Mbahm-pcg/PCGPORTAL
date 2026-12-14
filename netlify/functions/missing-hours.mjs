@@ -2,7 +2,7 @@
 //
 // Flow (user, 2026-11-11): a manager (their store), DM or Director (their districts) fills in HR's
 // "Employee Missing Hours" form and signs → it waits for approval (Admin · Notifications · Missing
-// Hours approval — Ella; nobody named → every executive) with email + text + push and 3-hour
+// Hours approval — Ella; nobody named → every executive) with email + text + push and (v23.78) once-a-day
 // reminders (pay-increase-reminder-cron.mjs) → approved: the hours are STAGED in Paycor's payroll
 // grid for that employee (v2 payrollhours, employeeId GUID, earning code Reg, one line per day, its
 // own processId — staging only; payroll still reviews and submits in Paycor), the form is filed in

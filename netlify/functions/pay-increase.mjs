@@ -79,7 +79,7 @@ async function officeDoers() {
   const l = await readList(OFFICE_STEP_KEY);
   if (l.ids.length) return l;
   const o = await readList(OFFICE_KEY);
-  // v23.26 (review): with their emails / numbers, or the 3-hour reminders reached nobody.
+  // v23.26 (review): with their emails / numbers, or the daily reminders reached nobody.
   return { ids: o.ids, emails: o.emails, phones: o.phones, fallback: true };
 }
 
@@ -97,7 +97,7 @@ export async function notifyOfficeStep(db, row, { reminder = false } = {}) {
   const b = blobs();
   // v23.26 (review): nobody named on the office-step list → the office list does it. Its people
   // already got the approval email / text / push / bell (alertOffice), so the FIRST notice isn't
-  // repeated to them — only the 3-hour reminders go out.
+  // repeated to them — only the daily reminders go out.
   if (d.fallback && !reminder) {
     await db`UPDATE pay_increase_forms SET office_reminded_at = now() WHERE id = ${row.id}`;
     return new Set([...d.ids, ...d.emails, ...d.phones]).size;
@@ -142,7 +142,7 @@ async function tellMaker(db, row, kind, extra) {
 }
 
 // Email + text + push + bell to the approvers about one pending form (a stored row). Used when a
-// form is sent and, every 3 hours while it is still pending, by pay-increase-reminder-cron.mjs.
+// form is sent and, once a day (v23.78) while it is still pending, by pay-increase-reminder-cron.mjs.
 export async function notifyApprovers(db, row, { reminder = false } = {}) {
   const appr = await minusSubmitter(db, await approvers(db), row.submitted_by); // v23.45: never the person who sent it
   const store = storeOf(row.pc);
@@ -368,7 +368,7 @@ async function createPayForms(db) {
   await db`ALTER TABLE pay_increase_forms ADD COLUMN IF NOT EXISTS decided_by_name text`;
   await db`ALTER TABLE pay_increase_forms ADD COLUMN IF NOT EXISTS decided_at timestamptz`;
   await db`ALTER TABLE pay_increase_forms ADD COLUMN IF NOT EXISTS decision_note text`;
-  // v22.65: when the approver was last emailed / texted about a pending form (3-hour reminders).
+  // v22.65: when the approver was last emailed / texted about a pending form (daily reminders).
   await db`ALTER TABLE pay_increase_forms ADD COLUMN IF NOT EXISTS reminded_at timestamptz`;
   await db`ALTER TABLE pay_increase_forms ADD COLUMN IF NOT EXISTS reminder_count integer NOT NULL DEFAULT 0`;
   // v22.66: printed names next to the signatures, and the second line's title.

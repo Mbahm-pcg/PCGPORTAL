@@ -5,7 +5,7 @@
 // Who approves: the people added BY NAME to the form's own Admin · Notifications approval list; while
 // no one is named there, the Pay Rate Change approval list (Mike); while that's empty too, every
 // executive. They get an email with an Open button, a text (no link — Textbelt refuses links), a phone
-// push and a bell, plus a reminder every 3 hours (pay-increase-reminder-cron.mjs) until it's decided.
+// push and a bell, plus a reminder once a day (pay-increase-reminder-cron.mjs, v23.78) until it's decided.
 import { getStore } from '@netlify/blobs';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { sendSms, sendPush, sendHtmlEmail } from './channels.mjs';

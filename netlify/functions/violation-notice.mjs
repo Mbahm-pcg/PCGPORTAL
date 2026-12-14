@@ -101,7 +101,7 @@ export async function tellMaker(db, row, title, line) {
 }
 
 // Email + text + push + bell to the approvers about one notice now waiting (a stored row). Used when
-// it becomes pending and, every 3 hours while it still is, by pay-increase-reminder-cron.mjs.
+// it becomes pending and, once a day (v23.78) while it still is, by pay-increase-reminder-cron.mjs.
 export async function notifyViolationApprovers(db, row, { reminder = false } = {}) {
   const appr = await minusSubmitter(db, await approvers(db), row.submitted_by); // v23.45: never the person who sent it
   const store = storeOf(row.pc);

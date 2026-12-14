@@ -271,6 +271,6 @@ export default async (request) => {
   }
 };
 
-// For the 3-hour reminders (pay-increase-reminder-cron.mjs).
+// For the daily reminders (pay-increase-reminder-cron.mjs).
 export { notifyOffice } from './_shared/crew-time-off-lib.mjs';
 export { notifyManagers } from './_shared/crew-time-off-lib.mjs';
