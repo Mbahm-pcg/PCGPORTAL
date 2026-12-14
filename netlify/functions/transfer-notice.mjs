@@ -112,7 +112,7 @@ function driveClient() {
   return google.drive({ version: 'v3', auth });
 }
 
-export async function saveToDrive(pdf, folderName, fileName, pcgKey, rootId = DRIVE_FOLDER_ID()) {
+export async function saveToDrive(pdf, folderName, fileName, pcgKey, rootId = DRIVE_FOLDER_ID(), mimeType = 'application/pdf') {
   const root = rootId;
   if (!root) throw new Error('The Google Drive folder for this form is not set up yet.');
   const drive = driveClient();
@@ -125,7 +125,7 @@ export async function saveToDrive(pdf, folderName, fileName, pcgKey, rootId = DR
   }
   const existing = await drive.files.list({ ...buildTaggedFileQuery(pcgKey, folderId), fields: 'files(id, webViewLink)' });
   if (existing.data.files?.length) return existing.data.files[0];
-  const params = buildTaggedUploadParams({ name: fileName, mimeType: 'application/pdf', parentFolderId: folderId, pcgKey });
+  const params = buildTaggedUploadParams({ name: fileName, mimeType, parentFolderId: folderId, pcgKey });
   params.media.body = Readable.from(pdf);
   params.fields = 'id, webViewLink';
   return (await drive.files.create(params)).data;

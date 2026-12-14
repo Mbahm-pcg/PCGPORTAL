@@ -230,6 +230,21 @@ netlify/functions/
                                 call. Starts OFF for manager/dm/director (Access Matrix `tools-hub:deposit-slip`).
                                 Finance view: Cash Management › Deposit Slips (src/screens/DepositSlipsReview.jsx) —
                                 slip vs POS cash (`compareToPos`) and vs bank file (`findInBankFile`), src/deposit-slips.mjs.
+  deposit-watch-cron-background.mjs — v23.87, 8 PM ET daily (schedule 0 0,1 UTC, runs only at ET hour 20; once
+                                per evening). End-of-day list → Admin · Notifications › Deposit end-of-day list
+                                (`pcg_deposit_summary_notify_v1`). Missing or short by ANY amount (slip total < POS cash
+                                for the days it covers): manager + DM + DO every evening until fixed; from the day after
+                                it was due also `pcg_deposit_escalation_notify_v1`. Cash day D due D+1 (Sat/Sun → Mon).
+                                Switch Off/Test/Live + start date + "Send a test now" + Clear (exec/IT) on Cash Management ›
+                                Deposit Slips (blob `pcg_deposit_watch_v1`). POS cash cached in `deposit_pos_cash`;
+                                clears in `deposit_watch_clears`. Rules + tests: src/deposit-watch.mjs.
+                                v23.88: running balance per store — extra in a later deposit pays off the oldest open
+                                short/missing first ("made up", reminders stop); leftover extra carries forward.
+                                Slips sharing any cash day are checked as one group.
+                                v23.89: every slip photo is also copied to Google Drive (Shared Drive DEPOSIT_DRIVE_FOLDER_ID,
+                                default 0AHbX-c7Av5eWUk9PVA; store → month), on submit and caught up by the 8 PM run
+                                (_shared/deposit-drive.mjs; tagged, never twice). Removed slip → Drive copy renamed "REMOVED - …".
+                                The service account must be a member (Content manager) of that Shared Drive.
   # ── Violation Notice signing flow (v23.79–86) ──
   violation-notice.mjs / violation-sign.mjs — manager/DM/DO → HR approves ('awaiting_employee') → employee signs
                                 → Drive. Employee doesn't sign (3 days after approval, "I don't want to sign" on the

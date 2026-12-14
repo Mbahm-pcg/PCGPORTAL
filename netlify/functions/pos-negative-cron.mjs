@@ -14,7 +14,7 @@ import { refreshStoreList } from './_shared/store-status.mjs';
 
 export const config = { schedule: '30 11 * * *' };
 
-const APIS = {
+export const APIS = {
   p227: {
     host:   'pos-ra.dunkindonuts.com',
     path:   '/p227',
@@ -82,7 +82,7 @@ const ALL_STORES = [
 // (see _shared/store-status.mjs). ALL_STORES keeps the full configured list.
 const STORES = [...ALL_STORES];
 
-function callUpstream(cfg, endpoint, body) {
+export function callUpstream(cfg, endpoint, body) {
   return new Promise((resolve, reject) => {
     const data = JSON.stringify(body);
     const req = https.request({

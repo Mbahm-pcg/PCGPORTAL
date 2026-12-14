@@ -27,6 +27,9 @@ import { requireActiveUser } from './auth-lib/require-user.js';
 import { STORES, ALL_STORES } from './tips-report-cron-background.mjs';
 import { refreshStoreList } from './_shared/store-status.mjs';
 import { accessAllowed } from '../../src/access-defaults.mjs';
+import { loadWatch, blobLoad as watchLoad, blobSave as watchSave, WATCH_KEY } from './deposit-watch-cron-background.mjs';
+import { INTERNAL_HEADER, internalKey } from './_shared/internal-key.mjs';
+import { ensureDriveColumns, backupSlip, markRemovedInDrive } from './_shared/deposit-drive.mjs';
 import {
   SUBMIT_ROLES, VIEW_ROLES, storesFor, defaultBusinessDates, pickableDates, validateSlip, isSameSlip,
   SLIP_READ_SCHEMA, readToForm, normalizeSlipDate,
@@ -34,6 +37,7 @@ import {
 
 export const SLIP_MODEL = 'claude-opus-5-5';
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const TEST_PC = 'TEST', TEST_NAME = 'Test store';
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const photos = () => getStore({ name: 'pcg-deposit-slips', consistency: 'strong', siteID: process.env.PCG_SITE_ID, token: process.env.PCG_AUTH_TOKEN });
@@ -63,6 +67,7 @@ async function ensureTable(db) {
     deleted_by text
   )`;
   await db`CREATE INDEX IF NOT EXISTS deposit_slips_pc ON deposit_slips (pc, slip_date)`;
+  await ensureDriveColumns(db); // v23.89: Drive backup of the photo
   ready = true;
 }
 
@@ -113,6 +118,7 @@ const slipOut = (r, names) => ({
   amount: Number(r.amount), slipDate: r.slip_date, slipTime: r.slip_time, last4: r.account_last4, sequence: r.sequence,
   editedFields: r.edited_fields || [], aiRead: r.ai_read || null,
   submittedBy: r.submitted_by, submittedByName: r.submitted_by_name, submittedRole: r.submitted_role, createdAt: r.created_at,
+  driveLink: r.drive_link || null, driveError: r.drive_link ? null : (r.drive_error || null),
 });
 
 export default async (request) => {
@@ -133,13 +139,53 @@ export default async (request) => {
 
   await refreshStoreList(STORES, ALL_STORES);
   const mine = storesFor(me, STORES);
+  // v23.89: a practice store for exec / IT to try the slip flow end to end. Only here — it is not in
+  // STORES, so the 8 PM check, labor, Pulse etc. never see it; its photos file under "Test store" in Drive.
+  if (role === 'executive' || role === 'it') mine.push({ pc: TEST_PC, name: TEST_NAME, district: 0 });
   const minePcs = new Set(mine.map(s => String(s.pc)));
-  const names = new Map(ALL_STORES.map(s => [String(s.pc), s.name]));
+  const names = new Map([...ALL_STORES.map(s => [String(s.pc), s.name]), [TEST_PC, TEST_NAME]]);
   const today = etToday();
   const uid = String(me.id);
 
   try {
     await ensureTable(db);
+
+    // ── v23.87: end-of-day deposit emails (deposit-watch-cron-background.mjs) ──
+    const watchAdmin = role === 'executive' || role === 'it';
+    if (action === 'watchStatus') {
+      // Missing / short for the caller's stores, from POS cash already read (no Pulse calls here).
+      const w = await loadWatch(db, { today, fetch: false });
+      const items = w.items.filter(i => minePcs.has(i.pc) && (i.status === 'missing' || i.status === 'short' || i.status === 'cleared' || i.status === 'madeup'));
+      return json(200, { canManage: watchAdmin, mode: w.settings.mode || 'off', startDate: w.settings.startDate || null, lastRun: w.settings.lastRun || null, items });
+    }
+    if (action === 'watchSettings') {
+      if (!watchAdmin) return json(403, { error: 'Only exec or IT can change this.' });
+      const mode = ['off', 'test', 'live'].includes(body.mode) ? body.mode : null;
+      const startDate = body.startDate == null ? undefined : String(body.startDate);
+      if (startDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return json(400, { error: 'Pick a start date.' });
+      const cur = (await watchLoad(WATCH_KEY)) || {};
+      const next = { ...cur, ...(mode ? { mode } : {}), ...(startDate !== undefined ? { startDate } : {}), changedBy: me.name, changedAt: new Date().toISOString() };
+      if (!next.startDate) next.startDate = today; // only cash days from now on count
+      await watchSave(WATCH_KEY, next);
+      return json(200, { ok: true, mode: next.mode || 'off', startDate: next.startDate });
+    }
+    if (action === 'watchRunNow') {
+      if (!watchAdmin) return json(403, { error: 'Only exec or IT can do this.' });
+      const origin = new URL(request.url).origin;
+      const r = await fetch(`${origin}/.netlify/functions/deposit-watch-cron-background`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', [INTERNAL_HEADER]: internalKey() }, body: JSON.stringify({ test: true }),
+      }).catch(e => ({ ok: false, status: 0, e }));
+      return r.ok || r.status === 202 ? json(200, { ok: true }) : json(502, { error: 'Could not start the test. Try again.' });
+    }
+    if (action === 'watchClear') {
+      if (!watchAdmin) return json(403, { error: 'Only exec or IT can clear this.' });
+      const pc = String(body.pc || ''), date = String(body.date || ''), note = String(body.note || '').trim().slice(0, 300);
+      if (!minePcs.has(pc) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return json(400, { error: 'Pick a store and day.' });
+      if (note.length < 3) return json(400, { error: 'Say why it is being cleared.' });
+      await db`INSERT INTO deposit_watch_clears (pc, business_date, note, cleared_by, cleared_by_name) VALUES (${pc}, ${date}, ${note}, ${Number(me.id) || null}, ${me.name})
+        ON CONFLICT (pc, business_date) DO UPDATE SET note = EXCLUDED.note, cleared_by = EXCLUDED.cleared_by, cleared_by_name = EXCLUDED.cleared_by_name, created_at = now()`;
+      return json(200, { ok: true });
+    }
 
     if (action === 'context') {
       return json(200, {
@@ -200,7 +246,13 @@ export default async (request) => {
         VALUES (${s.pc}, ${s.businessDates}, ${s.amount}, ${s.slipDate}, ${s.slipTime}, ${s.last4}, ${sequence}, ${photoKey}, ${draftRead ? JSON.stringify({ ...draftRead }) : null}::jsonb, ${edited}, ${uid}, ${me.name || null}, ${role})
         RETURNING id, pc, business_dates, amount::float8 AS amount, slip_date::text AS slip_date, slip_time, account_last4, sequence, edited_fields, ai_read, submitted_by, submitted_by_name, submitted_role, created_at`)[0];
       await Promise.all([photos().delete(`${draftKey}.img`).catch(() => {}), photos().delete(`${draftKey}.read`).catch(() => {})]);
-      return json(200, { slip: slipOut(row, names) });
+      // v23.89: copy the photo to Drive now; if Drive is slow or down the slip is already saved and
+      // tonight's 8 PM run uploads it (tagged, so never twice).
+      const up = await Promise.race([
+        backupSlip(db, { ...row, photo_key: photoKey }, names.get(String(row.pc)) || `PC ${row.pc}`),
+        new Promise(r => setTimeout(() => r({ ok: false }), 8000)),
+      ]);
+      return json(200, { slip: { ...slipOut(row, names), driveLink: up.link || null } });
     }
 
     if (action === 'list') {
@@ -208,7 +260,7 @@ export default async (request) => {
       if (!from || !to || from > to) return json(400, { error: 'Pick a date range.' });
       const pcs = [...minePcs];
       if (!pcs.length) return json(200, { slips: [] });
-      const rows = await db`SELECT id, pc, business_dates, amount::float8 AS amount, slip_date::text AS slip_date, slip_time, account_last4, sequence, edited_fields, ai_read, submitted_by, submitted_by_name, submitted_role, created_at
+      const rows = await db`SELECT id, pc, business_dates, amount::float8 AS amount, slip_date::text AS slip_date, slip_time, account_last4, sequence, edited_fields, ai_read, submitted_by, submitted_by_name, submitted_role, created_at, drive_link, drive_error
         FROM deposit_slips WHERE deleted_at IS NULL AND pc = ANY(${pcs})
           AND EXISTS (SELECT 1 FROM unnest(business_dates) d WHERE d >= ${from} AND d <= ${to})
         ORDER BY slip_date DESC, created_at DESC LIMIT 2000`;
@@ -224,12 +276,13 @@ export default async (request) => {
     }
 
     if (action === 'remove') {
-      const r = (await db`SELECT id, pc, submitted_by, created_at FROM deposit_slips WHERE id = ${String(body.id || '0')} AND deleted_at IS NULL`)[0];
+      const r = (await db`SELECT id, pc, submitted_by, created_at, drive_file_id FROM deposit_slips WHERE id = ${String(body.id || '0')} AND deleted_at IS NULL`)[0];
       if (!r || !minePcs.has(String(r.pc))) return json(404, { error: 'Not found.' });
       const admin = role === 'executive' || role === 'it';
       const ownRecent = r.submitted_by === uid && Date.now() - new Date(r.created_at).getTime() < 24 * 3600e3;
       if (!admin && !ownRecent) return json(403, { error: 'Only exec / IT can remove this slip (or you, within 24 hours of sending it).' });
       await db`UPDATE deposit_slips SET deleted_at = now(), deleted_by = ${uid} WHERE id = ${r.id}`;
+      await markRemovedInDrive(r.drive_file_id); // v23.89: the Drive copy is renamed "REMOVED - …"
       return json(200, { ok: true });
     }
 

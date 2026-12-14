@@ -183,3 +183,20 @@ export function readToForm(read) {
     notes: r.notes ? String(r.notes).slice(0, 200) : '',
   };
 }
+
+// ── v23.89: Google Drive backup of each slip photo ───────────────────────────
+// Filed store → month of the slip ("Bustleton" → "2026-12"), so a month of one store sits together.
+export function slipDriveFolders(storeName, slipDate) {
+  return [String(storeName || '').trim() || 'Unknown store', String(slipDate || '').slice(0, 7) || 'Undated'];
+}
+
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const mdy = (iso) => { const [y, m, d] = String(iso || '').split('-'); return y && m && d ? `${m}-${d}-${y}` : ''; };
+
+/** "12-11-2026 Bustleton $922.78 (cash 12-10) #57.jpg" — the slip id keeps two same-day slips apart. */
+export function slipDriveFileName(slip, storeName, mimeType) {
+  const days = (slip.businessDates || []).slice().sort().map(d => mdy(d).slice(0, 5)).join(', ');
+  const amt = `$${Number(slip.amount || 0).toFixed(2)}`;
+  const name = `${mdy(slip.slipDate)} ${storeName || `PC ${slip.pc}`} ${amt}${days ? ` (cash ${days})` : ''} #${slip.id}`;
+  return `${name.replace(/[\\/:*?"<>|]/g, '-').trim()}.${EXT[mimeType] || 'jpg'}`;
+}

@@ -8882,6 +8882,13 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     return (bankDeposits || []).find((d) => String(d.pc) === String(slip.pc) && Math.round(Number(d.amount) * 100) === cents2 && Math.abs(Date.parse(String(d.depositDate) + "T00:00:00Z") - t) <= 4 * 864e5) || null;
   }
 
+  // src/deposit-watch.mjs
+  var usDate4 = (iso4) => {
+    const [y, m, d] = String(iso4).split("-");
+    return `${m}/${d}/${y}`;
+  };
+  var madeUpText = (r) => (r.madeUpBy || []).map((x) => /^\d{4}-/.test(x) ? `the ${usDate4(x)} deposit` : x).join(" and ");
+
   // src/screens/DepositSlipsReview.jsx
   var { useEffect: useEffect17, useState: useState21 } = React;
   var G = "#22c55e";
@@ -8899,6 +8906,54 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const j = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
     return j;
+  }
+  function DepositWatchPanel({ th }) {
+    const [st, setSt] = useState21(null);
+    const [msg, setMsg] = useState21(null);
+    const [busy, setBusy] = useState21(false);
+    const load = () => call11({ action: "watchStatus" }).then(setSt).catch((e) => setMsg({ bad: true, text: e.message }));
+    useEffect17(() => {
+      load();
+    }, []);
+    const act = async (body, ok) => {
+      setBusy(true);
+      setMsg(null);
+      try {
+        await call11(body);
+        setMsg({ text: ok });
+        await load();
+      } catch (e) {
+        setMsg({ bad: true, text: e.message });
+      }
+      setBusy(false);
+    };
+    if (!st) return null;
+    const modeBtn = (m, label) => /* @__PURE__ */ React.createElement("button", { key: m, disabled: busy, onClick: () => {
+      if (m === "live" && !window.confirm("Go live? From tonight at 8 PM, store managers, DMs and DOs get an email for every missing or short deposit, and the escalation list from the day after it was due.")) return;
+      act({ action: "watchSettings", mode: m }, m === "off" ? "Turned off." : m === "test" ? "Test mode: only the Deposit end-of-day list gets emails." : "Live from tonight at 8 PM.");
+    }, style: { ...btn(th), padding: "0.35rem 0.8rem", fontSize: "0.75rem", background: st.mode === m ? O : void 0, color: st.mode === m ? "#fff" : void 0 } }, label);
+    const lr = st.lastRun;
+    return /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "0.9rem 1.1rem", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800 } }, "8 PM deposit emails"), st.canManage ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.35rem" } }, modeBtn("off", "Off"), modeBtn("test", "Test"), modeBtn("live", "Live")), /* @__PURE__ */ React.createElement("label", { style: { fontSize: "0.75rem", color: th.muted, display: "flex", gap: "0.4rem", alignItems: "center" } }, "Count cash days from", /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        type: "date",
+        value: st.startDate || "",
+        disabled: busy,
+        onChange: (e) => e.target.value && act({ action: "watchSettings", startDate: e.target.value }, "Start date saved."),
+        style: { background: th.card2, color: th.text, border: `1px solid ${th.cardBorder}`, borderRadius: 6, padding: "0.25rem 0.4rem" }
+      }
+    )), /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        disabled: busy,
+        onClick: () => act({ action: "watchRunNow" }, "Test started. The email goes to the Deposit end-of-day list in a minute or two."),
+        style: { ...btn(th), padding: "0.35rem 0.8rem", fontSize: "0.75rem" }
+      },
+      "Send a test now"
+    )) : /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.8rem", color: th.muted } }, st.mode === "live" ? "On" : "Not on yet")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted, marginTop: "0.45rem" } }, "Every day at 8 PM ET: the list of stores goes to Admin \xB7 Notifications \u203A Deposit end-of-day list. Missing or short (any amount): email to the manager, DM and DO every evening until fixed; the Deposit escalation list is added from the day after it was due.", lr ? ` Last run ${new Date(lr.at).toLocaleString(void 0, { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}${lr.error ? `: failed (${lr.error})` : `: ${lr.problems} missing or short${lr.mode === "live" ? `, ${lr.reminders} reminders sent` : ""}`}.` : ""), msg && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", marginTop: "0.45rem", color: msg.bad ? R3 : G } }, msg.text), st.items.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.7rem", overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.78rem" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { style: { textAlign: "left", color: th.muted } }, ["Store", "Cash day", "POS cash", "Deposited", "Status", ""].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { padding: "0.35rem 0.5rem", borderBottom: `1px solid ${th.cardBorder}` } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, st.items.map((i) => /* @__PURE__ */ React.createElement("tr", { key: i.pc + i.date, style: { borderBottom: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("td", { style: { padding: "0.35rem 0.5rem", fontWeight: 700 } }, i.name), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.35rem 0.5rem" } }, shortDay(i.date)), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.35rem 0.5rem" } }, i.posCash == null ? "\u2014" : fmt(i.posCash)), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.35rem 0.5rem" } }, i.deposited ? fmt(i.deposited) : "\u2014"), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.35rem 0.5rem", fontWeight: 700, color: i.status === "missing" ? R3 : i.status === "short" ? Y : i.status === "madeup" ? G : th.muted } }, i.status === "missing" ? "Missing" : i.status === "short" ? `Short ${fmt(i.shortBy)}` : i.status === "madeup" ? `Made up (was ${i.was === "missing" ? "missing" : `short ${fmt(i.originalShort)}`}) by ${madeUpText(i)}` : "Cleared", (i.status === "missing" || i.status === "short") && i.daysLate >= 1 ? ` \xB7 ${i.daysLate} day${i.daysLate > 1 ? "s" : ""} late` : ""), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.35rem 0.5rem", textAlign: "right" } }, st.canManage && (i.status === "missing" || i.status === "short") && /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => {
+      const note = window.prompt(`Clear ${i.name} for ${shortDay(i.date)}? It stops the reminders for that day. Why (for the record)?`);
+      if (note != null) act({ action: "watchClear", pc: i.pc, date: i.date, note }, "Cleared.");
+    }, style: { ...btn(th), padding: "0.25rem 0.6rem", fontSize: "0.7rem" } }, "Clear")))))), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, marginTop: "0.3rem" } }, "Uses POS cash read at the last 8 PM run.")));
   }
   function DepositSlipsReview({ th, from, to, visiblePCs, getPOSCash, bankDeposits, posLoading, canRemove }) {
     const [slips, setSlips] = useState21(null);
@@ -8954,7 +9009,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       if (pos.status === "off") return chip(R3, `${pos.diff > 0 ? "+" : ""}${fmt(pos.diff)} vs POS`);
       return chip(th.muted, posLoading ? "Loading POS\u2026" : "POS not loaded");
     };
-    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "0.9rem 1.1rem", marginBottom: "1rem", display: "flex", gap: "1.5rem", flexWrap: "wrap", alignItems: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, "Slips photographed by managers, DMs and DOs on their phones, for the business days in this week."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "1rem", marginLeft: "auto", fontSize: "0.8rem", fontWeight: 700 } }, /* @__PURE__ */ React.createElement("span", null, counts.total, " slips"), /* @__PURE__ */ React.createElement("span", { style: { color: counts.off ? R3 : th.muted } }, counts.off, " off from POS"), /* @__PURE__ */ React.createElement("span", { style: { color: counts.noBank ? Y : th.muted } }, counts.noBank, " not in bank file yet"))), err && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "0.9rem 1.1rem", color: R3, marginBottom: "1rem" } }, err), slips === null && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "2rem", textAlign: "center", color: th.muted } }, "Loading slips\u2026"), slips !== null && !err && rows.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "2rem", textAlign: "center", color: th.muted } }, "No deposit slips for this week yet."), rows.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: 0, overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { style: { textAlign: "left", color: th.muted, fontSize: "0.72rem" } }, ["Store", "Cash for", "Slip", "POS cash", "Bank file", "Sent by", ""].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { padding: "0.6rem 0.75rem", borderBottom: `1px solid ${th.cardBorder}`, fontWeight: 700 } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, rows.map(({ s, pos, bank }) => /* @__PURE__ */ React.createElement("tr", { key: s.id, style: { borderBottom: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem", fontWeight: 700 } }, s.store, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, fontWeight: 400 } }, "PC ", s.pc)), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem" } }, s.businessDates.map(shortDay).join(", ")), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800 } }, fmt(s.amount)), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted } }, s.slipDate ? shortDay(s.slipDate) : "", s.slipTime ? ` ${s.slipTime}` : "", s.last4 ? ` \xB7 acct \u2026${s.last4}` : ""), s.editedFields.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.68rem", color: Y, marginTop: 2 } }, "Changed from AI read: ", s.editedFields.map((f) => FIELD_LABEL[f] || f).join(", "))), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem" } }, posChip(pos), pos.expected != null && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, marginTop: 2 } }, "POS ", fmt(pos.expected))), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem" } }, bank ? chip(G, `In file ${shortDay(bank.depositDate)}`) : chip(Y, "Not yet")), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem" } }, s.submittedByName || "Unknown", /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted } }, new Date(s.createdAt).toLocaleString(void 0, { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }))), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem", whiteSpace: "nowrap" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => openPhoto(s), style: { ...btn(th), padding: "0.35rem 0.7rem", fontSize: "0.72rem" } }, "Photo"), canRemove && /* @__PURE__ */ React.createElement("button", { onClick: () => remove(s), disabled: busy === s.id, style: { ...btn(th), padding: "0.35rem 0.7rem", fontSize: "0.72rem", marginLeft: 6, color: R3 } }, "Remove"))))))), photo && /* @__PURE__ */ React.createElement("div", { onClick: () => setPhoto(null), style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" } }, /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: { background: th.card, borderRadius: 12, padding: "1rem", maxWidth: "min(92vw, 640px)", maxHeight: "92vh", overflow: "auto" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.6rem", gap: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800 } }, photo.slip.store, " \xB7 ", fmt(photo.slip.amount)), /* @__PURE__ */ React.createElement("button", { onClick: () => setPhoto(null), style: { ...btn(th), padding: "0.35rem 0.8rem" } }, "Close")), photo.loading && /* @__PURE__ */ React.createElement("div", { style: { padding: "2rem", color: th.muted, textAlign: "center" } }, "Loading photo\u2026"), photo.error && /* @__PURE__ */ React.createElement("div", { style: { padding: "2rem", color: R3, textAlign: "center" } }, photo.error), photo.dataUrl && /* @__PURE__ */ React.createElement("img", { src: photo.dataUrl, alt: "Deposit slip", style: { width: "100%", borderRadius: 8, display: "block" } }), photo.slip.aiRead && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted, marginTop: "0.6rem" } }, "AI read: ", photo.slip.aiRead.amount != null ? fmt(photo.slip.aiRead.amount) : "no amount", photo.slip.aiRead.date ? ` \xB7 ${photo.slip.aiRead.date}` : "", photo.slip.aiRead.time ? ` ${photo.slip.aiRead.time}` : "", photo.slip.aiRead.accountLast4 ? ` \xB7 \u2026${photo.slip.aiRead.accountLast4}` : ""))));
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(DepositWatchPanel, { th }), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "0.9rem 1.1rem", marginBottom: "1rem", display: "flex", gap: "1.5rem", flexWrap: "wrap", alignItems: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, "Slips photographed by managers, DMs and DOs on their phones, for the business days in this week."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "1rem", marginLeft: "auto", fontSize: "0.8rem", fontWeight: 700 } }, /* @__PURE__ */ React.createElement("span", null, counts.total, " slips"), /* @__PURE__ */ React.createElement("span", { style: { color: counts.off ? R3 : th.muted } }, counts.off, " off from POS"), /* @__PURE__ */ React.createElement("span", { style: { color: counts.noBank ? Y : th.muted } }, counts.noBank, " not in bank file yet"))), err && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "0.9rem 1.1rem", color: R3, marginBottom: "1rem" } }, err), slips === null && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "2rem", textAlign: "center", color: th.muted } }, "Loading slips\u2026"), slips !== null && !err && rows.length === 0 && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: "2rem", textAlign: "center", color: th.muted } }, "No deposit slips for this week yet."), rows.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { ...card(th), padding: 0, overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { style: { textAlign: "left", color: th.muted, fontSize: "0.72rem" } }, ["Store", "Cash for", "Slip", "POS cash", "Bank file", "Sent by", ""].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { padding: "0.6rem 0.75rem", borderBottom: `1px solid ${th.cardBorder}`, fontWeight: 700 } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, rows.map(({ s, pos, bank }) => /* @__PURE__ */ React.createElement("tr", { key: s.id, style: { borderBottom: `1px solid ${th.cardBorder}` } }, /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem", fontWeight: 700 } }, s.store, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, fontWeight: 400 } }, "PC ", s.pc)), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem" } }, s.businessDates.map(shortDay).join(", ")), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800 } }, fmt(s.amount)), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted } }, s.slipDate ? shortDay(s.slipDate) : "", s.slipTime ? ` ${s.slipTime}` : "", s.last4 ? ` \xB7 acct \u2026${s.last4}` : ""), s.editedFields.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.68rem", color: Y, marginTop: 2 } }, "Changed from AI read: ", s.editedFields.map((f) => FIELD_LABEL[f] || f).join(", "))), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem" } }, posChip(pos), pos.expected != null && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, marginTop: 2 } }, "POS ", fmt(pos.expected))), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem" } }, bank ? chip(G, `In file ${shortDay(bank.depositDate)}`) : chip(Y, "Not yet")), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem" } }, s.submittedByName || "Unknown", /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted } }, new Date(s.createdAt).toLocaleString(void 0, { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }))), /* @__PURE__ */ React.createElement("td", { style: { padding: "0.6rem 0.75rem", whiteSpace: "nowrap" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => openPhoto(s), style: { ...btn(th), padding: "0.35rem 0.7rem", fontSize: "0.72rem" } }, "Photo"), s.driveLink ? /* @__PURE__ */ React.createElement("a", { href: s.driveLink, target: "_blank", rel: "noopener noreferrer", style: { ...btn(th), padding: "0.35rem 0.7rem", fontSize: "0.72rem", marginLeft: 6, textDecoration: "none", display: "inline-block" } }, "Drive") : /* @__PURE__ */ React.createElement("span", { title: s.driveError ? `Drive: ${s.driveError}` : "Not in Drive yet \u2014 the 8 PM run uploads it", style: { marginLeft: 6, fontSize: "0.7rem", color: th.muted } }, "Drive pending"), canRemove && /* @__PURE__ */ React.createElement("button", { onClick: () => remove(s), disabled: busy === s.id, style: { ...btn(th), padding: "0.35rem 0.7rem", fontSize: "0.72rem", marginLeft: 6, color: R3 } }, "Remove"))))))), photo && /* @__PURE__ */ React.createElement("div", { onClick: () => setPhoto(null), style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" } }, /* @__PURE__ */ React.createElement("div", { onClick: (e) => e.stopPropagation(), style: { background: th.card, borderRadius: 12, padding: "1rem", maxWidth: "min(92vw, 640px)", maxHeight: "92vh", overflow: "auto" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.6rem", gap: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800 } }, photo.slip.store, " \xB7 ", fmt(photo.slip.amount)), /* @__PURE__ */ React.createElement("button", { onClick: () => setPhoto(null), style: { ...btn(th), padding: "0.35rem 0.8rem" } }, "Close")), photo.loading && /* @__PURE__ */ React.createElement("div", { style: { padding: "2rem", color: th.muted, textAlign: "center" } }, "Loading photo\u2026"), photo.error && /* @__PURE__ */ React.createElement("div", { style: { padding: "2rem", color: R3, textAlign: "center" } }, photo.error), photo.dataUrl && /* @__PURE__ */ React.createElement("img", { src: photo.dataUrl, alt: "Deposit slip", style: { width: "100%", borderRadius: 8, display: "block" } }), photo.slip.aiRead && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted, marginTop: "0.6rem" } }, "AI read: ", photo.slip.aiRead.amount != null ? fmt(photo.slip.aiRead.amount) : "no amount", photo.slip.aiRead.date ? ` \xB7 ${photo.slip.aiRead.date}` : "", photo.slip.aiRead.time ? ` ${photo.slip.aiRead.time}` : "", photo.slip.aiRead.accountLast4 ? ` \xB7 \u2026${photo.slip.aiRead.accountLast4}` : ""))));
   }
 
   // src/screens/CashManagement.jsx
@@ -13608,13 +13663,13 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
   function toCsv(rows) {
     return (rows || []).map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
   }
-  var usDate4 = (isoDay) => isoDay ? `${isoDay.slice(5, 7)}/${isoDay.slice(8, 10)}/${isoDay.slice(0, 4)}` : "";
+  var usDate5 = (isoDay) => isoDay ? `${isoDay.slice(5, 7)}/${isoDay.slice(8, 10)}/${isoDay.slice(0, 4)}` : "";
   var KIND2 = Object.fromEntries(LEASE_COLUMNS.map((c) => [c.key, c.kind]));
   function leaseRows(leases, columnKeys, today) {
     const keys = (columnKeys || []).filter((k) => KIND2[k]);
     const body = (leases || []).map((l) => keys.map((k) => {
       const v = columnValue(l, k, today);
-      return KIND2[k] === "date" ? usDate4(v) : v;
+      return KIND2[k] === "date" ? usDate5(v) : v;
     }));
     return [keys.map(columnLabel), ...body];
   }
@@ -30400,6 +30455,8 @@ ${t2.slice(0, 300)}`);
     foodLicense: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("rect", { x: "5", y: "3", width: "14", height: "18", rx: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M9 8h6M9 12h6M9 16h4" })),
     systemHealth: /* @__PURE__ */ React.createElement("path", { d: "M3 12h4l2-6 4 12 2-6h6" }),
     minorTimecard: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "13", r: "7" }), /* @__PURE__ */ React.createElement("path", { d: "M12 10v3l2 1.5M5 5 3 7M19 5l2 2" })),
+    depositSummary: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M6 3h12v18l-3-2-3 2-3-2-3 2Z" }), /* @__PURE__ */ React.createElement("path", { d: "M9 8h6M9 12h6" }), /* @__PURE__ */ React.createElement("path", { d: "m9 16 1.5 1.5L13 15" })),
+    depositEscalation: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M6 3h12v18l-3-2-3 2-3-2-3 2Z" }), /* @__PURE__ */ React.createElement("path", { d: "M12 7v5" }), /* @__PURE__ */ React.createElement("path", { d: "M12 15.5v.01" })),
     minorTurns18: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M4 21h16" }), /* @__PURE__ */ React.createElement("rect", { x: "5.5", y: "12", width: "13", height: "9", rx: "1.5" }), /* @__PURE__ */ React.createElement("path", { d: "M5.5 15.5c2 1.4 4.5 1.4 6.5 0s4.5-1.4 6.5 0" }), /* @__PURE__ */ React.createElement("path", { d: "M9 12V9M15 12V9" }), /* @__PURE__ */ React.createElement("path", { d: "M9 6.5v.01M15 6.5v.01" })),
     weeklyHoursSchedule: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("rect", { x: "3.5", y: "5", width: "17", height: "15.5", rx: "2.5" }), /* @__PURE__ */ React.createElement("path", { d: "M3.5 10h17M8 3v4M16 3v4" }), /* @__PURE__ */ React.createElement("path", { d: "M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" })),
     newHires: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("circle", { cx: "9", cy: "8", r: "3.2" }), /* @__PURE__ */ React.createElement("path", { d: "M2.5 20a6.5 6.5 0 0 1 13 0" }), /* @__PURE__ */ React.createElement("path", { d: "M19 8v6M16 11h6" })),
@@ -30445,6 +30502,8 @@ ${t2.slice(0, 300)}`);
     systemHealth: "System health alerts",
     minorTimecard: "Minor timecard escalations",
     minorTurns18: "Turned 18 alerts",
+    depositSummary: "Deposit end-of-day list",
+    depositEscalation: "Deposit escalations",
     weeklyHoursSchedule: "Weekly hours report",
     transferNotice: "Transfer notices",
     violationNotice: "Violation notices",
@@ -30759,7 +30818,7 @@ ${t2.slice(0, 300)}`);
     const [nfDetail, setNfDetail] = useState38(false);
     const [nfQuery, setNfQuery] = useState38("");
     const [nfOpen, setNfOpen] = useState38({ ops: true });
-    const NOTIFY_BLOB_KEYS = { fleet: "pcg_fleet_notify_v1", foodLicense: "pcg_food_license_notify_v1", systemHealth: "pcg_system_health_notify_v1", minorTimecard: "pcg_minor_timecard_notify_v1", minorTurns18: "pcg_minor_turns18_notify_v1", weeklyHoursSchedule: "pcg_weekly_hours_schedule_notify_v1", transferNotice: "pcg_transfer_notice_notify_v1", payIncrease: "pcg_pay_increase_notify_v1", payIncreaseApprovers: "pcg_pay_increase_approvers_v1", violationNotice: "pcg_violation_notice_notify_v1", timeOffRequest: "pcg_time_off_notify_v1", violationApprovers: "pcg_violation_approvers_v1", resignationLetter: "pcg_resignation_notify_v1", missingHoursApprovers: "pcg_missing_hours_approvers_v1", payIncreaseOffice: "pcg_pay_increase_office_step_v1", payIncreasePaycor: "pcg_pay_increase_paycor_notify_v1", transferApprovers: "pcg_transfer_approvers_v1", leaderTermAsk: "pcg_leader_termination_notify_v1", crewTimeOffOffice: "pcg_crew_time_off_office_v1", leaderTermIt: "pcg_leader_termination_it_v1", timeOffApprovers: "pcg_time_off_approvers_v1", w4Approvers: "pcg_w4_approvers_v1", w4Done: "pcg_w4_done_v1", w9Senders: "pcg_w9_senders_v1", w9Done: "pcg_w9_done_v1" };
+    const NOTIFY_BLOB_KEYS = { fleet: "pcg_fleet_notify_v1", foodLicense: "pcg_food_license_notify_v1", systemHealth: "pcg_system_health_notify_v1", minorTimecard: "pcg_minor_timecard_notify_v1", minorTurns18: "pcg_minor_turns18_notify_v1", depositSummary: "pcg_deposit_summary_notify_v1", depositEscalation: "pcg_deposit_escalation_notify_v1", weeklyHoursSchedule: "pcg_weekly_hours_schedule_notify_v1", transferNotice: "pcg_transfer_notice_notify_v1", payIncrease: "pcg_pay_increase_notify_v1", payIncreaseApprovers: "pcg_pay_increase_approvers_v1", violationNotice: "pcg_violation_notice_notify_v1", timeOffRequest: "pcg_time_off_notify_v1", violationApprovers: "pcg_violation_approvers_v1", resignationLetter: "pcg_resignation_notify_v1", missingHoursApprovers: "pcg_missing_hours_approvers_v1", payIncreaseOffice: "pcg_pay_increase_office_step_v1", payIncreasePaycor: "pcg_pay_increase_paycor_notify_v1", transferApprovers: "pcg_transfer_approvers_v1", leaderTermAsk: "pcg_leader_termination_notify_v1", crewTimeOffOffice: "pcg_crew_time_off_office_v1", leaderTermIt: "pcg_leader_termination_it_v1", timeOffApprovers: "pcg_time_off_approvers_v1", w4Approvers: "pcg_w4_approvers_v1", w4Done: "pcg_w4_done_v1", w9Senders: "pcg_w9_senders_v1", w9Done: "pcg_w9_done_v1" };
     const [notifCounts, setNotifCounts] = useState38({});
     useEffect33(() => {
       Object.entries(NOTIFY_BLOB_KEYS).forEach(([id, key]) => {
@@ -30974,7 +31033,9 @@ ${t2.slice(0, 300)}`);
           ...isFullAdmin(user) ? [
             { id: "fleet", label: "Car", count: notifCounts.fleet },
             { id: "foodLicense", label: "Food License", count: notifCounts.foodLicense },
-            { id: "systemHealth", label: "System Health", count: notifCounts.systemHealth }
+            { id: "systemHealth", label: "System Health", count: notifCounts.systemHealth },
+            { id: "depositSummary", label: "Deposit end-of-day list", count: notifCounts.depositSummary },
+            { id: "depositEscalation", label: "Deposit escalation (day 2+)", count: notifCounts.depositEscalation }
           ] : []
         ] },
         ...isFullAdmin(user) ? [
@@ -31153,6 +31214,30 @@ ${t2.slice(0, 300)}`);
         tagKey: "minorTimecard",
         onCountChange: setNotifCount("minorTimecard"),
         description: "These email addresses receive the Monday escalation for a Minor Timecard Compliance issue that's still open (PA under-18 break violations) \u2014 manager and DM still get their own copy regardless of this list; this is specifically the office-side recipients. Empty until you add someone."
+      }
+    ), notifSubTab === "depositSummary" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(
+      ManualNotifyListPanel,
+      {
+        th,
+        user,
+        users,
+        showAlert: showAlert2,
+        blobKey: "pcg_deposit_summary_notify_v1",
+        tagKey: "depositSummary",
+        onCountChange: setNotifCount("depositSummary"),
+        description: "These email addresses get the list every evening at 8 PM: every store's bank deposit for the cash day due that day (from the deposit slips photographed in the portal), with missing and short ones first, plus anything still not fixed from earlier days. In Test mode (Cash Management \u203A Deposit Slips) only this list gets emails. Empty until you add someone."
+      }
+    ), notifSubTab === "depositEscalation" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(
+      ManualNotifyListPanel,
+      {
+        th,
+        user,
+        users,
+        showAlert: showAlert2,
+        blobKey: "pcg_deposit_escalation_notify_v1",
+        tagKey: "depositEscalation",
+        onCountChange: setNotifCount("depositEscalation"),
+        description: "These email addresses are copied on a store's missing or short deposit reminder from the day AFTER it was due, every evening until it's fixed. The store manager, DM and DO get it from the due day on their own; this is the exec side. Empty until you add someone."
       }
     ), notifSubTab === "minorTurns18" && isFullAdmin(user) && /* @__PURE__ */ React.createElement(
       ManualNotifyListPanel,
@@ -39226,7 +39311,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.86";
+  var APP_VERSION = "v23.89";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {

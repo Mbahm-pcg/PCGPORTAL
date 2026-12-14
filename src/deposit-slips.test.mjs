@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { storesFor, defaultBusinessDates, pickableDates, normalizeSlipDate, normalizeSlipTime, normalizeAmount, normalizeLast4, validateSlip, isSameSlip, compareToPos, findInBankFile, readToForm } from './deposit-slips.mjs';
+import { storesFor, defaultBusinessDates, pickableDates, normalizeSlipDate, normalizeSlipTime, normalizeAmount, normalizeLast4, validateSlip, isSameSlip, compareToPos, findInBankFile, readToForm, slipDriveFolders, slipDriveFileName } from './deposit-slips.mjs';
+
+test('Drive backup: folder and file name', () => {
+  assert.deepEqual(slipDriveFolders('Bustleton', '2026-12-11'), ['Bustleton', '2026-12']);
+  assert.deepEqual(slipDriveFolders('', ''), ['Unknown store', 'Undated']);
+  const slip = { id: '57', pc: '1', amount: 922.78, slipDate: '2026-12-11', businessDates: ['2026-12-10'] };
+  assert.equal(slipDriveFileName(slip, 'Bustleton', 'image/jpeg'), '12-11-2026 Bustleton $922.78 (cash 12-10) #57.jpg');
+  assert.equal(slipDriveFileName({ ...slip, businessDates: ['2026-12-13', '2026-12-12'] }, 'A/B', 'image/png'), '12-11-2026 A-B $922.78 (cash 12-12, 12-13) #57.png');
+});
 
 const STORES = [{ pc: '100001', district: 1 }, { pc: '100002', district: 1 }, { pc: '200001', district: 2 }, { pc: '400001', district: 4 }];
 
