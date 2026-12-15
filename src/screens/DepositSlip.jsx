@@ -5,6 +5,7 @@
 // Server: netlify/functions/deposit-slips.mjs. Rules: src/deposit-slips.mjs.
 import { O, btn, inp } from '../theme.js';
 import { authHeader } from '../portal-auth.mjs';
+import { groupByDistrict } from '../deposit-slips.mjs';
 
 const { useEffect, useRef, useState } = React;
 
@@ -42,6 +43,37 @@ const dayLabel = (iso) => {
 };
 const money = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+// v23.90: the mark beside each store for the cash day(s) due now (server: storeDepositStatus).
+const MARK = {
+  deposited: { color: '#16a34a', icon: '✓', label: 'Deposited' },
+  short: { color: '#d97706', icon: '!', label: 'Short' },
+  partial: { color: '#d97706', icon: '!', label: 'Part done' },
+  missing: { color: '#dc2626', icon: '✕', label: 'Missing' },
+  nocash: { color: '#94a3b8', icon: '–', label: 'No cash' },
+};
+
+// v23.92: where this store stands — the cash due now, plus older days still open (missing / short).
+function StoreStatusCard({ th, store, dueDates }) {
+  const d = store.deposit, m = MARK[d.status];
+  const due = dueDates.map(dayLabel).join(' + ');
+  const line = d.status === 'deposited' ? `Deposited ${money(d.amount)}`
+    : d.status === 'short' ? `Deposited ${money(d.amount)}, ${money(d.shortBy)} short`
+    : d.status === 'partial' ? `${(d.missingDays || []).map(dayLabel).join(', ')} not deposited yet`
+    : d.status === 'nocash' ? 'No cash sales' : 'Not deposited yet';
+  const older = store.olderOpen || [];
+  return (
+    <div style={{ background: th.card, border: `1px solid ${th.cardBorder}`, borderLeft: `4px solid ${m.color}`, borderRadius: 14, padding: '0.8rem 1rem', display: 'grid', gap: '0.3rem' }}>
+      <div style={{ fontSize: '0.8rem', color: th.muted }}>Cash for {due}</div>
+      <div style={{ fontWeight: 800, color: m.color }}>{m.icon} {line}</div>
+      {older.map(o => (
+        <div key={o.date} style={{ fontSize: '0.85rem', color: MARK.missing.color, fontWeight: 600 }}>
+          {dayLabel(o.date)}: {o.status === 'short' ? `${money(o.shortBy)} short` : 'not deposited'}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function DepositSlip({ th, onClose }) {
   const [ctx, setCtx] = useState(null);       // context from the server, or { error }
   const [pc, setPc] = useState('');
@@ -53,9 +85,10 @@ export function DepositSlip({ th, onClose }) {
   const [days, setDays] = useState([]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [confirmList, setConfirmList] = useState(null); // slips already on those days
+  const [confirmList, setConfirmList] = useState(null); // { existing: slips already on those days, otherStore: same slip at another store }
   const [sent, setSent] = useState([]);       // slips sent in this session
   const fileRef = useRef(null);
+  const galleryRef = useRef(null); // v23.91: pick a photo already taken (no capture attribute)
 
   useEffect(() => {
     call({ action: 'context' }).then(({ ok, body }) => {
@@ -66,11 +99,18 @@ export function DepositSlip({ th, onClose }) {
     }).catch(() => setCtx({ error: 'Could not load your stores. Check your connection.' }));
   }, []);
 
+  // v23.90: back on the store list after a submit → refresh the marks (quietly; keep the old list on failure).
+  useEffect(() => {
+    if ((step !== 'store' && step !== 'photo') || !sent.length) return;
+    call({ action: 'context' }).then(({ ok, body }) => { if (ok) setCtx(c => ({ ...c, stores: body.stores })); }).catch(() => {});
+  }, [step, sent.length]);
+
   const store = (ctx?.stores || []).find(s => s.pc === pc);
   const field = { ...inp(th), fontSize: '1.05rem', padding: '0.7rem 0.85rem' };
   const label = { fontSize: '0.78rem', fontWeight: 700, color: th.muted, marginBottom: '0.3rem', display: 'block' };
 
   const startPhoto = () => { setErr(''); fileRef.current && fileRef.current.click(); };
+  const pickPhoto = () => { setErr(''); galleryRef.current && galleryRef.current.click(); };
 
   const onFile = async (e) => {
     const file = e.target.files && e.target.files[0];
@@ -103,7 +143,7 @@ export function DepositSlip({ th, onClose }) {
     setErr(''); setBusy(true);
     try {
       const { status, ok, body } = await call({ action: 'submit', pc, businessDates: days, draftKey, confirm, ...form });
-      if (status === 409 && body.needsConfirm) { setConfirmList(body.existing || []); return; }
+      if (status === 409 && body.needsConfirm) { setConfirmList({ existing: body.existing || [], otherStore: body.otherStore || [] }); return; }
       if (!ok) throw new Error(body.error || 'Could not submit. Try again.');
       setSent(list => [body.slip, ...list]);
       setConfirmList(null); setStep('done');
@@ -126,6 +166,7 @@ export function DepositSlip({ th, onClose }) {
   return (
     <div style={shell} className="pcg-sheet">
       <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={onFile} style={{ display: 'none' }} />
+      <input ref={galleryRef} type="file" accept="image/*" onChange={onFile} style={{ display: 'none' }} />
       <div style={{ position: 'sticky', top: 0, zIndex: 2, background: th.bg, borderBottom: `1px solid ${th.cardBorder}`, padding: 'calc(env(safe-area-inset-top, 0px) + 0.75rem) 1rem 0.75rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
         <button onClick={onClose} style={{ background: 'none', border: 'none', color: O, fontWeight: 700, fontSize: '1rem', cursor: 'pointer', padding: '0.3rem 0' }}>‹ Back</button>
         <div style={{ fontFamily: "'Raleway'", fontWeight: 800, fontSize: '1.15rem' }}>Deposit slip</div>
@@ -142,25 +183,54 @@ export function DepositSlip({ th, onClose }) {
           <div style={{ color: th.muted, textAlign: 'center', padding: '2rem 0' }}>No store is linked to your account. Ask IT to link one.</div>
         )}
 
-        {ctx?.canSubmit && step === 'store' && (ctx.stores || []).length > 0 && (
-          <>
-            <div style={{ fontSize: '1rem', fontWeight: 700 }}>Which store are you depositing for?</div>
-            <div style={{ display: 'grid', gap: '0.5rem' }}>
-              {ctx.stores.map(s => (
-                <button key={s.pc} onClick={() => { setPc(s.pc); setDays(ctx.defaultDates || []); setStep('photo'); }}
-                  style={{ textAlign: 'left', background: th.card, border: `1px solid ${th.cardBorder}`, borderRadius: 14, padding: '0.9rem 1rem', color: th.text, cursor: 'pointer', fontSize: '1rem' }}>
-                  <div style={{ fontWeight: 700 }}>{s.name}</div>
-                  <div style={{ fontSize: '0.8rem', color: th.muted }}>PC {s.pc} · District {s.district}</div>
-                </button>
+        {ctx?.canSubmit && step === 'store' && (ctx.stores || []).length > 0 && (() => {
+          const real = ctx.stores.filter(s => s.pc !== 'TEST' && s.deposit && s.deposit.status !== 'nocash');
+          const done = real.filter(s => s.deposit.status === 'deposited').length;
+          const dueText = (ctx.defaultDates || []).map(dayLabel).join(' + ');
+          return (
+            <>
+              <div style={{ fontSize: '1rem', fontWeight: 700 }}>Which store are you depositing for?</div>
+              {real.length > 1 && (
+                <div style={{ fontSize: '0.9rem', color: th.muted }}>
+                  Cash for {dueText}: <b style={{ color: done === real.length ? MARK.deposited.color : th.text }}>{done} of {real.length} deposited</b>
+                </div>
+              )}
+              {groupByDistrict(ctx.stores).map(g => (
+                <div key={g.key} style={{ display: 'grid', gap: '0.5rem' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: th.muted, marginTop: '0.4rem' }}>{g.label}</div>
+                  {g.stores.map(s => {
+                    const m = s.deposit ? MARK[s.deposit.status] : null;
+                    return (
+                      <button key={s.pc} onClick={() => { setPc(s.pc); setDays(ctx.defaultDates || []); setStep('photo'); }}
+                        style={{ textAlign: 'left', background: th.card, border: `1px solid ${th.cardBorder}`, borderLeft: m ? `4px solid ${m.color}` : `1px solid ${th.cardBorder}`, borderRadius: 14, padding: '0.85rem 1rem', color: th.text, cursor: 'pointer', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 700 }}>{s.name}</div>
+                          <div style={{ fontSize: '0.8rem', color: th.muted }}>PC {s.pc}</div>
+                        </div>
+                        {m && (
+                          <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                            <div style={{ fontSize: '0.82rem', fontWeight: 800, color: m.color }}>{m.icon} {m.label}</div>
+                            {s.deposit.status === 'deposited' && <div style={{ fontSize: '0.75rem', color: th.muted }}>{money(s.deposit.amount)}</div>}
+                            {s.deposit.status === 'short' && <div style={{ fontSize: '0.75rem', color: th.muted }}>{money(s.deposit.shortBy)} short</div>}
+                            {s.deposit.status === 'partial' && <div style={{ fontSize: '0.75rem', color: th.muted }}>{(s.deposit.missingDays || []).map(dayLabel).join(', ')} missing</div>}
+                            {(s.olderOpen || []).length > 0 && <div style={{ fontSize: '0.75rem', fontWeight: 700, color: MARK.missing.color }}>+ {s.olderOpen.length} older day{s.olderOpen.length > 1 ? 's' : ''} open</div>}
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               ))}
-            </div>
-          </>
-        )}
+            </>
+          );
+        })()}
 
         {ctx?.canSubmit && step === 'photo' && (
           <>
-            <div style={{ fontSize: '0.95rem', color: th.muted, lineHeight: 1.45 }}>Lay the bank's receipt slip flat in good light and take the photo straight on, with the printed line clear.</div>
+            {store?.deposit && <StoreStatusCard th={th} store={store} dueDates={ctx.defaultDates || []} />}
+            <div style={{ fontSize: '0.95rem', color: th.muted, lineHeight: 1.45 }}>Lay the bank's receipt slip flat in good light and take the photo straight on, with the printed line clear. Already took it? Choose it from your photos.</div>
             <button onClick={startPhoto} style={{ ...btn(th), padding: '1.1rem', fontSize: '1.1rem', fontWeight: 800, borderRadius: 16 }}>Take photo of the slip</button>
+            <button onClick={pickPhoto} style={{ ...btn(th, { background: th.card, color: th.text, border: `1px solid ${th.cardBorder}` }), padding: '0.95rem', fontSize: '1rem', fontWeight: 700, borderRadius: 16 }}>Choose from photos</button>
             {(ctx.stores || []).length > 1 && <button onClick={() => { setPc(''); setStep('store'); }} style={{ background: 'none', border: 'none', color: th.muted, cursor: 'pointer', fontSize: '0.9rem' }}>Pick a different store</button>}
           </>
         )}
@@ -202,11 +272,20 @@ export function DepositSlip({ th, onClose }) {
 
             {confirmList && (
               <div style={{ background: '#d9770614', border: '1px solid #d9770666', borderRadius: 12, padding: '0.85rem 1rem', display: 'grid', gap: '0.5rem' }}>
-                <div style={{ fontWeight: 700, color: '#d97706' }}>These days already have a slip:</div>
-                {confirmList.map((x, i) => (
-                  <div key={i} style={{ fontSize: '0.9rem' }}>{money(x.amount)} for {(x.businessDates || []).map(dayLabel).join(', ')}{x.by ? ` (sent by ${x.by})` : ''}</div>
-                ))}
-                <div style={{ fontSize: '0.88rem', color: th.muted }}>Submit this one too only if it's a separate deposit.</div>
+                {confirmList.otherStore.length > 0 && <>
+                  <div style={{ fontWeight: 700, color: '#d97706' }}>A slip with the same date, time and amount was sent for another store:</div>
+                  {confirmList.otherStore.map((x, i) => (
+                    <div key={'o' + i} style={{ fontSize: '0.9rem' }}>{x.store}: {money(x.amount)}{x.by ? ` (sent by ${x.by})` : ''}</div>
+                  ))}
+                  <div style={{ fontSize: '0.88rem', color: th.muted }}>One bank slip belongs to one store. Submit only if this is a different slip.</div>
+                </>}
+                {confirmList.existing.length > 0 && <>
+                  <div style={{ fontWeight: 700, color: '#d97706' }}>These days already have a slip:</div>
+                  {confirmList.existing.map((x, i) => (
+                    <div key={i} style={{ fontSize: '0.9rem' }}>{money(x.amount)} for {(x.businessDates || []).map(dayLabel).join(', ')}{x.by ? ` (sent by ${x.by})` : ''}</div>
+                  ))}
+                  <div style={{ fontSize: '0.88rem', color: th.muted }}>Submit this one too only if it's a separate deposit.</div>
+                </>}
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                   <button disabled={busy} onClick={() => submit(true)} style={{ ...btn(th), flex: 1, padding: '0.75rem' }}>{busy ? 'Sending…' : 'Submit this one too'}</button>
                   <button disabled={busy} onClick={() => setConfirmList(null)} style={{ ...btn(th, { background: th.card, color: th.text, border: `1px solid ${th.cardBorder}` }), flex: 1, padding: '0.75rem' }}>Go back</button>
@@ -218,7 +297,10 @@ export function DepositSlip({ th, onClose }) {
             {!confirmList && (
               <div style={{ display: 'grid', gap: '0.5rem' }}>
                 <button disabled={busy || !days.length} onClick={() => submit(false)} style={{ ...btn(th), padding: '1rem', fontSize: '1.05rem', fontWeight: 800, borderRadius: 14, opacity: busy || !days.length ? 0.6 : 1 }}>{busy ? 'Sending…' : 'Submit deposit'}</button>
-                <button onClick={startPhoto} style={{ background: 'none', border: 'none', color: th.muted, cursor: 'pointer', fontSize: '0.92rem' }}>Retake photo</button>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '1.25rem' }}>
+                  <button onClick={startPhoto} style={{ background: 'none', border: 'none', color: th.muted, cursor: 'pointer', fontSize: '0.92rem' }}>Retake photo</button>
+                  <button onClick={pickPhoto} style={{ background: 'none', border: 'none', color: th.muted, cursor: 'pointer', fontSize: '0.92rem' }}>Choose a different photo</button>
+                </div>
               </div>
             )}
           </>

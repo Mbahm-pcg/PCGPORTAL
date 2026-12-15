@@ -28,7 +28,9 @@ export const config = { schedule: '0 0,1 * * *' };
 export const WATCH_KEY = 'pcg_deposit_watch_v1';
 export const SUMMARY_LIST_KEY = 'pcg_deposit_summary_notify_v1';
 export const ESCALATION_LIST_KEY = 'pcg_deposit_escalation_notify_v1';
-const LOOKBACK_DAYS = 14;
+// v23.92 (user, 2026-12-14): "it should never be short" — an open missing / short day never drops off;
+// everything from the start date is checked until it's made up or cleared. POS cash already read is cached.
+const LOOKBACK_DAYS = null;
 
 const blobs = () => getStore({ name: 'pcg-portal', siteID: process.env.PCG_SITE_ID, token: process.env.PCG_AUTH_TOKEN });
 export async function blobLoad(key) {
@@ -64,7 +66,7 @@ export async function loadWatch(db, { today = todayEt(), fetch = true } = {}) {
   await ensureWatchTables(db);
   const settings = (await blobLoad(WATCH_KEY)) || {};
   const startDate = settings.startDate || today;
-  const from = [addDays(today, -LOOKBACK_DAYS), startDate].sort()[1];
+  const from = startDate;
   const dates = [];
   for (let d = from; d < today; d = addDays(d, 1)) dates.push(d);
   const stores = STORES.map(s => ({ pc: String(s.pc), name: s.name, district: s.district }));
@@ -129,7 +131,9 @@ export async function runWatch(db, { test = false } = {}) {
   for (const [pc, list] of byStore) {
     const store = STORES.find(x => String(x.pc) === pc) || { pc, district: list[0].district };
     const leaders = await leadersFor(db, store);
-    const esc = list.some(escalates) ? escalationTo : [];
+    // v23.92: nobody on file for the store → the escalation list gets it from day one, never nobody.
+    const noLeader = !leaders.some(l => l.email);
+    const esc = list.some(escalates) || noLeader ? escalationTo : [];
     plan.push({ pc, name: list[0].name, list, to: [...new Set([...leaders.map(l => l.email), ...esc])],
       label: [...leaders.map(l => `${l.name} (${l.role})`), ...(esc.length ? [`escalation list (${esc.length})`] : [])].join(', ') || 'nobody: no manager, DM or DO email on file' });
   }

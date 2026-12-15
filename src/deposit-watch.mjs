@@ -21,18 +21,45 @@ export function addDays(iso, n) {
 /** 0 = Sunday … 6 = Saturday */
 export const dow = (iso) => new Date(iso + 'T12:00:00Z').getUTCDay();
 
-/** The day cash earned on `businessDate` should be deposited: the next day, skipping Sunday. */
+// v23.92: bank holidays (Federal Reserve calendar — what banks close for). A holiday on a Sunday is
+// observed the Monday; one on a Saturday is not moved (the Fed doesn't). If a bank is actually open on
+// one of these, the deposit is simply due a day later — never a false "missing".
+const nth = (y, m, weekday, n) => { // n-th weekday of month m (1-12); n = -1 → last
+  if (n > 0) { const first = dow(`${y}-${pad(m)}-01`); return `${y}-${pad(m)}-${pad(1 + ((weekday - first + 7) % 7) + (n - 1) * 7)}`; }
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const last = dow(`${y}-${pad(m)}-${pad(lastDay)}`);
+  return `${y}-${pad(m)}-${pad(lastDay - ((last - weekday + 7) % 7))}`;
+};
+const fixed = (y, m, d) => { const iso = `${y}-${pad(m)}-${pad(d)}`; return dow(iso) === 0 ? addDays(iso, 1) : iso; };
+const holidayCache = new Map();
+/** @param {number} y @returns {Map<string,string>} date → holiday name */
+export function bankHolidays(y) {
+  if (!holidayCache.has(y)) holidayCache.set(y, new Map([
+    [fixed(y, 1, 1), "New Year's Day"], [nth(y, 1, 1, 3), 'Martin Luther King Jr. Day'], [nth(y, 2, 1, 3), "Presidents' Day"],
+    [nth(y, 5, 1, -1), 'Memorial Day'], [fixed(y, 6, 19), 'Juneteenth'], [fixed(y, 7, 4), 'Independence Day'],
+    [nth(y, 9, 1, 1), 'Labor Day'], [nth(y, 10, 1, 2), 'Columbus Day'], [fixed(y, 11, 11), 'Veterans Day'],
+    [nth(y, 11, 4, 4), 'Thanksgiving'], [fixed(y, 12, 25), 'Christmas'],
+  ]));
+  return holidayCache.get(y);
+}
+/** @param {string} iso */
+export const bankHoliday = (iso) => bankHolidays(Number(iso.slice(0, 4))).get(iso) || null;
+/** Bank closed: Sunday or a bank holiday. @param {string} iso */
+export const bankClosed = (iso) => dow(iso) === 0 || !!bankHoliday(iso);
+
+/** The day cash earned on `businessDate` should be deposited: the next day the bank is open. */
 export function dueDateFor(businessDate) {
   let d = addDays(businessDate, 1);
-  if (dow(d) === 0) d = addDays(d, 1);
+  while (bankClosed(d)) d = addDays(d, 1);
   return d;
 }
 
-/** Cash days due on `today` (Monday: Saturday + Sunday; Sunday: none). */
+/** Cash days due on `today` (Monday: Saturday + Sunday; day after a holiday: that day too; closed: none). */
 export function businessDatesDueOn(today) {
-  if (dow(today) === 0) return [];
-  const y = addDays(today, -1);
-  return dow(today) === 1 ? [addDays(today, -2), y] : [y];
+  if (bankClosed(today)) return [];
+  const out = [];
+  for (let d = addDays(today, -1); dueDateFor(d) === today; d = addDays(d, -1)) out.unshift(d);
+  return out;
 }
 
 /** Whole days from `a` to `b` (b − a). */
@@ -46,7 +73,7 @@ const cents = (v) => Math.round(Number(v) * 100);
  * Status of every (store, cash day) whose deposit is due by today.
  * @param {{
  *   stores: Array<{ pc: string, name: string, district?: any }>,
- *   today: string, startDate: string, lookbackDays?: number,
+ *   today: string, startDate: string, lookbackDays?: number|null,   // null = from startDate, never drop (v23.92)
  *   posCash: Map<string, number|null>,              // key `${pc}|${date}`; null = POS didn't answer
  *   slips: Array<{ pc: any, businessDates: string[], amount: number }>,
  *   cleared?: Set<string>,                          // key `${pc}|${date}` — exec / IT cleared it
@@ -56,7 +83,7 @@ const cents = (v) => Math.round(Number(v) * 100);
  *   was?: string, originalShort?: number, madeUpBy?: string[], madeUpDue?: string|null }>}
  */
 export function evaluate({ stores, today, startDate, lookbackDays = 14, posCash, slips, cleared = new Set() }) {
-  const from = [addDays(today, -lookbackDays), startDate].sort()[1];
+  const from = lookbackDays == null ? startDate : [addDays(today, -lookbackDays), startDate].sort()[1];
   const days = [];
   for (let d = from; d < today; d = addDays(d, 1)) if (dueDateFor(d) <= today) days.push(d);
   const inWindow = new Set(days);
@@ -166,7 +193,7 @@ export function summaryEmail(items, today, { test = false } = {}) {
 ${test ? '<p style="background:#fff7ed;padding:8px 12px;border-radius:6px"><b>Test mode:</b> only this list gets emails. Managers, DMs, DOs and the escalation list are not emailed yet.</p>' : ''}
 <p>Bank deposits due today, ${usDate(today)}${days ? ` (cash from ${days})` : ''}. Checked against the deposit slips photographed in the portal and POS cash.</p>
 <p><b>${n('ok')}</b> deposited &nbsp; <b style="color:#b91c1c">${n('missing')}</b> missing &nbsp; <b style="color:#b45309">${n('short')}</b> short${n('unknown') ? ` &nbsp; ${n('unknown')} without POS cash` : ''}</p>
-${dueToday.length ? table(dueToday) : '<p>No deposits were due today (the bank is closed Sunday).</p>'}
+${dueToday.length ? table(dueToday) : `<p>No deposits were due today (the bank is closed${bankHoliday(today) ? ` for ${bankHoliday(today)}` : ''}).</p>`}
 ${older.length ? `<h3 style="margin:22px 0 6px;font-size:15px">Still not fixed from earlier days</h3>${table(older)}` : ''}
 ${madeUpToday.length ? `<h3 style="margin:22px 0 6px;font-size:15px">Made up today (earlier shorts covered by extra in today's deposits)</h3>${table(madeUpToday)}` : ''}
 <p style="color:#666;margin-top:18px">Open the portal: Finance, then Cash Management, then Deposit Slips.</p></div>`;

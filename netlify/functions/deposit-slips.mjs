@@ -21,18 +21,18 @@
 // server-side with the draft, so the record shows exactly which numbers the person changed.
 import Anthropic from '@anthropic-ai/sdk';
 import { getStore } from '@netlify/blobs';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { sql } from './_shared/db.mjs';
 import { requireActiveUser } from './auth-lib/require-user.js';
 import { STORES, ALL_STORES } from './tips-report-cron-background.mjs';
 import { refreshStoreList } from './_shared/store-status.mjs';
 import { accessAllowed } from '../../src/access-defaults.mjs';
-import { loadWatch, blobLoad as watchLoad, blobSave as watchSave, WATCH_KEY } from './deposit-watch-cron-background.mjs';
+import { loadWatch, ensureWatchTables, blobLoad as watchLoad, blobSave as watchSave, WATCH_KEY } from './deposit-watch-cron-background.mjs';
 import { INTERNAL_HEADER, internalKey } from './_shared/internal-key.mjs';
 import { ensureDriveColumns, backupSlip, markRemovedInDrive } from './_shared/deposit-drive.mjs';
 import {
   SUBMIT_ROLES, VIEW_ROLES, storesFor, defaultBusinessDates, pickableDates, validateSlip, isSameSlip,
-  SLIP_READ_SCHEMA, readToForm, normalizeSlipDate,
+  SLIP_READ_SCHEMA, readToForm, normalizeSlipDate, storeDepositStatus,
 } from '../../src/deposit-slips.mjs';
 
 export const SLIP_MODEL = 'claude-opus-5-5';
@@ -68,6 +68,7 @@ async function ensureTable(db) {
   )`;
   await db`CREATE INDEX IF NOT EXISTS deposit_slips_pc ON deposit_slips (pc, slip_date)`;
   await ensureDriveColumns(db); // v23.89: Drive backup of the photo
+  await db`ALTER TABLE deposit_slips ADD COLUMN IF NOT EXISTS photo_hash text`; // v23.92: same photo twice, any store
   ready = true;
 }
 
@@ -188,11 +189,28 @@ export default async (request) => {
     }
 
     if (action === 'context') {
-      return json(200, {
-        canSubmit: await canSubmit(role),
-        stores: mine.map(s => ({ pc: String(s.pc), name: s.name, district: s.district })).sort((a, b) => a.name.localeCompare(b.name)),
-        today, defaultDates: defaultBusinessDates(today), pickable: pickableDates(today, 14),
+      // v23.90: each store's mark for the cash day(s) due now (green deposited / amber short or
+      // part / red missing), from slips + POS cash already read by the 8 PM run (no Pulse calls here).
+      const due = defaultBusinessDates(today);
+      const pcs = [...minePcs];
+      const slipRows = pcs.length ? await db`SELECT pc, business_dates, amount::float8 AS amount FROM deposit_slips
+        WHERE deleted_at IS NULL AND pc = ANY(${pcs}) AND business_dates && ${due}::text[]` : [];
+      const days = [...new Set([...due, ...slipRows.flatMap(r => r.business_dates || [])])];
+      let posRows = [];
+      try { await ensureWatchTables(db); posRows = await db`SELECT pc, business_date, cash::float8 AS cash FROM deposit_pos_cash WHERE pc = ANY(${pcs}) AND business_date = ANY(${days}) AND cash IS NOT NULL`; }
+      catch (e) { console.warn('[deposit-slips] POS cache read failed', e.message); }
+      // v23.92: older days still open (missing / short) — from the same check the 8 PM emails use.
+      let older = [];
+      try { older = (await loadWatch(db, { today, fetch: false })).items.filter(i => (i.status === 'missing' || i.status === 'short') && !due.includes(i.date)); }
+      catch (e) { console.warn('[deposit-slips] older open days failed', e.message); }
+      const stores = mine.map(st => {
+        const pc = String(st.pc);
+        const posCash = new Map(posRows.filter(r => String(r.pc) === pc).map(r => [r.business_date, r.cash]));
+        const slips = slipRows.filter(r => String(r.pc) === pc).map(r => ({ businessDates: r.business_dates || [], amount: r.amount }));
+        return { pc, name: st.name, district: st.district, deposit: storeDepositStatus({ dueDates: due, slips, posCash }),
+          olderOpen: older.filter(i => i.pc === pc).map(i => ({ date: i.date, status: i.status, shortBy: i.shortBy })) };
       });
+      return json(200, { canSubmit: await canSubmit(role), stores, today, defaultDates: due, pickable: pickableDates(today, 14) });
     }
 
     if (action === 'read') {
@@ -202,7 +220,7 @@ export default async (request) => {
       const bytes = Buffer.from(m[2], 'base64');
       if (bytes.length > MAX_IMAGE_BYTES) return json(413, { error: 'That photo is too large. Take it again.' });
       const draftKey = `draft/${uid}/${randomUUID()}`;
-      await photos().set(`${draftKey}.img`, bytes, { metadata: { type: m[1] } });
+      await photos().set(`${draftKey}.img`, bytes, { metadata: { type: m[1], hash: createHash('sha256').update(bytes).digest('hex') } });
       const ai = await aiRead(m[2], m[1]);
       const form = ai.read ? readToForm(ai.read) : null;
       await photos().setJSON(`${draftKey}.read`, { at: new Date().toISOString(), model: ai.model || null, form, error: ai.error || null });
@@ -224,9 +242,24 @@ export default async (request) => {
         FROM deposit_slips WHERE pc = ${s.pc} AND deleted_at IS NULL AND (slip_date = ${s.slipDate} OR business_dates && ${s.businessDates})`;
       const dup = near.find(r => isSameSlip({ pc: r.pc, slipDate: r.slip_date, slipTime: r.slip_time, amount: r.amount }, s));
       if (dup) return json(409, { duplicate: true, error: 'This slip was already submitted.' });
+      // v23.92: the same receipt sent for another store (easy to do when picking from the photo gallery).
+      // Same photo → refused. Same date + time + amount at another store → refused if the bank's
+      // sequence number matches too, otherwise asked to confirm.
+      const photoHash = meta.metadata?.hash || null;
+      const elsewhere = await db`SELECT pc, amount::float8 AS amount, slip_date::text AS slip_date, slip_time, sequence, business_dates, submitted_by_name, photo_hash
+        FROM deposit_slips WHERE deleted_at IS NULL AND pc <> ${s.pc}
+          AND ((${photoHash}::text IS NOT NULL AND photo_hash = ${photoHash}) OR (slip_date = ${s.slipDate} AND amount = ${s.amount}))`;
+      const storeName = (pc) => names.get(String(pc)) || `PC ${pc}`;
+      const samePhoto = photoHash && elsewhere.find(r => r.photo_hash === photoHash);
+      if (samePhoto) return json(409, { duplicate: true, error: `This photo was already sent for ${storeName(samePhoto.pc)}${samePhoto.submitted_by_name ? ` by ${samePhoto.submitted_by_name}` : ''}. Each slip can only be sent once.` });
+      const sameSlip = elsewhere.filter(r => (r.slip_time || '') === (s.slipTime || ''));
+      const sameSeq = sequence && sameSlip.find(r => r.sequence === sequence);
+      if (sameSeq) return json(409, { duplicate: true, error: `This slip was already sent for ${storeName(sameSeq.pc)}${sameSeq.submitted_by_name ? ` by ${sameSeq.submitted_by_name}` : ''}. Each slip can only be sent once.` });
       const overlap = near.filter(r => (r.business_dates || []).some(d => s.businessDates.includes(d)));
-      if (overlap.length && body.confirm !== true) {
-        return json(409, { needsConfirm: true, existing: overlap.map(r => ({ amount: r.amount, businessDates: r.business_dates, slipDate: r.slip_date, by: r.submitted_by_name })) });
+      if ((overlap.length || sameSlip.length) && body.confirm !== true) {
+        return json(409, { needsConfirm: true,
+          existing: overlap.map(r => ({ amount: r.amount, businessDates: r.business_dates, slipDate: r.slip_date, by: r.submitted_by_name })),
+          otherStore: sameSlip.map(r => ({ store: storeName(r.pc), amount: r.amount, slipDate: r.slip_date, slipTime: r.slip_time, by: r.submitted_by_name })) });
       }
 
       const draftRead = await photos().get(`${draftKey}.read`, { type: 'json' }).catch(() => null);
@@ -242,8 +275,8 @@ export default async (request) => {
       const img = await photos().get(`${draftKey}.img`, { type: 'arrayBuffer' });
       const photoKey = `slip/${s.pc}/${s.slipDate}/${randomUUID()}.img`;
       await photos().set(photoKey, img, { metadata: { type: meta.metadata?.type || 'image/jpeg' } });
-      const row = (await db`INSERT INTO deposit_slips (pc, business_dates, amount, slip_date, slip_time, account_last4, sequence, photo_key, ai_read, edited_fields, submitted_by, submitted_by_name, submitted_role)
-        VALUES (${s.pc}, ${s.businessDates}, ${s.amount}, ${s.slipDate}, ${s.slipTime}, ${s.last4}, ${sequence}, ${photoKey}, ${draftRead ? JSON.stringify({ ...draftRead }) : null}::jsonb, ${edited}, ${uid}, ${me.name || null}, ${role})
+      const row = (await db`INSERT INTO deposit_slips (pc, business_dates, amount, slip_date, slip_time, account_last4, sequence, photo_key, ai_read, edited_fields, submitted_by, submitted_by_name, submitted_role, photo_hash)
+        VALUES (${s.pc}, ${s.businessDates}, ${s.amount}, ${s.slipDate}, ${s.slipTime}, ${s.last4}, ${sequence}, ${photoKey}, ${draftRead ? JSON.stringify({ ...draftRead }) : null}::jsonb, ${edited}, ${uid}, ${me.name || null}, ${role}, ${photoHash})
         RETURNING id, pc, business_dates, amount::float8 AS amount, slip_date::text AS slip_date, slip_time, account_last4, sequence, edited_fields, ai_read, submitted_by, submitted_by_name, submitted_role, created_at`)[0];
       await Promise.all([photos().delete(`${draftKey}.img`).catch(() => {}), photos().delete(`${draftKey}.read`).catch(() => {})]);
       // v23.89: copy the photo to Drive now; if Drive is slow or down the slip is already saved and

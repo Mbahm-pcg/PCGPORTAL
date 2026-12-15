@@ -6,6 +6,7 @@
 // A manager, DM or Director makes the bank deposit, photographs the TD receipt slip on their phone,
 // the AI reads it, they check the numbers and submit. Each slip says which business day(s) of cash
 // it covers; the office then sees it beside the POS cash for those days and the bank file.
+import { businessDatesDueOn } from './deposit-watch.mjs';
 
 /** Who may submit a slip (from the phone) and who may see slips (Finance). */
 export const SUBMIT_ROLES = ['manager', 'dm', 'director', 'executive', 'it'];
@@ -41,12 +42,12 @@ export function storesFor(row, stores) {
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 const addDays = (isoDate, n) => { const d = new Date(isoDate + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
-const dow = (isoDate) => new Date(isoDate + 'T00:00:00Z').getUTCDay();
 
-/** The day(s) a deposit made today normally covers: yesterday; on a Monday, Saturday + Sunday. */
+/** The day(s) a deposit made today normally covers: yesterday; on a Monday, Saturday + Sunday;
+ *  after a bank holiday, that day too (v23.92). On a day the bank is closed: yesterday. */
 export function defaultBusinessDates(todayIso) {
-  const y = addDays(todayIso, -1);
-  return dow(todayIso) === 1 ? [addDays(todayIso, -2), y] : [y];
+  const due = businessDatesDueOn(todayIso);
+  return due.length ? due : [addDays(todayIso, -1)];
 }
 
 /** The last `n` days (newest first) a person can pick from, starting yesterday. */
@@ -182,6 +183,40 @@ export function readToForm(read) {
     confidence: ['high', 'medium', 'low'].includes(r.confidence) ? r.confidence : 'low',
     notes: r.notes ? String(r.notes).slice(0, 200) : '',
   };
+}
+
+// ── v23.90: has this store deposited the cash that is due? (store list on the phone) ──
+// dueDates = the cash day(s) the screen asks about (yesterday; Sat + Sun on a Monday).
+// slips = this store's slips [{ businessDates, amount }]; posCash = Map date → POS cash (may be missing).
+// deposited: every due day has a slip and (where POS cash is known for every day those slips cover)
+// the slips add up to at least the POS cash · short: covered but less than POS cash · partial: some
+// due days have no slip · missing: none do. A day with $0 POS cash needs no slip.
+export function storeDepositStatus({ dueDates = [], slips = [], posCash = new Map() }) {
+  const need = dueDates.filter(d => posCash.get(d) !== 0);
+  const covering = slips.filter(s => (s.businessDates || []).some(d => dueDates.includes(d)));
+  const amount = Math.round(covering.reduce((t, s) => t + Number(s.amount || 0), 0) * 100) / 100;
+  if (!need.length) return { status: 'nocash', amount, shortBy: 0 };
+  const covered = need.filter(d => covering.some(s => s.businessDates.includes(d)));
+  if (!covered.length) return { status: 'missing', amount: 0, shortBy: 0 };
+  if (covered.length < need.length) return { status: 'partial', amount, shortBy: 0, missingDays: need.filter(d => !covered.includes(d)) };
+  const days = [...new Set(covering.flatMap(s => s.businessDates))];
+  const pos = days.map(d => posCash.get(d));
+  if (pos.some(v => v == null)) return { status: 'deposited', amount, shortBy: 0 };
+  const shortBy = Math.round((pos.reduce((t, v) => t + v, 0) - amount) * 100) / 100;
+  return shortBy > 0 ? { status: 'short', amount, shortBy } : { status: 'deposited', amount, shortBy: 0 };
+}
+
+/** Stores grouped by district (1, 2, …), names A–Z inside each; district 0 (Test store) last. */
+export function groupByDistrict(stores) {
+  const key = (s) => (Number(s.district) > 0 ? Number(s.district) : 999);
+  const sorted = [...stores].sort((a, b) => key(a) - key(b) || String(a.name).localeCompare(String(b.name)));
+  const groups = [];
+  for (const s of sorted) {
+    const k = key(s);
+    if (!groups.length || groups[groups.length - 1].key !== k) groups.push({ key: k, label: k === 999 ? 'Practice' : `District ${k}`, stores: [] });
+    groups[groups.length - 1].stores.push(s);
+  }
+  return groups;
 }
 
 // ── v23.89: Google Drive backup of each slip photo ───────────────────────────

@@ -1,6 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { storesFor, defaultBusinessDates, pickableDates, normalizeSlipDate, normalizeSlipTime, normalizeAmount, normalizeLast4, validateSlip, isSameSlip, compareToPos, findInBankFile, readToForm, slipDriveFolders, slipDriveFileName } from './deposit-slips.mjs';
+import { storesFor, defaultBusinessDates, pickableDates, normalizeSlipDate, normalizeSlipTime, normalizeAmount, normalizeLast4, validateSlip, isSameSlip, compareToPos, findInBankFile, readToForm, slipDriveFolders, slipDriveFileName, storeDepositStatus, groupByDistrict } from './deposit-slips.mjs';
+
+test('store list mark: deposited / short / partial / missing', () => {
+  const pos = new Map([['2026-12-12', 500], ['2026-12-13', 300]]);
+  const due = ['2026-12-12', '2026-12-13']; // Monday: Sat + Sun
+  assert.equal(storeDepositStatus({ dueDates: due, slips: [], posCash: pos }).status, 'missing');
+  assert.deepEqual(storeDepositStatus({ dueDates: due, slips: [{ businessDates: ['2026-12-12'], amount: 500 }], posCash: pos }).missingDays, ['2026-12-13']);
+  assert.equal(storeDepositStatus({ dueDates: due, slips: [{ businessDates: due, amount: 800 }], posCash: pos }).status, 'deposited');
+  assert.deepEqual(storeDepositStatus({ dueDates: due, slips: [{ businessDates: due, amount: 750 }], posCash: pos }), { status: 'short', amount: 750, shortBy: 50 });
+  // POS not read yet → a slip counts as deposited; $0 POS day needs no slip
+  assert.equal(storeDepositStatus({ dueDates: due, slips: [{ businessDates: due, amount: 1 }] }).status, 'deposited');
+  assert.equal(storeDepositStatus({ dueDates: ['2026-12-12'], slips: [], posCash: new Map([['2026-12-12', 0]]) }).status, 'nocash');
+});
+
+test('stores grouped by district, Test store last', () => {
+  const g = groupByDistrict([{ name: 'Oxford', district: 3 }, { name: 'Test store', district: 0 }, { name: 'Bustleton', district: 1 }, { name: 'Aramingo', district: 3 }]);
+  assert.deepEqual(g.map(x => [x.label, x.stores.map(s => s.name)]), [['District 1', ['Bustleton']], ['District 3', ['Aramingo', 'Oxford']], ['Practice', ['Test store']]]);
+});
 
 test('Drive backup: folder and file name', () => {
   assert.deepEqual(slipDriveFolders('Bustleton', '2026-12-11'), ['Bustleton', '2026-12']);

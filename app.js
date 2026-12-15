@@ -8868,6 +8868,13 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     return `${window.location.origin}${PDF_URL}?t=${token}`;
   }
 
+  // src/deposit-watch.mjs
+  var usDate4 = (iso4) => {
+    const [y, m, d] = String(iso4).split("-");
+    return `${m}/${d}/${y}`;
+  };
+  var madeUpText = (r) => (r.madeUpBy || []).map((x) => /^\d{4}-/.test(x) ? `the ${usDate4(x)} deposit` : x).join(" and ");
+
   // src/deposit-slips.mjs
   function compareToPos(amount, posCash) {
     if (!posCash.length || posCash.some((v) => v == null)) return { status: "unknown", expected: null, diff: null };
@@ -8881,13 +8888,17 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const t = Date.parse(slip.slipDate + "T00:00:00Z");
     return (bankDeposits || []).find((d) => String(d.pc) === String(slip.pc) && Math.round(Number(d.amount) * 100) === cents2 && Math.abs(Date.parse(String(d.depositDate) + "T00:00:00Z") - t) <= 4 * 864e5) || null;
   }
-
-  // src/deposit-watch.mjs
-  var usDate4 = (iso4) => {
-    const [y, m, d] = String(iso4).split("-");
-    return `${m}/${d}/${y}`;
-  };
-  var madeUpText = (r) => (r.madeUpBy || []).map((x) => /^\d{4}-/.test(x) ? `the ${usDate4(x)} deposit` : x).join(" and ");
+  function groupByDistrict(stores) {
+    const key = (s) => Number(s.district) > 0 ? Number(s.district) : 999;
+    const sorted = [...stores].sort((a, b) => key(a) - key(b) || String(a.name).localeCompare(String(b.name)));
+    const groups = [];
+    for (const s of sorted) {
+      const k = key(s);
+      if (!groups.length || groups[groups.length - 1].key !== k) groups.push({ key: k, label: k === 999 ? "Practice" : `District ${k}`, stores: [] });
+      groups[groups.length - 1].stores.push(s);
+    }
+    return groups;
+  }
 
   // src/screens/DepositSlipsReview.jsx
   var { useEffect: useEffect17, useState: useState21 } = React;
@@ -9952,6 +9963,20 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     return `${d.toLocaleDateString("en-US", { weekday: "short" })} ${d.getMonth() + 1}/${d.getDate()}`;
   };
   var money2 = (n) => "$" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var MARK = {
+    deposited: { color: "#16a34a", icon: "\u2713", label: "Deposited" },
+    short: { color: "#d97706", icon: "!", label: "Short" },
+    partial: { color: "#d97706", icon: "!", label: "Part done" },
+    missing: { color: "#dc2626", icon: "\u2715", label: "Missing" },
+    nocash: { color: "#94a3b8", icon: "\u2013", label: "No cash" }
+  };
+  function StoreStatusCard({ th, store, dueDates }) {
+    const d = store.deposit, m = MARK[d.status];
+    const due = dueDates.map(dayLabel2).join(" + ");
+    const line = d.status === "deposited" ? `Deposited ${money2(d.amount)}` : d.status === "short" ? `Deposited ${money2(d.amount)}, ${money2(d.shortBy)} short` : d.status === "partial" ? `${(d.missingDays || []).map(dayLabel2).join(", ")} not deposited yet` : d.status === "nocash" ? "No cash sales" : "Not deposited yet";
+    const older = store.olderOpen || [];
+    return /* @__PURE__ */ React.createElement("div", { style: { background: th.card, border: `1px solid ${th.cardBorder}`, borderLeft: `4px solid ${m.color}`, borderRadius: 14, padding: "0.8rem 1rem", display: "grid", gap: "0.3rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, "Cash for ", due), /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, color: m.color } }, m.icon, " ", line), older.map((o) => /* @__PURE__ */ React.createElement("div", { key: o.date, style: { fontSize: "0.85rem", color: MARK.missing.color, fontWeight: 600 } }, dayLabel2(o.date), ": ", o.status === "short" ? `${money2(o.shortBy)} short` : "not deposited")));
+  }
   function DepositSlip({ th, onClose }) {
     const [ctx, setCtx] = useState23(null);
     const [pc, setPc] = useState23("");
@@ -9966,6 +9991,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const [confirmList, setConfirmList] = useState23(null);
     const [sent, setSent] = useState23([]);
     const fileRef = useRef8(null);
+    const galleryRef = useRef8(null);
     useEffect19(() => {
       call12({ action: "context" }).then(({ ok, body }) => {
         if (!ok) {
@@ -9980,12 +10006,23 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         }
       }).catch(() => setCtx({ error: "Could not load your stores. Check your connection." }));
     }, []);
+    useEffect19(() => {
+      if (step !== "store" && step !== "photo" || !sent.length) return;
+      call12({ action: "context" }).then(({ ok, body }) => {
+        if (ok) setCtx((c) => ({ ...c, stores: body.stores }));
+      }).catch(() => {
+      });
+    }, [step, sent.length]);
     const store = (ctx?.stores || []).find((s) => s.pc === pc);
     const field2 = { ...inp(th), fontSize: "1.05rem", padding: "0.7rem 0.85rem" };
     const label = { fontSize: "0.78rem", fontWeight: 700, color: th.muted, marginBottom: "0.3rem", display: "block" };
     const startPhoto = () => {
       setErr("");
       fileRef.current && fileRef.current.click();
+    };
+    const pickPhoto = () => {
+      setErr("");
+      galleryRef.current && galleryRef.current.click();
     };
     const onFile = async (e) => {
       const file = e.target.files && e.target.files[0];
@@ -10021,7 +10058,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       try {
         const { status, ok, body } = await call12({ action: "submit", pc, businessDates: days, draftKey, confirm: confirm2, ...form });
         if (status === 409 && body.needsConfirm) {
-          setConfirmList(body.existing || []);
+          setConfirmList({ existing: body.existing || [], otherStore: body.otherStore || [] });
           return;
         }
         if (!ok) throw new Error(body.error || "Could not submit. Try again.");
@@ -10047,20 +10084,28 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const toggleDay = (d) => setDays((ds) => ds.includes(d) ? ds.filter((x) => x !== d) : [...ds, d].sort());
     const tone = { ok: "#16a34a", warn: "#d97706", bad: "#dc2626" };
     const shell = { position: "fixed", inset: 0, zIndex: 80, background: th.bg, color: th.text, overflowY: "auto", fontFamily: "'Source Sans 3', sans-serif" };
-    return /* @__PURE__ */ React.createElement("div", { style: shell, className: "pcg-sheet" }, /* @__PURE__ */ React.createElement("input", { ref: fileRef, type: "file", accept: "image/*", capture: "environment", onChange: onFile, style: { display: "none" } }), /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 2, background: th.bg, borderBottom: `1px solid ${th.cardBorder}`, padding: "calc(env(safe-area-inset-top, 0px) + 0.75rem) 1rem 0.75rem", display: "flex", alignItems: "center", gap: "0.75rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: onClose, style: { background: "none", border: "none", color: O, fontWeight: 700, fontSize: "1rem", cursor: "pointer", padding: "0.3rem 0" } }, "\u2039 Back"), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.15rem" } }, "Deposit slip"), store && step !== "store" && /* @__PURE__ */ React.createElement("div", { style: { marginLeft: "auto", fontSize: "0.85rem", color: th.muted, textAlign: "right" } }, store.name)), /* @__PURE__ */ React.createElement("div", { style: { padding: "1rem", maxWidth: 520, margin: "0 auto", display: "grid", gap: "1rem", paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 2rem)" } }, ctx === null && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, textAlign: "center", padding: "2rem 0" } }, "Loading\u2026"), ctx?.error && /* @__PURE__ */ React.createElement("div", { style: { color: "#dc2626", textAlign: "center", padding: "2rem 0" } }, ctx.error), ctx && !ctx.error && !ctx.canSubmit && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, textAlign: "center", padding: "2rem 0" } }, "Deposit slips are not switched on for your account yet."), ctx && !ctx.error && ctx.canSubmit && (ctx.stores || []).length === 0 && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, textAlign: "center", padding: "2rem 0" } }, "No store is linked to your account. Ask IT to link one."), ctx?.canSubmit && step === "store" && (ctx.stores || []).length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "1rem", fontWeight: 700 } }, "Which store are you depositing for?"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: "0.5rem" } }, ctx.stores.map((s) => /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        key: s.pc,
-        onClick: () => {
-          setPc(s.pc);
-          setDays(ctx.defaultDates || []);
-          setStep("photo");
-        },
-        style: { textAlign: "left", background: th.card, border: `1px solid ${th.cardBorder}`, borderRadius: 14, padding: "0.9rem 1rem", color: th.text, cursor: "pointer", fontSize: "1rem" }
-      },
-      /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700 } }, s.name),
-      /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, "PC ", s.pc, " \xB7 District ", s.district)
-    )))), ctx?.canSubmit && step === "photo" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.95rem", color: th.muted, lineHeight: 1.45 } }, "Lay the bank's receipt slip flat in good light and take the photo straight on, with the printed line clear."), /* @__PURE__ */ React.createElement("button", { onClick: startPhoto, style: { ...btn(th), padding: "1.1rem", fontSize: "1.1rem", fontWeight: 800, borderRadius: 16 } }, "Take photo of the slip"), (ctx.stores || []).length > 1 && /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    return /* @__PURE__ */ React.createElement("div", { style: shell, className: "pcg-sheet" }, /* @__PURE__ */ React.createElement("input", { ref: fileRef, type: "file", accept: "image/*", capture: "environment", onChange: onFile, style: { display: "none" } }), /* @__PURE__ */ React.createElement("input", { ref: galleryRef, type: "file", accept: "image/*", onChange: onFile, style: { display: "none" } }), /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 2, background: th.bg, borderBottom: `1px solid ${th.cardBorder}`, padding: "calc(env(safe-area-inset-top, 0px) + 0.75rem) 1rem 0.75rem", display: "flex", alignItems: "center", gap: "0.75rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: onClose, style: { background: "none", border: "none", color: O, fontWeight: 700, fontSize: "1rem", cursor: "pointer", padding: "0.3rem 0" } }, "\u2039 Back"), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.15rem" } }, "Deposit slip"), store && step !== "store" && /* @__PURE__ */ React.createElement("div", { style: { marginLeft: "auto", fontSize: "0.85rem", color: th.muted, textAlign: "right" } }, store.name)), /* @__PURE__ */ React.createElement("div", { style: { padding: "1rem", maxWidth: 520, margin: "0 auto", display: "grid", gap: "1rem", paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 2rem)" } }, ctx === null && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, textAlign: "center", padding: "2rem 0" } }, "Loading\u2026"), ctx?.error && /* @__PURE__ */ React.createElement("div", { style: { color: "#dc2626", textAlign: "center", padding: "2rem 0" } }, ctx.error), ctx && !ctx.error && !ctx.canSubmit && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, textAlign: "center", padding: "2rem 0" } }, "Deposit slips are not switched on for your account yet."), ctx && !ctx.error && ctx.canSubmit && (ctx.stores || []).length === 0 && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, textAlign: "center", padding: "2rem 0" } }, "No store is linked to your account. Ask IT to link one."), ctx?.canSubmit && step === "store" && (ctx.stores || []).length > 0 && (() => {
+      const real = ctx.stores.filter((s) => s.pc !== "TEST" && s.deposit && s.deposit.status !== "nocash");
+      const done = real.filter((s) => s.deposit.status === "deposited").length;
+      const dueText = (ctx.defaultDates || []).map(dayLabel2).join(" + ");
+      return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "1rem", fontWeight: 700 } }, "Which store are you depositing for?"), real.length > 1 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.9rem", color: th.muted } }, "Cash for ", dueText, ": ", /* @__PURE__ */ React.createElement("b", { style: { color: done === real.length ? MARK.deposited.color : th.text } }, done, " of ", real.length, " deposited")), groupByDistrict(ctx.stores).map((g) => /* @__PURE__ */ React.createElement("div", { key: g.key, style: { display: "grid", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.78rem", fontWeight: 800, color: th.muted, marginTop: "0.4rem" } }, g.label), g.stores.map((s) => {
+        const m = s.deposit ? MARK[s.deposit.status] : null;
+        return /* @__PURE__ */ React.createElement(
+          "button",
+          {
+            key: s.pc,
+            onClick: () => {
+              setPc(s.pc);
+              setDays(ctx.defaultDates || []);
+              setStep("photo");
+            },
+            style: { textAlign: "left", background: th.card, border: `1px solid ${th.cardBorder}`, borderLeft: m ? `4px solid ${m.color}` : `1px solid ${th.cardBorder}`, borderRadius: 14, padding: "0.85rem 1rem", color: th.text, cursor: "pointer", fontSize: "1rem", display: "flex", alignItems: "center", gap: "0.75rem" }
+          },
+          /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700 } }, s.name), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, "PC ", s.pc)),
+          m && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "right", flexShrink: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.82rem", fontWeight: 800, color: m.color } }, m.icon, " ", m.label), s.deposit.status === "deposited" && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted } }, money2(s.deposit.amount)), s.deposit.status === "short" && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted } }, money2(s.deposit.shortBy), " short"), s.deposit.status === "partial" && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted } }, (s.deposit.missingDays || []).map(dayLabel2).join(", "), " missing"), (s.olderOpen || []).length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", fontWeight: 700, color: MARK.missing.color } }, "+ ", s.olderOpen.length, " older day", s.olderOpen.length > 1 ? "s" : "", " open"))
+        );
+      }))));
+    })(), ctx?.canSubmit && step === "photo" && /* @__PURE__ */ React.createElement(React.Fragment, null, store?.deposit && /* @__PURE__ */ React.createElement(StoreStatusCard, { th, store, dueDates: ctx.defaultDates || [] }), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.95rem", color: th.muted, lineHeight: 1.45 } }, "Lay the bank's receipt slip flat in good light and take the photo straight on, with the printed line clear. Already took it? Choose it from your photos."), /* @__PURE__ */ React.createElement("button", { onClick: startPhoto, style: { ...btn(th), padding: "1.1rem", fontSize: "1.1rem", fontWeight: 800, borderRadius: 16 } }, "Take photo of the slip"), /* @__PURE__ */ React.createElement("button", { onClick: pickPhoto, style: { ...btn(th, { background: th.card, color: th.text, border: `1px solid ${th.cardBorder}` }), padding: "0.95rem", fontSize: "1rem", fontWeight: 700, borderRadius: 16 } }, "Choose from photos"), (ctx.stores || []).length > 1 && /* @__PURE__ */ React.createElement("button", { onClick: () => {
       setPc("");
       setStep("store");
     }, style: { background: "none", border: "none", color: th.muted, cursor: "pointer", fontSize: "0.9rem" } }, "Pick a different store")), step === "reading" && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", padding: "2.5rem 0", color: th.muted } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "1.05rem", fontWeight: 700, color: th.text, marginBottom: "0.4rem" } }, "Reading the slip\u2026"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.9rem" } }, "This takes a few seconds.")), step === "check" && /* @__PURE__ */ React.createElement(React.Fragment, null, photo && /* @__PURE__ */ React.createElement("img", { src: photo, alt: "Deposit slip", style: { width: "100%", borderRadius: 12, border: `1px solid ${th.cardBorder}` } }), readNote && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.9rem", color: tone[readNote.tone], fontWeight: 600 } }, readNote.text), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Amount deposited"), /* @__PURE__ */ React.createElement("input", { inputMode: "decimal", value: form.amount, onChange: (e) => setForm((f) => ({ ...f, amount: e.target.value })), placeholder: "0.00", style: { ...field2, fontSize: "1.4rem", fontWeight: 800 } })), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.6rem" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Date on the slip"), /* @__PURE__ */ React.createElement("input", { type: "date", value: form.slipDate, max: ctx?.today, onChange: (e) => setForm((f) => ({ ...f, slipDate: e.target.value })), style: field2 })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Time on the slip"), /* @__PURE__ */ React.createElement("input", { type: "time", value: form.slipTime, onChange: (e) => setForm((f) => ({ ...f, slipTime: e.target.value })), style: field2 }))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Account (last 4)"), /* @__PURE__ */ React.createElement("input", { inputMode: "numeric", maxLength: 4, value: form.last4, onChange: (e) => setForm((f) => ({ ...f, last4: e.target.value.replace(/\D/g, "") })), style: field2 })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Which day's cash is this? Pick every day this deposit covers."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.45rem" } }, (ctx?.pickable || []).map((d) => {
@@ -10075,7 +10120,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         },
         dayLabel2(d)
       );
-    }))), confirmList && /* @__PURE__ */ React.createElement("div", { style: { background: "#d9770614", border: "1px solid #d9770666", borderRadius: 12, padding: "0.85rem 1rem", display: "grid", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, color: "#d97706" } }, "These days already have a slip:"), confirmList.map((x, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: "0.9rem" } }, money2(x.amount), " for ", (x.businessDates || []).map(dayLabel2).join(", "), x.by ? ` (sent by ${x.by})` : "")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.88rem", color: th.muted } }, "Submit this one too only if it's a separate deposit."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => submit(true), style: { ...btn(th), flex: 1, padding: "0.75rem" } }, busy ? "Sending\u2026" : "Submit this one too"), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => setConfirmList(null), style: { ...btn(th, { background: th.card, color: th.text, border: `1px solid ${th.cardBorder}` }), flex: 1, padding: "0.75rem" } }, "Go back"))), err && /* @__PURE__ */ React.createElement("div", { style: { color: "#dc2626", fontWeight: 600, fontSize: "0.92rem" } }, err), !confirmList && /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("button", { disabled: busy || !days.length, onClick: () => submit(false), style: { ...btn(th), padding: "1rem", fontSize: "1.05rem", fontWeight: 800, borderRadius: 14, opacity: busy || !days.length ? 0.6 : 1 } }, busy ? "Sending\u2026" : "Submit deposit"), /* @__PURE__ */ React.createElement("button", { onClick: startPhoto, style: { background: "none", border: "none", color: th.muted, cursor: "pointer", fontSize: "0.92rem" } }, "Retake photo"))), step === "done" && sent[0] && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { background: "#16a34a14", border: "1px solid #16a34a55", borderRadius: 14, padding: "1rem", textAlign: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "1.15rem", fontWeight: 800, color: "#16a34a" } }, "Sent to Finance"), /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.3rem" } }, money2(sent[0].amount), " \xB7 ", sent[0].store), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.88rem", color: th.muted } }, "Cash for ", (sent[0].businessDates || []).map(dayLabel2).join(", "))), /* @__PURE__ */ React.createElement("button", { onClick: anotherForStore, style: { ...btn(th), padding: "1rem", fontSize: "1.02rem", fontWeight: 800, borderRadius: 14 } }, "Add another deposit for this store"), (ctx?.stores || []).length > 1 && /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    }))), confirmList && /* @__PURE__ */ React.createElement("div", { style: { background: "#d9770614", border: "1px solid #d9770666", borderRadius: 12, padding: "0.85rem 1rem", display: "grid", gap: "0.5rem" } }, confirmList.otherStore.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, color: "#d97706" } }, "A slip with the same date, time and amount was sent for another store:"), confirmList.otherStore.map((x, i) => /* @__PURE__ */ React.createElement("div", { key: "o" + i, style: { fontSize: "0.9rem" } }, x.store, ": ", money2(x.amount), x.by ? ` (sent by ${x.by})` : "")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.88rem", color: th.muted } }, "One bank slip belongs to one store. Submit only if this is a different slip.")), confirmList.existing.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, color: "#d97706" } }, "These days already have a slip:"), confirmList.existing.map((x, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { fontSize: "0.9rem" } }, money2(x.amount), " for ", (x.businessDates || []).map(dayLabel2).join(", "), x.by ? ` (sent by ${x.by})` : "")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.88rem", color: th.muted } }, "Submit this one too only if it's a separate deposit.")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => submit(true), style: { ...btn(th), flex: 1, padding: "0.75rem" } }, busy ? "Sending\u2026" : "Submit this one too"), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => setConfirmList(null), style: { ...btn(th, { background: th.card, color: th.text, border: `1px solid ${th.cardBorder}` }), flex: 1, padding: "0.75rem" } }, "Go back"))), err && /* @__PURE__ */ React.createElement("div", { style: { color: "#dc2626", fontWeight: 600, fontSize: "0.92rem" } }, err), !confirmList && /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: "0.5rem" } }, /* @__PURE__ */ React.createElement("button", { disabled: busy || !days.length, onClick: () => submit(false), style: { ...btn(th), padding: "1rem", fontSize: "1.05rem", fontWeight: 800, borderRadius: 14, opacity: busy || !days.length ? 0.6 : 1 } }, busy ? "Sending\u2026" : "Submit deposit"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "center", gap: "1.25rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: startPhoto, style: { background: "none", border: "none", color: th.muted, cursor: "pointer", fontSize: "0.92rem" } }, "Retake photo"), /* @__PURE__ */ React.createElement("button", { onClick: pickPhoto, style: { background: "none", border: "none", color: th.muted, cursor: "pointer", fontSize: "0.92rem" } }, "Choose a different photo")))), step === "done" && sent[0] && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { background: "#16a34a14", border: "1px solid #16a34a55", borderRadius: 14, padding: "1rem", textAlign: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "1.15rem", fontWeight: 800, color: "#16a34a" } }, "Sent to Finance"), /* @__PURE__ */ React.createElement("div", { style: { marginTop: "0.3rem" } }, money2(sent[0].amount), " \xB7 ", sent[0].store), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.88rem", color: th.muted } }, "Cash for ", (sent[0].businessDates || []).map(dayLabel2).join(", "))), /* @__PURE__ */ React.createElement("button", { onClick: anotherForStore, style: { ...btn(th), padding: "1rem", fontSize: "1.02rem", fontWeight: 800, borderRadius: 14 } }, "Add another deposit for this store"), (ctx?.stores || []).length > 1 && /* @__PURE__ */ React.createElement("button", { onClick: () => {
       anotherForStore();
       setPc("");
       setStep("store");
@@ -39311,7 +39356,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.89";
+  var APP_VERSION = "v23.92";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {

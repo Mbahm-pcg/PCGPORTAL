@@ -1,6 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dueDateFor, businessDatesDueOn, evaluate, escalates, summaryEmail, reminderEmail } from './deposit-watch.mjs';
+import { dueDateFor, businessDatesDueOn, evaluate, escalates, summaryEmail, reminderEmail, bankHoliday, bankHolidays } from './deposit-watch.mjs';
+import { defaultBusinessDates } from './deposit-slips.mjs';
+
+test('bank holidays move the due date (v23.92)', () => {
+  assert.equal(bankHoliday('2026-12-25'), 'Christmas');
+  assert.equal(bankHoliday('2026-11-26'), 'Thanksgiving');
+  assert.equal(bankHoliday('2027-01-18'), 'Martin Luther King Jr. Day');
+  assert.equal(bankHoliday('2026-05-25'), 'Memorial Day');
+  assert.equal(bankHoliday('2027-07-05'), 'Independence Day'); // 7/4/2027 is a Sunday → Monday
+  assert.equal(bankHolidays(2027).size, 11);
+  // Christmas 2026 is a Friday: Thursday's and Friday's cash are both due Saturday 12/26
+  assert.equal(dueDateFor('2026-12-24'), '2026-12-26');
+  assert.deepEqual(businessDatesDueOn('2026-12-25'), []);
+  assert.deepEqual(businessDatesDueOn('2026-12-26'), ['2026-12-24', '2026-12-25']);
+  // New Year's 2027 is a Friday too; MLK Monday 1/18/2027: Sat + Sun + Mon cash due Tuesday
+  assert.deepEqual(businessDatesDueOn('2027-01-19'), ['2027-01-16', '2027-01-17', '2027-01-18']);
+  assert.deepEqual(defaultBusinessDates('2027-01-19'), ['2027-01-16', '2027-01-17', '2027-01-18']);
+  assert.deepEqual(defaultBusinessDates('2026-12-25'), ['2026-12-24']); // bank closed: yesterday
+});
+
+test('an open short never drops off (lookback null)', () => {
+  const stores = [{ pc: '1', name: 'A' }];
+  const posCash = new Map([['1|2026-10-01', 100]]);
+  const items = evaluate({ stores, today: '2026-12-14', startDate: '2026-10-01', lookbackDays: null, posCash, slips: [{ pc: '1', businessDates: ['2026-10-01'], amount: 90 }] });
+  const it = items.find(i => i.date === '2026-10-01');
+  assert.equal(it.status, 'short');
+  assert.equal(it.shortBy, 10);
+});
 
 // 2026-12-11 is a Friday, 12-12 Saturday, 12-13 Sunday, 12-14 Monday.
 test('due date: next day, Saturday and Sunday cash due Monday', () => {

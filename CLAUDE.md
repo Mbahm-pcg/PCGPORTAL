@@ -245,6 +245,15 @@ netlify/functions/
                                 default 0AHbX-c7Av5eWUk9PVA; store → month), on submit and caught up by the 8 PM run
                                 (_shared/deposit-drive.mjs; tagged, never twice). Removed slip → Drive copy renamed "REMOVED - …".
                                 The service account must be a member (Content manager) of that Shared Drive.
+                                v23.90: phone store list grouped by district with a mark per store for the cash day(s) due
+                                (green Deposited / amber Short or Part done / red Missing; `storeDepositStatus`), POS from the
+                                8 PM cache only. exec/IT also get a "Test store" (pc TEST, not in STORES).
+                                v23.91: "Choose from photos" beside the camera. v23.92: bank holidays (Fed calendar,
+                                `bankHoliday`) move the due day; open missing/short days never drop off (from start date,
+                                no 14-day limit); same photo (sha256 `photo_hash`) or same slip sequence at another store
+                                refused, same date+time+amount at another store asks to confirm; older open days shown on
+                                the phone list + a status card on the photo step; a store with no leader email → escalation
+                                list from day one.
   # ── Violation Notice signing flow (v23.79–86) ──
   violation-notice.mjs / violation-sign.mjs — manager/DM/DO → HR approves ('awaiting_employee') → employee signs
                                 → Drive. Employee doesn't sign (3 days after approval, "I don't want to sign" on the
