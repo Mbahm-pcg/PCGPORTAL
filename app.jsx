@@ -25,7 +25,6 @@ import { merge3 } from './src/cloud-merge.mjs';
 import { sundayOf } from './src/labor-week.mjs';
 import { pathForTab, tabForPath } from './src/routes.mjs';
 import { RemoteSignPage } from './src/remote-sign-ui.jsx';
-import { JoyLeaderboard, JoyMobileTile } from './src/joy-leaderboard-ui.jsx';
 import { isDirector, parseDistricts } from './src/director-scope.mjs';
 import { IN_IOS_APP } from './src/native-app.mjs';
 import { portalLogin, portalLoginGoogle, portalLoginGoogleAccess, authHeader, portalChangePassword, portalLogout, portalValidate, portalRevokeSessions, portalMe, getSessionToken, webauthnAvailable, webauthnRegister, webauthnList, webauthnDelete, webauthnLogin, webauthnDeviceEnrolled, webauthnDeviceDeclined, markWebauthnDeviceDeclined } from './src/portal-auth.mjs';
@@ -31874,8 +31873,7 @@ function ManagerEmbeddableView({ user, stores, th, dark, toggleDark, salesWeeks,
           )}
         </div>
 
-        {/* v22.75: Joy in Childhood — today + this month for this store (scoped server-side) */}
-        <Guard name="mgr-joy" fallback={null}><JoyMobileTile cardStyle={mBig} mono={mMono} display={mDisp} muted={mMut} secondary={mSec} /></Guard>
+        {/* v23.93: Joy in Childhood tile removed for everyone (user, 2026-12-15). */}
 
         {/* Open CAPs — Field Ops corrective actions still owed on this store */}
         <div style={{ ...mBig, padding: "1rem 1.05rem" }}>
@@ -32024,7 +32022,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.92";
+const APP_VERSION = "v23.93";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -36250,8 +36248,7 @@ function SimpleDashboard({ user, th, todos, stores, projects, announcements, set
         })}
       </div>
 
-      {/* v22.75: Joy in Childhood leaderboard — one day at a time (opens on today, ‹ › to step), scoped server-side (manager: own store, DM/Director: their districts, exec/IT/office: all, top 5 + show all). */}
-      <Guard name="dash-joy" fallback={null}><JoyLeaderboard th={th} isMobile={isMobile} /></Guard>
+      {/* v23.93: Joy in Childhood leaderboard removed for everyone (user, 2026-12-15). */}
 
       {/* Opportunities + Quick actions */}
       <div style={{ display: 'grid', gridTemplateColumns: isMobile || !isExecIT ? 'minmax(0, 1fr)' : 'minmax(0, 3fr) minmax(0, 2fr)', gap: '1.1rem', alignItems: 'stretch' }}>
@@ -47919,9 +47916,7 @@ function MobileAnalystShell({ user, th, dark, onLogout, stores, announcements, a
               </div>
             )}
 
-            {/* ── v22.76: Joy in Childhood leaderboard on the phone home (DM: their district; exec/IT: all,
-                 top 5 + show all — scoped server-side by joy.mjs). Same card as the desktop dashboard. ── */}
-            <div style={{ marginTop: 14 }}><Guard name="mobile-joy" fallback={null}><JoyLeaderboard th={th} isMobile={true} /></Guard></div>
+            {/* v23.93: Joy in Childhood leaderboard removed for everyone (user, 2026-12-15). */}
 
             {/* ── Needs Action: task compliance (missed/overdue checks) — DM only.
                  For exec/IT this spans every district and became a long scroll. ── */}
