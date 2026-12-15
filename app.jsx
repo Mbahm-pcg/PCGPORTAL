@@ -47,6 +47,8 @@ import { REPORT_DELETED_KEY, deletedIds } from './src/report-index.mjs';
 import { makeRenditions, readTakenAt, saveReportCaptions, sha256Hex, fetchPhotoLinks, FULL_WIDTH, FULL_QUALITY, uploadReportPhoto, removeReportPhotos, uploadReportPdf, scaleImageDataUrl, runLimited, UPLOAD_CONCURRENCY, MED_WIDTH, MED_QUALITY } from './src/report-photo-upload.mjs';
 import { CashManagement } from './src/screens/CashManagement.jsx';
 import { DepositSlip } from './src/screens/DepositSlip.jsx';
+import { WhatsNewPopup } from './src/screens/WhatsNew.jsx';
+import { WHATS_NEW, pendingRelease, releasesAsAnnouncements } from './src/whats-new.mjs';
 import { AdminDeals } from './src/screens/AdminDeals.jsx';
 import { TipsReportBuilder } from './src/screens/TipsReportBuilder.jsx';
 import { DistrictAlignmentTool } from './src/screens/DistrictAlignmentTool.jsx';
@@ -21252,7 +21254,7 @@ function AdminSettings({ globalNotifyEmails, setGlobalNotifyEmails, ticketNotify
 
       {/* Announcement Acknowledgments */}
       <div style={{ marginTop: "1.25rem" }}>
-        <AnnouncementAcksSection th={th} users={users || []} announcements={announcements} accent="#FF671F" />
+        <AnnouncementAcksSection th={th} users={users || []} announcements={[...(announcements || []), ...releasesAsAnnouncements(WHATS_NEW)]} accent="#FF671F" />
       </div>
 
       {/* Expense Log moved → Finance group, its own tab (exec/IT only) */}
@@ -32022,7 +32024,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.93";
+const APP_VERSION = "v23.96";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -51644,6 +51646,7 @@ function PCGPortal() {
   const [annGateQueue, setAnnGateQueue] = useState([]);
   const [annGateIdx, setAnnGateIdx] = useState(0);
   const [annGateDone, setAnnGateDone] = useState(false);
+  const [whatsNewSeen, setWhatsNewSeen] = useState({}); // v23.94: releases acknowledged this session
   // v22.92 Terms of Use: asked once per TERMS_VERSION after sign-in ('checking' | 'needed' | 'ok').
   // Shared tablets / kiosks are never asked; if the check can't reach the server the Portal opens.
   const [termsState, setTermsState] = useState('checking');
@@ -53529,6 +53532,31 @@ function PCGPortal() {
     const handleAnnNext = () => { ackAnn(annGateQueue[annGateIdx].id); setAnnGateIdx(i => i + 1); };
     const handleAnnDone = () => { ackAnn(annGateQueue[annGateIdx].id); setAnnGateDone(true); };
     return <AnnouncementGate anns={annGateQueue} idx={annGateIdx} onNext={handleAnnNext} onDone={handleAnnDone} th={th} />;
+  }
+
+  // ── What's new (v23.94) ────────────────────────────────────────────────────
+  // After the announcement gate: a short slide preview of what was added for this person's role,
+  // acknowledged on the last slide. Remembered per account (cloud dismissed map, like announcements),
+  // on this device, and recorded for Admin › Announcement Acknowledgments. ?whatsnew=1 shows it again.
+  if (!isSharedDeviceType(user.userType) && !String(user.userType || '').startsWith('kiosk')) {
+    const forceWn = (() => { try { return new URLSearchParams(window.location.search).has('whatsnew'); } catch { return false; } })();
+    const wnAcked = (id) => {
+      if (whatsNewSeen[id]) return true;
+      if (forceWn) return false;
+      if (announcementsDismissed?.[`${user.id}_whatsnew_${id}`]) return true;
+      try { return !!localStorage.getItem(`pcg_ann_ack_${user.id}_whatsnew_${id}`); } catch { return false; }
+    };
+    const wn = pendingRelease(WHATS_NEW, { role: user.userType, today: new Date().toISOString().slice(0, 10), isAcked: wnAcked, flags: { depositSlip: canDepositSlip } });
+    if (wn) {
+      const ackWn = () => {
+        const annId = `whatsnew_${wn.id}`;
+        try { localStorage.setItem(`pcg_ann_ack_${user.id}_${annId}`, '1'); } catch {}
+        recordAnnAck(annId, user);
+        setAnnouncementsDismissed(prev => ({ ...prev, [`${user.id}_${annId}`]: true }));
+        setWhatsNewSeen(prev => ({ ...prev, [wn.id]: true }));
+      };
+      return <WhatsNewPopup th={th} release={wn} onAcknowledge={ackWn} />;
+    }
   }
 
   if (user.userType === "maintenance" && isMobile && !preferFullPortal) {

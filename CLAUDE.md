@@ -577,6 +577,15 @@ on the server; store managers, DMs and office staff get nothing). Replaces Occup
 4. Commit **both** the JSX source and the regenerated `app.js`
 5. `npx netlify deploy --prod`
 
+### "What's new" pop-up (v23.94) — update it with every push people will notice
+After sign-in, each person gets a few slides of what was added **for their role** and taps "Got it" on the last one
+(`src/whats-new.mjs` = content + rules, `src/screens/WhatsNew.jsx` = pop-up + drawn previews in `ART`). The user's
+choice: Claude writes a new release (newest first in `WHATS_NEW`) with each push that adds something users will see —
+plain words, no version numbers, each slide's `roles` set so nobody sees what isn't theirs (e.g. never show managers a
+feature still switched off for them in the Access Matrix). Never change a shipped release's `id` (acks are keyed on it).
+Acks: localStorage + cloud dismissed map + ann-ack `whatsnew_<id>`, listed in Admin › Announcement Acknowledgments.
+Releases older than 30 days are never shown. `?whatsnew=1` shows it again (to check it on a preview).
+
 ### Version Bumping
 **Always increment `APP_VERSION`** (in `app.jsx`) on every code change. It feeds both the sidebar footer and the Admin · System "Portal version / live build" field, so they stay in sync.
 
