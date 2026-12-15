@@ -9835,6 +9835,10 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     const older = store.olderOpen || [];
     return /* @__PURE__ */ React.createElement("div", { style: { background: th.card, border: `1px solid ${th.cardBorder}`, borderLeft: `4px solid ${m.color}`, borderRadius: 14, padding: "0.8rem 1rem", display: "grid", gap: "0.3rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, "Cash for ", due), /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 800, color: m.color } }, m.icon, " ", line), older.map((o) => /* @__PURE__ */ React.createElement("div", { key: o.date, style: { fontSize: "0.85rem", color: MARK.missing.color, fontWeight: 600 } }, dayLabel(o.date), ": ", o.status === "short" ? `${money2(o.shortBy)} short` : "not deposited")));
   }
+  function firstOpenDay(ctx, store, sent) {
+    const open = (store?.openDays || []).filter((d) => !(sent || []).some((x) => String(x.pc) === String(store.pc) && (x.businessDates || []).includes(d)));
+    return [open[0] || (ctx?.defaultDates || [])[0]].filter(Boolean);
+  }
   function DepositSlip({ th, onClose }) {
     const [ctx, setCtx] = useState22(null);
     const [pc, setPc] = useState22("");
@@ -9857,9 +9861,10 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
           return;
         }
         setCtx(body);
-        setDays(body.defaultDates || []);
+        setDays((body.defaultDates || []).slice(0, 1));
         if ((body.stores || []).length === 1) {
           setPc(body.stores[0].pc);
+          setDays(firstOpenDay(body, body.stores[0], []));
           setStep("photo");
         }
       }).catch(() => setCtx({ error: "Could not load your stores. Check your connection." }));
@@ -9936,10 +9941,10 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
       setConfirmList(null);
       setErr("");
       setForm({ amount: "", slipDate: "", slipTime: "", last4: "", sequence: "" });
-      setDays([]);
+      setDays(firstOpenDay(ctx, store, sent));
       setStep("photo");
     };
-    const toggleDay = (d) => setDays((ds) => ds.includes(d) ? ds.filter((x) => x !== d) : [...ds, d].sort());
+    const toggleDay = (d) => setDays([d]);
     const tone = { ok: "#16a34a", warn: "#d97706", bad: "#dc2626" };
     const shell = { position: "fixed", inset: 0, zIndex: 80, background: th.bg, color: th.text, overflowY: "auto", fontFamily: "'Source Sans 3', sans-serif" };
     return /* @__PURE__ */ React.createElement("div", { style: shell, className: "pcg-sheet" }, /* @__PURE__ */ React.createElement("input", { ref: fileRef, type: "file", accept: "image/*", capture: "environment", onChange: onFile, style: { display: "none" } }), /* @__PURE__ */ React.createElement("input", { ref: galleryRef, type: "file", accept: "image/*", onChange: onFile, style: { display: "none" } }), /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 2, background: th.bg, borderBottom: `1px solid ${th.cardBorder}`, padding: "calc(env(safe-area-inset-top, 0px) + 0.75rem) 1rem 0.75rem", display: "flex", alignItems: "center", gap: "0.75rem" } }, /* @__PURE__ */ React.createElement("button", { onClick: onClose, style: { background: "none", border: "none", color: O, fontWeight: 700, fontSize: "1rem", cursor: "pointer", padding: "0.3rem 0" } }, "\u2039 Back"), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.15rem" } }, "Deposit slip"), store && step !== "store" && /* @__PURE__ */ React.createElement("div", { style: { marginLeft: "auto", fontSize: "0.85rem", color: th.muted, textAlign: "right" } }, store.name)), /* @__PURE__ */ React.createElement("div", { style: { padding: "1rem", maxWidth: 520, margin: "0 auto", display: "grid", gap: "1rem", paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 2rem)" } }, ctx === null && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, textAlign: "center", padding: "2rem 0" } }, "Loading\u2026"), ctx?.error && /* @__PURE__ */ React.createElement("div", { style: { color: "#dc2626", textAlign: "center", padding: "2rem 0" } }, ctx.error), ctx && !ctx.error && !ctx.canSubmit && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, textAlign: "center", padding: "2rem 0" } }, "Deposit slips are not switched on for your account yet."), ctx && !ctx.error && ctx.canSubmit && (ctx.stores || []).length === 0 && /* @__PURE__ */ React.createElement("div", { style: { color: th.muted, textAlign: "center", padding: "2rem 0" } }, "No store is linked to your account. Ask IT to link one."), ctx?.canSubmit && step === "store" && (ctx.stores || []).length > 0 && (() => {
@@ -9954,7 +9959,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
             key: s.pc,
             onClick: () => {
               setPc(s.pc);
-              setDays(ctx.defaultDates || []);
+              setDays(firstOpenDay(ctx, s, sent));
               setStep("photo");
             },
             style: { textAlign: "left", background: th.card, border: `1px solid ${th.cardBorder}`, borderLeft: m ? `4px solid ${m.color}` : `1px solid ${th.cardBorder}`, borderRadius: 14, padding: "0.85rem 1rem", color: th.text, cursor: "pointer", fontSize: "1rem", display: "flex", alignItems: "center", gap: "0.75rem" }
@@ -9966,7 +9971,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     })(), ctx?.canSubmit && step === "photo" && /* @__PURE__ */ React.createElement(React.Fragment, null, store?.deposit && /* @__PURE__ */ React.createElement(StoreStatusCard, { th, store, dueDates: ctx.defaultDates || [] }), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.95rem", color: th.muted, lineHeight: 1.45 } }, "Lay the bank's receipt slip flat in good light and take the photo straight on, with the printed line clear. Already took it? Choose it from your photos."), /* @__PURE__ */ React.createElement("button", { onClick: startPhoto, style: { ...btn(th), padding: "1.1rem", fontSize: "1.1rem", fontWeight: 800, borderRadius: 16 } }, "Take photo of the slip"), /* @__PURE__ */ React.createElement("button", { onClick: pickPhoto, style: { ...btn(th, { background: th.card, color: th.text, border: `1px solid ${th.cardBorder}` }), padding: "0.95rem", fontSize: "1rem", fontWeight: 700, borderRadius: 16 } }, "Choose from photos"), (ctx.stores || []).length > 1 && /* @__PURE__ */ React.createElement("button", { onClick: () => {
       setPc("");
       setStep("store");
-    }, style: { background: "none", border: "none", color: th.muted, cursor: "pointer", fontSize: "0.9rem" } }, "Pick a different store")), step === "reading" && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", padding: "2.5rem 0", color: th.muted } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "1.05rem", fontWeight: 700, color: th.text, marginBottom: "0.4rem" } }, "Reading the slip\u2026"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.9rem" } }, "This takes a few seconds.")), step === "check" && /* @__PURE__ */ React.createElement(React.Fragment, null, photo && /* @__PURE__ */ React.createElement("img", { src: photo, alt: "Deposit slip", style: { width: "100%", borderRadius: 12, border: `1px solid ${th.cardBorder}` } }), readNote && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.9rem", color: tone[readNote.tone], fontWeight: 600 } }, readNote.text), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Amount deposited"), /* @__PURE__ */ React.createElement("input", { inputMode: "decimal", value: form.amount, onChange: (e) => setForm((f) => ({ ...f, amount: e.target.value })), placeholder: "0.00", style: { ...field2, fontSize: "1.4rem", fontWeight: 800 } })), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.6rem" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Date on the slip"), /* @__PURE__ */ React.createElement("input", { type: "date", value: form.slipDate, max: ctx?.today, onChange: (e) => setForm((f) => ({ ...f, slipDate: e.target.value })), style: field2 })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Time on the slip"), /* @__PURE__ */ React.createElement("input", { type: "time", value: form.slipTime, onChange: (e) => setForm((f) => ({ ...f, slipTime: e.target.value })), style: field2 }))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Account (last 4)"), /* @__PURE__ */ React.createElement("input", { inputMode: "numeric", maxLength: 4, value: form.last4, onChange: (e) => setForm((f) => ({ ...f, last4: e.target.value.replace(/\D/g, "") })), style: field2 })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Which day's cash is this? Pick every day this deposit covers."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.45rem" } }, (ctx?.pickable || []).map((d) => {
+    }, style: { background: "none", border: "none", color: th.muted, cursor: "pointer", fontSize: "0.9rem" } }, "Pick a different store")), step === "reading" && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", padding: "2.5rem 0", color: th.muted } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "1.05rem", fontWeight: 700, color: th.text, marginBottom: "0.4rem" } }, "Reading the slip\u2026"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.9rem" } }, "This takes a few seconds.")), step === "check" && /* @__PURE__ */ React.createElement(React.Fragment, null, photo && /* @__PURE__ */ React.createElement("img", { src: photo, alt: "Deposit slip", style: { width: "100%", borderRadius: 12, border: `1px solid ${th.cardBorder}` } }), readNote && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.9rem", color: tone[readNote.tone], fontWeight: 600 } }, readNote.text), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Amount deposited"), /* @__PURE__ */ React.createElement("input", { inputMode: "decimal", value: form.amount, onChange: (e) => setForm((f) => ({ ...f, amount: e.target.value })), placeholder: "0.00", style: { ...field2, fontSize: "1.4rem", fontWeight: 800 } })), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.6rem" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Date on the slip"), /* @__PURE__ */ React.createElement("input", { type: "date", value: form.slipDate, max: ctx?.today, onChange: (e) => setForm((f) => ({ ...f, slipDate: e.target.value })), style: field2 })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Time on the slip"), /* @__PURE__ */ React.createElement("input", { type: "time", value: form.slipTime, onChange: (e) => setForm((f) => ({ ...f, slipTime: e.target.value })), style: field2 }))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Account (last 4)"), /* @__PURE__ */ React.createElement("input", { inputMode: "numeric", maxLength: 4, value: form.last4, onChange: (e) => setForm((f) => ({ ...f, last4: e.target.value.replace(/\D/g, "") })), style: field2 })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: label }, "Which day's cash is this slip for? Each day is its own deposit."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "0.45rem" } }, (ctx?.pickable || []).map((d) => {
       const on = days.includes(d);
       return /* @__PURE__ */ React.createElement(
         "button",
@@ -10003,7 +10008,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     // ── Deposit slip how-to (managers / DMs / DOs) ──
     depositOpen: ({ th }) => /* @__PURE__ */ React.createElement(Frame, { th }, /* @__PURE__ */ React.createElement("div", { style: { margin: "0 auto", width: 170, borderRadius: 22, border: `2px solid ${th.cardBorder}`, background: th.card, padding: "0.7rem 0.6rem 0.5rem", display: "grid", gap: "0.4rem" } }, /* @__PURE__ */ React.createElement("div", { style: { height: 8, width: "60%", borderRadius: 4, background: th.cardBorder } }), /* @__PURE__ */ React.createElement("div", { style: { height: 34, borderRadius: 8, background: th.dark ? "#1b2330" : "#efe9e2" } }), /* @__PURE__ */ React.createElement("div", { style: { height: 22, borderRadius: 8, background: th.dark ? "#1b2330" : "#efe9e2" } }), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4, marginTop: 4, borderTop: `1px solid ${th.cardBorder}`, paddingTop: 6 } }, ["Home", "Deposit", "More"].map((t) => /* @__PURE__ */ React.createElement("div", { key: t, style: { textAlign: "center", fontSize: "0.62rem", fontWeight: 800, padding: "0.3rem 0", borderRadius: 7, color: t === "Deposit" ? "#fff" : th.muted, background: t === "Deposit" ? O : "transparent", boxShadow: t === "Deposit" ? `0 0 0 4px ${O}33` : "none" } }, t))))),
     depositPhoto: ({ th }) => /* @__PURE__ */ React.createElement(Frame, { th }, /* @__PURE__ */ React.createElement("div", { style: { position: "relative", margin: "0 auto", width: 200, height: 120, borderRadius: 12, background: th.dark ? "#1b2330" : "#e9e3db", display: "flex", alignItems: "center", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { width: 92, background: "#fff", borderRadius: 4, padding: "8px 7px", boxShadow: "0 4px 12px rgba(0,0,0,0.18)", display: "grid", gap: 4 } }, /* @__PURE__ */ React.createElement("div", { style: { height: 4, background: "#cfcfcf", borderRadius: 2 } }), /* @__PURE__ */ React.createElement("div", { style: { height: 4, width: "70%", background: "#cfcfcf", borderRadius: 2 } }), /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "monospace", fontSize: 9, color: "#333", fontWeight: 700 } }, "DEP $922.78"), /* @__PURE__ */ React.createElement("div", { style: { height: 4, width: "50%", background: "#cfcfcf", borderRadius: 2 } })), [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => /* @__PURE__ */ React.createElement("div", { key: `${x}${y}`, style: { position: "absolute", [x ? "right" : "left"]: 10, [y ? "bottom" : "top"]: 10, width: 18, height: 18, borderColor: O, borderStyle: "solid", borderWidth: 0, [y ? "borderBottomWidth" : "borderTopWidth"]: 3, [x ? "borderRightWidth" : "borderLeftWidth"]: 3 } }))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.4rem", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { padding: "0.35rem 0.8rem", borderRadius: 10, fontSize: "0.74rem", fontWeight: 800, background: O, color: "#fff" } }, "Take photo"), /* @__PURE__ */ React.createElement("span", { style: { padding: "0.35rem 0.8rem", borderRadius: 10, fontSize: "0.74rem", fontWeight: 700, background: th.card, color: th.text, border: `1px solid ${th.cardBorder}` } }, "Choose from photos"))),
-    depositCheck: ({ th }) => /* @__PURE__ */ React.createElement(Frame, { th }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted, fontWeight: 700 } }, "Amount deposited"), /* @__PURE__ */ React.createElement("div", { style: { background: th.card, border: `1px solid ${th.cardBorder}`, borderRadius: 10, padding: "0.45rem 0.7rem", fontSize: "1.25rem", fontWeight: 900, color: th.text } }, "$922.78"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.35rem", flexWrap: "wrap" } }, [["Sat 12/12", true], ["Sun 12/13", true], ["Fri 12/11", false]].map(([d, on]) => /* @__PURE__ */ React.createElement("span", { key: d, style: { padding: "0.3rem 0.65rem", borderRadius: 999, fontSize: "0.72rem", fontWeight: on ? 800 : 600, border: `1.5px solid ${on ? O : th.cardBorder}`, background: on ? `${O}1f` : th.card, color: on ? O : th.text } }, d))), /* @__PURE__ */ React.createElement("div", { style: { background: O, color: "#fff", borderRadius: 10, padding: "0.5rem", textAlign: "center", fontWeight: 800, fontSize: "0.85rem" } }, "Submit deposit")),
+    depositCheck: ({ th }) => /* @__PURE__ */ React.createElement(Frame, { th }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted, fontWeight: 700 } }, "Amount deposited"), /* @__PURE__ */ React.createElement("div", { style: { background: th.card, border: `1px solid ${th.cardBorder}`, borderRadius: 10, padding: "0.45rem 0.7rem", fontSize: "1.25rem", fontWeight: 900, color: th.text } }, "$922.78"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.35rem", flexWrap: "wrap" } }, [["Sat 12/12", true], ["Sun 12/13", false], ["Fri 12/11", false]].map(([d, on]) => /* @__PURE__ */ React.createElement("span", { key: d, style: { padding: "0.3rem 0.65rem", borderRadius: 999, fontSize: "0.72rem", fontWeight: on ? 800 : 600, border: `1.5px solid ${on ? O : th.cardBorder}`, background: on ? `${O}1f` : th.card, color: on ? O : th.text } }, d))), /* @__PURE__ */ React.createElement("div", { style: { background: O, color: "#fff", borderRadius: 10, padding: "0.5rem", textAlign: "center", fontWeight: 800, fontSize: "0.85rem" } }, "Submit deposit")),
     depositStores: ({ th }) => /* @__PURE__ */ React.createElement(Frame, { th }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted, fontWeight: 800 } }, "District 3"), [["Store A", GREEN, "\u2713 Deposited"], ["Store B", AMBER, "! Short"], ["Store C", RED, "\u2715 Missing"]].map(([n, c, t]) => /* @__PURE__ */ React.createElement(Chip, { key: n, th, color: c }, /* @__PURE__ */ React.createElement("span", null, n), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "0.76rem", color: c, fontWeight: 800 } }, t)))),
     depositEmail: ({ th }) => /* @__PURE__ */ React.createElement(Frame, { th }, /* @__PURE__ */ React.createElement("div", { style: { background: th.card, border: `1px solid ${th.cardBorder}`, borderRadius: 12, padding: "0.75rem 0.85rem", display: "grid", gap: "0.35rem" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted, fontWeight: 700 } }, "8:00 PM \xB7 Deposits"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.86rem", fontWeight: 800, color: th.text } }, "40 deposited \xB7 ", /* @__PURE__ */ React.createElement("span", { style: { color: RED } }, "3 missing"), " \xB7 ", /* @__PURE__ */ React.createElement("span", { style: { color: AMBER } }, "2 short")), /* @__PURE__ */ React.createElement("div", { style: { height: 6, borderRadius: 3, background: th.cardBorder, overflow: "hidden", display: "flex" } }, /* @__PURE__ */ React.createElement("div", { style: { width: "89%", background: GREEN } }), /* @__PURE__ */ React.createElement("div", { style: { width: "7%", background: RED } }), /* @__PURE__ */ React.createElement("div", { style: { width: "4%", background: AMBER } }))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "0.35rem", justifyContent: "center" } }, ["Off", "Test", "Live"].map((m, i) => /* @__PURE__ */ React.createElement("span", { key: m, style: { padding: "0.3rem 0.8rem", borderRadius: 999, fontSize: "0.74rem", fontWeight: 800, background: i === 0 ? O : th.card, color: i === 0 ? "#fff" : th.muted, border: `1px solid ${i === 0 ? O : th.cardBorder}` } }, m))))
   };
@@ -10075,7 +10080,7 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
         },
         {
           title: "Check the numbers and submit",
-          text: "The amount, date and time are read from the slip for you. Check them against the slip, make sure the right cash day is picked, and tap Submit.",
+          text: "The amount, date and time are read from the slip for you. Check them against the slip, pick the cash day it's for, and tap Submit. Each day's cash is its own deposit: on Monday, send Saturday's slip, then Sunday's.",
           roles: LEADERS,
           when: "depositSlip",
           art: "depositCheck"
@@ -39373,7 +39378,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v23.96";
+  var APP_VERSION = "v23.98";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
@@ -53665,13 +53670,15 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       return /* @__PURE__ */ React.createElement(AnnouncementGate, { anns: annGateQueue, idx: annGateIdx, onNext: handleAnnNext, onDone: handleAnnDone, th });
     }
     if (!isSharedDeviceType(user.userType) && !String(user.userType || "").startsWith("kiosk")) {
-      const forceWn = (() => {
+      const wnParams = (() => {
         try {
-          return new URLSearchParams(window.location.search).has("whatsnew");
+          return new URLSearchParams(window.location.search);
         } catch {
-          return false;
+          return new URLSearchParams();
         }
       })();
+      const forceWn = wnParams.has("whatsnew");
+      const wnAs = isFullAdmin(user) && ["manager", "dm", "director", "office_staff"].includes(wnParams.get("whatsnew")) ? wnParams.get("whatsnew") : null;
       const wnAcked = (id) => {
         if (whatsNewSeen[id]) return true;
         if (forceWn) return false;
@@ -53682,9 +53689,13 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
           return false;
         }
       };
-      const wn = pendingRelease(WHATS_NEW, { role: user.userType, today: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), isAcked: wnAcked, flags: { depositSlip: canDepositSlip } });
+      const wn = pendingRelease(WHATS_NEW, { role: wnAs || user.userType, today: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), isAcked: wnAcked, flags: { depositSlip: wnAs ? true : canDepositSlip } });
       if (wn) {
         const ackWn = () => {
+          if (wnAs) {
+            setWhatsNewSeen((prev) => ({ ...prev, [wn.id]: true }));
+            return;
+          }
           const annId = `whatsnew_${wn.id}`;
           try {
             localStorage.setItem(`pcg_ann_ack_${user.id}_${annId}`, "1");

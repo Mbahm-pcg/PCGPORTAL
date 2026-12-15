@@ -42,7 +42,7 @@ export const WHATS_NEW = [
       },
       {
         title: 'Check the numbers and submit',
-        text: 'The amount, date and time are read from the slip for you. Check them against the slip, make sure the right cash day is picked, and tap Submit.',
+        text: "The amount, date and time are read from the slip for you. Check them against the slip, pick the cash day it's for, and tap Submit. Each day's cash is its own deposit: on Monday, send Saturday's slip, then Sunday's.",
         roles: LEADERS, when: 'depositSlip', art: 'depositCheck',
       },
       {

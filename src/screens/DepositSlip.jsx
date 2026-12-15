@@ -74,6 +74,13 @@ function StoreStatusCard({ th, store, dueDates }) {
   );
 }
 
+// v23.98: the cash day to suggest — the oldest due day this store still has no slip for (including
+// slips sent in this session); otherwise the first due day.
+function firstOpenDay(ctx, store, sent) {
+  const open = (store?.openDays || []).filter(d => !(sent || []).some(x => String(x.pc) === String(store.pc) && (x.businessDates || []).includes(d)));
+  return [open[0] || (ctx?.defaultDates || [])[0]].filter(Boolean);
+}
+
 export function DepositSlip({ th, onClose }) {
   const [ctx, setCtx] = useState(null);       // context from the server, or { error }
   const [pc, setPc] = useState('');
@@ -94,8 +101,8 @@ export function DepositSlip({ th, onClose }) {
     call({ action: 'context' }).then(({ ok, body }) => {
       if (!ok) { setCtx({ error: body.error || 'Could not load your stores.' }); return; }
       setCtx(body);
-      setDays(body.defaultDates || []);
-      if ((body.stores || []).length === 1) { setPc(body.stores[0].pc); setStep('photo'); }
+      setDays((body.defaultDates || []).slice(0, 1));
+      if ((body.stores || []).length === 1) { setPc(body.stores[0].pc); setDays(firstOpenDay(body, body.stores[0], [])); setStep('photo'); }
     }).catch(() => setCtx({ error: 'Could not load your stores. Check your connection.' }));
   }, []);
 
@@ -154,11 +161,11 @@ export function DepositSlip({ th, onClose }) {
   const anotherForStore = () => {
     setPhoto(null); setDraftKey(''); setReadNote(null); setConfirmList(null); setErr('');
     setForm({ amount: '', slipDate: '', slipTime: '', last4: '', sequence: '' });
-    setDays([]); // a second slip is usually another day: they pick it
+    setDays(firstOpenDay(ctx, store, sent)); // v23.98: the next due day still without a slip
     setStep('photo');
   };
 
-  const toggleDay = (d) => setDays(ds => ds.includes(d) ? ds.filter(x => x !== d) : [...ds, d].sort());
+  const toggleDay = (d) => setDays([d]); // v23.98: one slip = one cash day
 
   const tone = { ok: '#16a34a', warn: '#d97706', bad: '#dc2626' };
   const shell = { position: 'fixed', inset: 0, zIndex: 80, background: th.bg, color: th.text, overflowY: 'auto', fontFamily: "'Source Sans 3', sans-serif" };
@@ -201,7 +208,7 @@ export function DepositSlip({ th, onClose }) {
                   {g.stores.map(s => {
                     const m = s.deposit ? MARK[s.deposit.status] : null;
                     return (
-                      <button key={s.pc} onClick={() => { setPc(s.pc); setDays(ctx.defaultDates || []); setStep('photo'); }}
+                      <button key={s.pc} onClick={() => { setPc(s.pc); setDays(firstOpenDay(ctx, s, sent)); setStep('photo'); }}
                         style={{ textAlign: 'left', background: th.card, border: `1px solid ${th.cardBorder}`, borderLeft: m ? `4px solid ${m.color}` : `1px solid ${th.cardBorder}`, borderRadius: 14, padding: '0.85rem 1rem', color: th.text, cursor: 'pointer', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 700 }}>{s.name}</div>
@@ -256,7 +263,7 @@ export function DepositSlip({ th, onClose }) {
             </div>
             <div><span style={label}>Account (last 4)</span><input inputMode="numeric" maxLength={4} value={form.last4} onChange={e => setForm(f => ({ ...f, last4: e.target.value.replace(/\D/g, '') }))} style={field} /></div>
             <div>
-              <span style={label}>Which day's cash is this? Pick every day this deposit covers.</span>
+              <span style={label}>Which day's cash is this slip for? Each day is its own deposit.</span>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
                 {(ctx?.pickable || []).map(d => {
                   const on = days.includes(d);

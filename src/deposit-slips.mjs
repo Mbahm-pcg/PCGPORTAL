@@ -107,7 +107,8 @@ export function validateSlip(input, todayIso, allowedPcs) {
   const oldest = addDays(todayIso, -45);
   if (!dates.length) errors.push('Pick the day(s) of cash this deposit covers.');
   else if (dates.some(d => !normalizeSlipDate(d) || d >= todayIso || d < oldest)) errors.push('The cash days must be before today and within the last 45 days.');
-  if (dates.length > 7) errors.push('One slip can cover at most 7 days.');
+  // v23.98 (user, 2026-12-15): each day's cash is its own bank deposit — one slip, one cash day.
+  if (dates.length > 1) errors.push("Each slip is for one day of cash. Send each day's deposit separately.");
   const amount = normalizeAmount(input?.amount);
   if (amount == null) errors.push('Enter the deposit amount from the slip.');
   else if (amount > 100000) errors.push('That amount looks too large. Check it against the slip.');

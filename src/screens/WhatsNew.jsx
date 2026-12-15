@@ -98,7 +98,7 @@ const ART = {
       <div style={{ fontSize: '0.72rem', color: th.muted, fontWeight: 700 }}>Amount deposited</div>
       <div style={{ background: th.card, border: `1px solid ${th.cardBorder}`, borderRadius: 10, padding: '0.45rem 0.7rem', fontSize: '1.25rem', fontWeight: 900, color: th.text }}>$922.78</div>
       <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-        {[['Sat 12/12', true], ['Sun 12/13', true], ['Fri 12/11', false]].map(([d, on]) => (
+        {[['Sat 12/12', true], ['Sun 12/13', false], ['Fri 12/11', false]].map(([d, on]) => (
           <span key={d} style={{ padding: '0.3rem 0.65rem', borderRadius: 999, fontSize: '0.72rem', fontWeight: on ? 800 : 600, border: `1.5px solid ${on ? O : th.cardBorder}`, background: on ? `${O}1f` : th.card, color: on ? O : th.text }}>{d}</span>
         ))}
       </div>

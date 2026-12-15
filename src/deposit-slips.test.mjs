@@ -66,6 +66,7 @@ test('validating a submission', () => {
   const good = validateSlip({ pc: '100001', businessDates: ['2026-12-15'], amount: '922.78', slipDate: '12/16/26', slipTime: '03:58PM', last4: '*1230' }, '2026-12-16', allowed);
   assert.equal(good.ok, true);
   assert.deepEqual(good.value, { pc: '100001', businessDates: ['2026-12-15'], amount: 922.78, slipDate: '2026-12-16', slipTime: '15:58', last4: '1230' });
+  assert.match(validateSlip({ pc: '100001', businessDates: ['2026-12-12', '2026-12-13'], amount: '9', slipDate: '12/14/26' }, '2026-12-16', allowed).errors.join(' '), /one day of cash/);
   const bad = validateSlip({ pc: '200001', businessDates: ['2026-12-16'], amount: '', slipDate: '12/17/26' }, '2026-12-16', allowed);
   assert.equal(bad.ok, false);
   assert.equal(bad.errors.length, 4); // not their store, today is not a past cash day, no amount, future slip date

@@ -32024,7 +32024,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v23.96";
+const APP_VERSION = "v23.98";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -53539,16 +53539,21 @@ function PCGPortal() {
   // acknowledged on the last slide. Remembered per account (cloud dismissed map, like announcements),
   // on this device, and recorded for Admin › Announcement Acknowledgments. ?whatsnew=1 shows it again.
   if (!isSharedDeviceType(user.userType) && !String(user.userType || '').startsWith('kiosk')) {
-    const forceWn = (() => { try { return new URLSearchParams(window.location.search).has('whatsnew'); } catch { return false; } })();
+    const wnParams = (() => { try { return new URLSearchParams(window.location.search); } catch { return new URLSearchParams(); } })();
+    const forceWn = wnParams.has('whatsnew');
+    // v23.97: exec / IT can see another role's pop-up: ?whatsnew=manager | dm | director | office_staff
+    // (that role's slides, with the Deposit Slip tool treated as switched on). Nothing is saved.
+    const wnAs = isFullAdmin(user) && ['manager', 'dm', 'director', 'office_staff'].includes(wnParams.get('whatsnew')) ? wnParams.get('whatsnew') : null;
     const wnAcked = (id) => {
       if (whatsNewSeen[id]) return true;
       if (forceWn) return false;
       if (announcementsDismissed?.[`${user.id}_whatsnew_${id}`]) return true;
       try { return !!localStorage.getItem(`pcg_ann_ack_${user.id}_whatsnew_${id}`); } catch { return false; }
     };
-    const wn = pendingRelease(WHATS_NEW, { role: user.userType, today: new Date().toISOString().slice(0, 10), isAcked: wnAcked, flags: { depositSlip: canDepositSlip } });
+    const wn = pendingRelease(WHATS_NEW, { role: wnAs || user.userType, today: new Date().toISOString().slice(0, 10), isAcked: wnAcked, flags: { depositSlip: wnAs ? true : canDepositSlip } });
     if (wn) {
       const ackWn = () => {
+        if (wnAs) { setWhatsNewSeen(prev => ({ ...prev, [wn.id]: true })); return; } // preview of another role: not saved
         const annId = `whatsnew_${wn.id}`;
         try { localStorage.setItem(`pcg_ann_ack_${user.id}_${annId}`, '1'); } catch {}
         recordAnnAck(annId, user);

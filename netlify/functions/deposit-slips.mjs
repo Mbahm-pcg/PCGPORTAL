@@ -208,6 +208,7 @@ export default async (request) => {
         const posCash = new Map(posRows.filter(r => String(r.pc) === pc).map(r => [r.business_date, r.cash]));
         const slips = slipRows.filter(r => String(r.pc) === pc).map(r => ({ businessDates: r.business_dates || [], amount: r.amount }));
         return { pc, name: st.name, district: st.district, deposit: storeDepositStatus({ dueDates: due, slips, posCash }),
+          openDays: due.filter(d => !slips.some(x => x.businessDates.includes(d))), // v23.98: due days with no slip yet
           olderOpen: older.filter(i => i.pc === pc).map(i => ({ date: i.date, status: i.status, shortBy: i.shortBy })) };
       });
       return json(200, { canSubmit: await canSubmit(role), stores, today, defaultDates: due, pickable: pickableDates(today, 14) });

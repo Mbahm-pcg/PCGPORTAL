@@ -223,7 +223,7 @@ netlify/functions/
   deposit-slips.mjs           — manager / DM / Director (and exec/IT) photograph the TD deposit receipt on the phone
                                 (src/screens/DepositSlip.jsx: store → photo → AI read → confirm → submit). `read` asks
                                 Claude to read amount/date/time/last-4 (costs API money per photo); the person confirms
-                                or fixes it and picks the cash day(s) covered (default yesterday, Sat+Sun on Monday).
+                                or fixes it and picks the ONE cash day the slip is for (v23.98, user: each day is its own deposit; suggests the oldest due day with no slip yet — Saturday, then Sunday on a Monday).
                                 Exact duplicate = refused; another slip for the same day = warn + confirm. Table
                                 `deposit_slips` (self-created; `edited_fields` = what the person changed from the AI read).
                                 Photos in their OWN blob store `pcg-deposit-slips`. Role + stores re-read from `users` every
@@ -584,7 +584,8 @@ choice: Claude writes a new release (newest first in `WHATS_NEW`) with each push
 plain words, no version numbers, each slide's `roles` set so nobody sees what isn't theirs (e.g. never show managers a
 feature still switched off for them in the Access Matrix). Never change a shipped release's `id` (acks are keyed on it).
 Acks: localStorage + cloud dismissed map + ann-ack `whatsnew_<id>`, listed in Admin › Announcement Acknowledgments.
-Releases older than 30 days are never shown. `?whatsnew=1` shows it again (to check it on a preview).
+Releases older than 30 days are never shown. `?whatsnew=1` shows it again (to check it on a preview);
+exec/IT can use `?whatsnew=manager|dm|director|office_staff` to see that role's pop-up (switch-gated slides on, nothing saved).
 
 ### Version Bumping
 **Always increment `APP_VERSION`** (in `app.jsx`) on every code change. It feeds both the sidebar footer and the Admin · System "Portal version / live build" field, so they stay in sync.
