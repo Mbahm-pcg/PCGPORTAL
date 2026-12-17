@@ -87,22 +87,20 @@ const ART = {
           <div key={`${x}${y}`} style={{ position: 'absolute', [x ? 'right' : 'left']: 10, [y ? 'bottom' : 'top']: 10, width: 18, height: 18, borderColor: O, borderStyle: 'solid', borderWidth: 0, [y ? 'borderBottomWidth' : 'borderTopWidth']: 3, [x ? 'borderRightWidth' : 'borderLeftWidth']: 3 }} />
         ))}
       </div>
-      <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center' }}>
-        <span style={{ padding: '0.35rem 0.8rem', borderRadius: 10, fontSize: '0.74rem', fontWeight: 800, background: O, color: '#fff' }}>Take photo</span>
-        <span style={{ padding: '0.35rem 0.8rem', borderRadius: 10, fontSize: '0.74rem', fontWeight: 700, background: th.card, color: th.text, border: `1px solid ${th.cardBorder}` }}>Choose from photos</span>
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <span style={{ padding: '0.45rem 1.2rem', borderRadius: 12, fontSize: '0.8rem', fontWeight: 800, background: O, color: '#fff' }}>Add slip photo</span>
       </div>
     </Frame>
   ),
   depositCheck: ({ th }) => (
     <Frame th={th}>
-      <div style={{ fontSize: '0.72rem', color: th.muted, fontWeight: 700 }}>Amount deposited</div>
-      <div style={{ background: th.card, border: `1px solid ${th.cardBorder}`, borderRadius: 10, padding: '0.45rem 0.7rem', fontSize: '1.25rem', fontWeight: 900, color: th.text }}>$922.78</div>
-      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-        {[['Sat 12/12', true], ['Sun 12/13', false], ['Fri 12/11', false]].map(([d, on]) => (
-          <span key={d} style={{ padding: '0.3rem 0.65rem', borderRadius: 999, fontSize: '0.72rem', fontWeight: on ? 800 : 600, border: `1.5px solid ${on ? O : th.cardBorder}`, background: on ? `${O}1f` : th.card, color: on ? O : th.text }}>{d}</span>
-        ))}
+      <div style={{ textAlign: 'center', display: 'grid', gap: '0.2rem' }}>
+        <div style={{ fontSize: '0.68rem', color: th.muted, fontWeight: 700 }}>Does this look right?</div>
+        <div style={{ fontSize: '1.6rem', fontWeight: 900, color: th.text, lineHeight: 1.1 }}>$922.78</div>
+        <div style={{ fontSize: '0.75rem', color: th.text }}>Cash for <b>Sat 12/12</b></div>
       </div>
-      <div style={{ background: O, color: '#fff', borderRadius: 10, padding: '0.5rem', textAlign: 'center', fontWeight: 800, fontSize: '0.85rem' }}>Submit deposit</div>
+      <div style={{ background: O, color: '#fff', borderRadius: 10, padding: '0.5rem', textAlign: 'center', fontWeight: 800, fontSize: '0.85rem' }}>Submit</div>
+      <div style={{ textAlign: 'center', fontSize: '0.72rem', fontWeight: 700, color: th.muted }}>Fix something</div>
     </Frame>
   ),
   depositStores: ({ th }) => (

@@ -254,6 +254,9 @@ netlify/functions/
                                 refused, same date+time+amount at another store asks to confirm; older open days shown on
                                 the phone list + a status card on the photo step; a store with no leader email → escalation
                                 list from day one.
+                                v24.01: simpler phone flow: store list opens on "Needs deposit"; one "Add slip photo" button (no capture
+                                attr, phone offers camera/library); clear read = "Does this look right?" card + Submit, fields only on
+                                "Fix something" or an unsure read (empty field amber); done screen offers the next open day.
   # ── Violation Notice signing flow (v23.79–86) ──
   violation-notice.mjs / violation-sign.mjs — manager/DM/DO → HR approves ('awaiting_employee') → employee signs
                                 → Drive. Employee doesn't sign (3 days after approval, "I don't want to sign" on the
@@ -387,7 +390,7 @@ npx netlify status           # Check auth + site link
 | `pay-rate-queue-cron` | `*/15 * * * *` (inline `config`, 7am–9pm ET) | Pay Rate Change → Paycor: on a raise's effective date reads Paycor (read-only) and tells Admin · Notifications · Pay Increase Paycor update "starts today" / "check Paycor"; also sends anything left `queued`. Writes to Paycor only through `pushPayRate`, and only while exec/IT's "Update Paycor" switch (`pcg_payrate_write_v1`) is on |
 | `leader-termination-cron` | `*/15 * * * *` (inline `config`) | A Store Manager / DM / Director newly terminated in Paycor (live `/employees/{id}` for linked portal leaders; the morning Terminations list as backstop) → texts Admin · Notifications · Leader termination (7am–9pm ET, only while Tools · Leader Terminations is Live). Replies come back through `textbelt-reply.mjs` (Textbelt-signed); the first YES turns off the portal login and tells the (IT) list. `_shared/leader-terminations.mjs` |
 | `crew-schedule-clash-cron` | `5 * * * *` (inline `config`; runs 7,9…21 ET) | Crew Time Off: a crew member on Paycor's posted schedule during time off their manager approved → store manager (email/text/push/bell); still there a day later or shift within a day → manager + DM, once. Live (Off switch) + Check now in Tools · Crew Time Off › Schedule alerts (exec/IT). `_shared/crew-schedule-clash.mjs`, rules `src/crew-schedule-clash.mjs` |
-| `joy-cron-background` | `7 * * * *` | Joy in Childhood leaderboard: pulls each store's $1 donations (Pulse service charge #1010, `getServiceChargeDailyTotals`) for today + yesterday + missing days of a rolling 100-day window into `pcg_joy_daily_v1`; read by `joy.mjs` (scoped by role) for the dashboard / phone cards |
+| `joy-cron-background` | **OFF since v24.00** (was `7 * * * *`) | Joy campaign over (user, 2026-12-17); schedule removed, blob kept. Was: Joy in Childhood leaderboard: pulls each store's $1 donations (Pulse service charge #1010, `getServiceChargeDailyTotals`) for today + yesterday + missing days of a rolling 100-day window into `pcg_joy_daily_v1`; read by `joy.mjs` (scoped by role) for the dashboard / phone cards |
 | `kb-sync-background` | `0 10 * * 1` | Mon weekly Drive KB sync |
 | `reconciliation-cron` | `1 4 * * 0,2` | Sun snapshot / Tue compare |
 | `weather-forecast-cron` | `0 12 * * *` | 8am ET forecast |

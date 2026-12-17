@@ -37,12 +37,12 @@ export const WHATS_NEW = [
       },
       {
         title: 'Take a photo of the bank slip',
-        text: 'Lay the slip flat in good light and take the photo straight on. Already took one? Choose it from your photos.',
+        text: 'Tap Add slip photo. Take a new photo, or pick one you already took. Lay the slip flat in good light.',
         roles: LEADERS, when: 'depositSlip', art: 'depositPhoto',
       },
       {
-        title: 'Check the numbers and submit',
-        text: "The amount, date and time are read from the slip for you. Check them against the slip, pick the cash day it's for, and tap Submit. Each day's cash is its own deposit: on Monday, send Saturday's slip, then Sunday's.",
+        title: 'Looks right? Tap Submit',
+        text: "The amount and the cash day are filled in for you. If it looks right, tap Submit; if not, tap Fix something. Each day's cash is its own deposit: on Monday, send Saturday's slip, then Sunday's.",
         roles: LEADERS, when: 'depositSlip', art: 'depositCheck',
       },
       {
