@@ -32024,7 +32024,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v24.01";
+const APP_VERSION = "v24.02";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -51643,6 +51643,10 @@ function PCGPortal() {
   const [chatReadState, setChatReadState] = useState({});
   const [announcements, setAnnouncements] = useState([]);
   const [announcementsDismissed, setAnnouncementsDismissed] = useState({});
+  // v24.02: true once the cloud "already acknowledged" map has loaded (or failed). The What's new pop-up
+  // waits for it — before, it showed for a split second right after sign-in (map still empty) and then
+  // vanished when the map arrived and said this person had already seen it.
+  const [annDisLoaded, setAnnDisLoaded] = useState(false);
   const [annGateQueue, setAnnGateQueue] = useState([]);
   const [annGateIdx, setAnnGateIdx] = useState(0);
   const [annGateDone, setAnnGateDone] = useState(false);
@@ -52980,17 +52984,24 @@ function PCGPortal() {
   useEffect(() => { if (chatPollActive.current || !cloudChatLoaded.current || chatChannels.length === 0) return; cloudSave('pcg_chat_channels_v1', chatChannels); }, [chatChannels]);
   useEffect(() => { if (chatPollActive.current || !cloudChatLoaded.current || chatMessages.length === 0) return; cloudSave('pcg_chat_messages_v1', chatMessages); }, [chatMessages]);
   useEffect(() => { if (chatPollActive.current || !cloudChatLoaded.current || Object.keys(chatReadState).length === 0) return; cloudSave('pcg_chat_read_v1', chatReadState); }, [chatReadState]);
-  // Cloud sync announcements
+  // Cloud sync announcements — v24.02: (re)loaded once someone is signed in (storage.mjs refuses signed-out reads,
+  // so the load at page open came back empty and the What's new pop-up flashed before the poll filled it in).
   useEffect(() => {
+    if (!user?.id) { setAnnDisLoaded(false); return; }
+    let live = true;
     Promise.all([
       cloudLoad('pcg_announcements_v1'),
       cloudLoad('pcg_announcements_dismissed_v1'),
     ]).then(([ann, dis]) => {
+      if (!live) return;
       cloudAnnouncementsLoaded.current = true;
       if (ann && Array.isArray(ann) && ann.length > 0) setAnnouncements(ann);
-      if (dis && typeof dis === 'object' && dis !== null && Object.keys(dis).length > 0) setAnnouncementsDismissed(dis);
-    }).catch(() => { cloudAnnouncementsLoaded.current = true; });
-  }, []);
+      if (dis && typeof dis === 'object' && dis !== null && Object.keys(dis).length > 0) setAnnouncementsDismissed(prev => ({ ...dis, ...prev }));
+      setAnnDisLoaded(true);
+    }).catch(() => { cloudAnnouncementsLoaded.current = true; setAnnDisLoaded(true); });
+    const t = setTimeout(() => setAnnDisLoaded(true), 8000); // never hold the pop-up back forever on a hung request
+    return () => { live = false; clearTimeout(t); };
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (chatPollActive.current || !cloudAnnouncementsLoaded.current) return; cloudSave('pcg_announcements_v1', announcements); }, [announcements]);
   useEffect(() => { if (chatPollActive.current || !cloudAnnouncementsLoaded.current || Object.keys(announcementsDismissed).length === 0) return; cloudSave('pcg_announcements_dismissed_v1', announcementsDismissed); }, [announcementsDismissed]);
 
@@ -53538,7 +53549,7 @@ function PCGPortal() {
   // After the announcement gate: a short slide preview of what was added for this person's role,
   // acknowledged on the last slide. Remembered per account (cloud dismissed map, like announcements),
   // on this device, and recorded for Admin › Announcement Acknowledgments. ?whatsnew=1 shows it again.
-  if (!isSharedDeviceType(user.userType) && !String(user.userType || '').startsWith('kiosk')) {
+  if (annDisLoaded && !isSharedDeviceType(user.userType) && !String(user.userType || '').startsWith('kiosk')) {
     const wnParams = (() => { try { return new URLSearchParams(window.location.search); } catch { return new URLSearchParams(); } })();
     const forceWn = wnParams.has('whatsnew');
     // v23.97: exec / IT can see another role's pop-up: ?whatsnew=manager | dm | director | office_staff

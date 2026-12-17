@@ -39409,7 +39409,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v24.01";
+  var APP_VERSION = "v24.02";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
@@ -51921,6 +51921,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
     const [chatReadState, setChatReadState] = useState38({});
     const [announcements, setAnnouncements] = useState38([]);
     const [announcementsDismissed, setAnnouncementsDismissed] = useState38({});
+    const [annDisLoaded, setAnnDisLoaded] = useState38(false);
     const [annGateQueue, setAnnGateQueue] = useState38([]);
     const [annGateIdx, setAnnGateIdx] = useState38(0);
     const [annGateDone, setAnnGateDone] = useState38(false);
@@ -53182,17 +53183,30 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       cloudSave("pcg_chat_read_v1", chatReadState);
     }, [chatReadState]);
     useEffect33(() => {
+      if (!user?.id) {
+        setAnnDisLoaded(false);
+        return;
+      }
+      let live = true;
       Promise.all([
         cloudLoad("pcg_announcements_v1"),
         cloudLoad("pcg_announcements_dismissed_v1")
       ]).then(([ann, dis]) => {
+        if (!live) return;
         cloudAnnouncementsLoaded.current = true;
         if (ann && Array.isArray(ann) && ann.length > 0) setAnnouncements(ann);
-        if (dis && typeof dis === "object" && dis !== null && Object.keys(dis).length > 0) setAnnouncementsDismissed(dis);
+        if (dis && typeof dis === "object" && dis !== null && Object.keys(dis).length > 0) setAnnouncementsDismissed((prev) => ({ ...dis, ...prev }));
+        setAnnDisLoaded(true);
       }).catch(() => {
         cloudAnnouncementsLoaded.current = true;
+        setAnnDisLoaded(true);
       });
-    }, []);
+      const t = setTimeout(() => setAnnDisLoaded(true), 8e3);
+      return () => {
+        live = false;
+        clearTimeout(t);
+      };
+    }, [user?.id]);
     useEffect33(() => {
       if (chatPollActive.current || !cloudAnnouncementsLoaded.current) return;
       cloudSave("pcg_announcements_v1", announcements);
@@ -53700,7 +53714,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}`, { x: 1, y: 4, w: 11, fontSize
       };
       return /* @__PURE__ */ React.createElement(AnnouncementGate, { anns: annGateQueue, idx: annGateIdx, onNext: handleAnnNext, onDone: handleAnnDone, th });
     }
-    if (!isSharedDeviceType(user.userType) && !String(user.userType || "").startsWith("kiosk")) {
+    if (annDisLoaded && !isSharedDeviceType(user.userType) && !String(user.userType || "").startsWith("kiosk")) {
       const wnParams = (() => {
         try {
           return new URLSearchParams(window.location.search);
