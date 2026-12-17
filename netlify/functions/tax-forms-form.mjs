@@ -54,7 +54,7 @@ export default async (request) => {
     await auditForm(db, r.kind, 'signed', { id: r.id, employee_name: r.recipient_name, pc: r.pc }, null);
 
     // File it (the decrypted PDF goes to the access-controlled Shared Drive, nowhere else).
-    const root = r.kind === 'w4' ? (process.env.W4_DRIVE_FOLDER_ID || process.env.TIMEOFF_DRIVE_FOLDER_ID || '') : (process.env.W9_DRIVE_FOLDER_ID || '');
+    const root = r.kind === 'w4' ? (process.env.W4_DRIVE_FOLDER_ID || '') /* v23.99: never the Time Off drive — a W-4 has the SSN on it */ : (process.env.W9_DRIVE_FOLDER_ID || '');
     let row = upd, drive = { saved: false };
     try {
       const folder = r.kind === 'w4' ? [storeOf(r.pc)?.name || `PC ${r.pc || '?'}`, r.recipient_name] : [r.recipient_name];

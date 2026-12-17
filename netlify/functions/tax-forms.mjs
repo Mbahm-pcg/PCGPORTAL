@@ -200,7 +200,7 @@ export default async (request) => {
     if (body.action === 'refile') {
       if (!admin) return json(403, { error: 'Exec or IT only.' });
       if (r.status !== 'signed' || !r.pdf_enc || r.drive_file_id) return json(409, { error: 'Nothing to file again.' });
-      const root = r.kind === 'w4' ? (process.env.W4_DRIVE_FOLDER_ID || process.env.TIMEOFF_DRIVE_FOLDER_ID || '') : (process.env.W9_DRIVE_FOLDER_ID || '');
+      const root = r.kind === 'w4' ? (process.env.W4_DRIVE_FOLDER_ID || '') /* v23.99: never the Time Off drive — a W-4 has the SSN on it */ : (process.env.W9_DRIVE_FOLDER_ID || '');
       try {
         const folder = r.kind === 'w4' ? [storeOf(r.pc)?.name || `PC ${r.pc || '?'}`, r.recipient_name] : [r.recipient_name];
         const day = new Date(r.signed_at).toISOString().slice(0, 10);
