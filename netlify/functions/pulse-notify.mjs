@@ -8,7 +8,7 @@ import { getStore } from '@netlify/blobs';
 import { neon } from '@neondatabase/serverless';
 import { requireActiveUser } from './auth-lib/require-user.js';
 import { recordHealth } from './health-lib/record-health.mjs';
-import { buildPulseSms } from '../../src/pulse-sms.mjs';
+import { buildPulseSms, isWeekEndDay } from '../../src/pulse-sms.mjs';
 import { refreshStoreList } from './_shared/store-status.mjs';
 import { logTexts } from './_shared/sms-log.mjs';
 
@@ -250,7 +250,14 @@ async function loadStoreStatuses(store) {
   return {};
 }
 
-function buildSummary(daily, wtd, busDt, storesOk, storesTotal, dailyResults, storeStatuses) {
+function buildSummary(daily, wtd, busDt, storesOk, storesTotal, dailyResults, storeStatuses, perStoreWtd = {}) {
+  // Saturday closes the Sunday–Saturday week: the store table gains a week-to-date sales column.
+  const showWtd = isWeekEndDay(busDt);
+  const wtdCell = (pc) => {
+    if (!showWtd) return '';
+    const v = perStoreWtd[pc];
+    return `<td style="padding:4px 8px; text-align:right; border-bottom:1px solid #eee; font-weight:600;">${v == null ? '—' : fmtMoney2(v)}</td>`;
+  };
   const pct = daily.forecast > 0 ? ((daily.netSales / daily.forecast) * 100).toFixed(1) : '—';
 
   // Identify non-open stores
@@ -265,9 +272,9 @@ function buildSummary(daily, wtd, busDt, storesOk, storesTotal, dailyResults, st
     const r = dailyResults[s.pc];
     const isOk = r && r.status === 'ok';
     const badge = status !== 'Open' ? ` <span style="background:#dc3545;color:#fff;padding:1px 6px;border-radius:3px;font-size:11px;">${status}</span>` : '';
-    if (!isOk) return `<tr style="opacity:0.5;"><td style="padding:4px 8px; border-bottom:1px solid #eee;">${s.name}${badge}</td><td colspan="3" style="padding:4px 8px; text-align:center; border-bottom:1px solid #eee; color:#999;">No data</td></tr>`;
+    if (!isOk) return `<tr style="opacity:0.5;"><td style="padding:4px 8px; border-bottom:1px solid #eee;">${s.name}${badge}</td><td colspan="3" style="padding:4px 8px; text-align:center; border-bottom:1px solid #eee; color:#999;">No data</td>${wtdCell(s.pc)}</tr>`;
     const d = r.data;
-    return `<tr><td style="padding:4px 8px; border-bottom:1px solid #eee;">${s.name}${badge}</td><td style="padding:4px 8px; text-align:right; border-bottom:1px solid #eee;">${fmtMoney2(d.netSales)}</td><td style="padding:4px 8px; text-align:right; border-bottom:1px solid #eee;">${fmtNum(d.guests)}</td><td style="padding:4px 8px; text-align:right; border-bottom:1px solid #eee;">${d.guests > 0 ? fmtMoney2(d.netSales / d.guests) : '—'}</td></tr>`;
+    return `<tr><td style="padding:4px 8px; border-bottom:1px solid #eee;">${s.name}${badge}</td><td style="padding:4px 8px; text-align:right; border-bottom:1px solid #eee;">${fmtMoney2(d.netSales)}</td><td style="padding:4px 8px; text-align:right; border-bottom:1px solid #eee;">${fmtNum(d.guests)}</td><td style="padding:4px 8px; text-align:right; border-bottom:1px solid #eee;">${d.guests > 0 ? fmtMoney2(d.netSales / d.guests) : '—'}</td>${wtdCell(s.pc)}</tr>`;
   }).join('\n');
 
   // Non-open store note for email
@@ -316,14 +323,16 @@ function buildSummary(daily, wtd, busDt, storesOk, storesTotal, dailyResults, st
           <th style="padding:6px 8px; text-align:left;">Store</th>
           <th style="padding:6px 8px; text-align:right;">Net Sales</th>
           <th style="padding:6px 8px; text-align:right;">Guests</th>
-          <th style="padding:6px 8px; text-align:right;">Avg Check</th>
+          <th style="padding:6px 8px; text-align:right;">Avg Check</th>${showWtd ? `
+          <th style="padding:6px 8px; text-align:right;">WTD Sales</th>` : ''}
         </tr>
         ${storeRows}
         <tr style="background:#f5f5f5; font-weight:bold;">
           <td style="padding:6px 8px;">TOTAL</td>
           <td style="padding:6px 8px; text-align:right;">${fmtMoney2(daily.netSales)}</td>
           <td style="padding:6px 8px; text-align:right;">${fmtNum(daily.guests)}</td>
-          <td style="padding:6px 8px; text-align:right;">${daily.guests > 0 ? fmtMoney2(daily.netSales / daily.guests) : '—'}</td>
+          <td style="padding:6px 8px; text-align:right;">${daily.guests > 0 ? fmtMoney2(daily.netSales / daily.guests) : '—'}</td>${showWtd ? `
+          <td style="padding:6px 8px; text-align:right;">${fmtMoney2(wtd.netSales)}</td>` : ''}
         </tr>
       </table>
     `,
@@ -573,7 +582,7 @@ export default async (request) => {
 
     // 5. Build notification content
     wtd.days = weekDates.length;
-    const summary = buildSummary(daily, wtd, busDt, storesOk, STORES.length, dailyResults, storeStatuses);
+    const summary = buildSummary(daily, wtd, busDt, storesOk, STORES.length, dailyResults, storeStatuses, perStoreWtd);
 
     // Build the nightly SMS text (Saturday adds Top 5 by WTD).
     const smsMessage = buildPulseSms({

@@ -14,6 +14,11 @@ function parseBusDt(busDt) {
   return { m, d, dow: new Date(Date.UTC(y, m - 1, d)).getUTCDay() };
 }
 
+/** True when busDt ("YYYY-MM-DD") is a Saturday — the last day of the Sunday–Saturday sales week. */
+export function isWeekEndDay(busDt) {
+  return parseBusDt(busDt).dow === 6;
+}
+
 /**
  * Top N stores by WTD net sales, operational only, mapped to display names.
  * @param {{[pc:string]: number}} perStoreWtd

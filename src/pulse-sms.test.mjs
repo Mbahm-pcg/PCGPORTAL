@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
-import { fmtUSD, topStoresByWtd, buildPulseSms } from './pulse-sms.mjs';
+import { fmtUSD, topStoresByWtd, buildPulseSms, isWeekEndDay } from './pulse-sms.mjs';
 
 const STORES = [
   { pc: '100', name: 'County Line' },
@@ -67,5 +67,13 @@ describe('buildPulseSms', () => {
       '4) Lansdowne $45,200.00\n' +
       '5) Elkins $44,900.00\n' +
       'Have a Good Night');
+  });
+});
+
+describe('isWeekEndDay', () => {
+  test('Saturday is the week end', () => { assert.strictEqual(isWeekEndDay('2026-09-12'), true); });
+  test('Friday and Sunday are not', () => {
+    assert.strictEqual(isWeekEndDay('2026-09-11'), false);
+    assert.strictEqual(isWeekEndDay('2026-09-13'), false);
   });
 });
