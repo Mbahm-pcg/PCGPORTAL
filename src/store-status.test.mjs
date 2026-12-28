@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isClosedOn, activeSubset, statusMapFromStores, districtMapFromStores, applyDistricts, districtNumbers, districtCoords } from './store-status.mjs';
+import { isClosedOn, activeSubset, statusMapFromStores, districtMapFromStores, applyDistricts, districtNumbers, districtCoords, newStoresFromLocations } from './store-status.mjs';
 
 const closed = { pc: '1', status: 'Permanently Closed', closedDate: '2026-08-30' };
 const open = { pc: '2', status: 'Open' };
@@ -80,4 +80,26 @@ test('districtCoords: keeps preset districts, places a new one at the middle of 
   assert.deepEqual(out[1], { lat: 1, lon: 1 });
   assert.deepEqual(out[9], { lat: 40.1, lon: -75.1 });
   assert.equal(out[10], undefined); // no coordinates known for its store → left out, never invented
+});
+
+test('newStoresFromLocations: a store added in Locations joins the tools list (v24.04)', () => {
+  const known = [{ pc: '337079', paycor: '193911', name: 'Holme Circle', district: 7 }];
+  const locations = [
+    { pc: '337079', paycor: '193911', name: 'Holme Circle', district: 7, status: 'Open' },
+    { pc: '364415', paycor: '204217', name: 'Old Bustleton', district: 7, status: 'Open' },
+    { pc: '400001', paycor: '204300', name: 'Remodel One', district: '3', status: 'Remodel' },
+    { pc: '400002', paycor: '204301', name: 'Temp One', district: 2, status: 'Temp Closed' },
+    { pc: '400003', paycor: '204302', name: 'Soon One', district: '', status: 'Coming Soon' },
+    { pc: '345222', paycor: '', name: 'Allentown GS', district: null, status: 'Permanently Closed' },
+    { pc: '400004', paycor: '204303', name: 'Gone', district: 1, status: 'Permanently Closed' },
+    { pc: '', paycor: '204304', name: 'No PC yet', district: 1, status: 'Coming Soon' },
+    { pc: '400005', paycor: '', name: 'No Paycor yet', district: 1, status: 'Coming Soon' },
+  ];
+  const out = newStoresFromLocations(locations, known);
+  assert.deepEqual(out.map(s => s.pc), ['364415', '400001', '400002', '400003']);
+  assert.deepEqual(out[0], { pc: '364415', paycor: '204217', name: 'Old Bustleton', district: 7, fromLocations: true });
+  assert.equal(out[1].district, 3);
+  assert.equal(out[3].district, null); // Unassigned in Locations
+  assert.deepEqual(newStoresFromLocations([...locations, locations[1]], known).filter(s => s.pc === '364415').length, 1);
+  assert.deepEqual(newStoresFromLocations(null, known), []);
 });

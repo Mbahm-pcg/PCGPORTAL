@@ -116,6 +116,9 @@ export const ALL_STORES = [
   { pc:'342184', paycor:'193917', name:'Lansdale',        district:8 },
   { pc:'356316', paycor:'193889', name:"BJ's",            district:8 },
 ];
+// v24.04: stores added in Locations / District Alignment join this list automatically (refreshStoreList,
+// _shared/store-status.mjs) — new stores no longer need a line here.
+ALL_STORES.autoAddFromLocations = true;
 // Live copy for this invocation — refreshStoreList() trims permanently closed stores
 // (see _shared/store-status.mjs). ALL_STORES keeps the full configured list.
 export const STORES = [...ALL_STORES];

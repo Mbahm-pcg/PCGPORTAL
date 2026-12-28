@@ -56,7 +56,9 @@ export const fullName = (e) => [e.firstName, e.lastName].filter(Boolean).join(' 
 export async function loadRoster() {
   const b = blobs();
   const cached = await b.get(ROSTER_KEY, { type: 'json' }).catch(() => null);
-  if (cached?.savedAt && Date.now() - Date.parse(cached.savedAt) < ROSTER_TTL) return cached;
+  // v24.04: a store with no roster yet (just added in Locations) makes the copy stale at once.
+  const missing = STORES.some(s => !cached?.stores?.[String(s.pc)]);
+  if (!missing && cached?.savedAt && Date.now() - Date.parse(cached.savedAt) < ROSTER_TTL) return cached;
   const stores = { ...(cached?.stores || {}) };
   let failed = 0;
   const queue = [...STORES];
@@ -66,7 +68,7 @@ export async function loadRoster() {
         stores[String(s.pc)] = (await storeRoster(s.paycor))
           .map(e => ({ id: e.id, name: fullName(e), jobTitle: e.positionData?.jobTitle || '' }))
           .filter(e => e.id && e.name);
-      } catch (e) { failed++; console.error('[transfer-notice] roster', s.pc, e.message); }
+      } catch (e) { failed++; stores[String(s.pc)] ||= []; console.error('[transfer-notice] roster', s.pc, e.message); } // v24.04: [] so a new store Paycor can't read yet doesn't force a rebuild on every call
     }
   }));
   if (failed === STORES.length && cached) return cached; // Paycor down — serve the old copy

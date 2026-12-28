@@ -103,3 +103,25 @@ export function activeSubset(list, statusMap, onIso, graceDays = 0) {
   if (!statusMap) return all.slice();
   return all.filter(s => !isClosedOn(statusMap.get(String(s.pc)), onIso, graceDays));
 }
+
+// ── New stores from Locations (v24.04) ──────────────────────────────────────
+// User, 2026-12-28: a store added in Locations / District Alignment must show up in every tool on its
+// own ("what if we add 4 new stores"). Returns the Locations stores that `known` (a job's hard-coded
+// list) doesn't have yet, shaped like that list: { pc, paycor, name, district, fromLocations }.
+// Only stores with a PC# and a numeric Paycor legal entity ID (the tools read the crew from Paycor by
+// it), and never a Permanently Closed one — Temp Closed / Remodel / Coming Soon are kept, same as today.
+export function newStoresFromLocations(locations, known) {
+  const have = new Set((Array.isArray(known) ? known : []).map(s => String(s.pc)));
+  const out = [];
+  for (const s of (Array.isArray(locations) ? locations : [])) {
+    if (!s) continue;
+    const pc = String(s.pc ?? '').trim();
+    const paycor = String(s.paycor ?? '').trim();
+    if (!/^\d+$/.test(pc) || !/^\d+$/.test(paycor) || have.has(pc)) continue;
+    if (s.status === PERMANENTLY_CLOSED) continue;
+    const d = Number(s.district);
+    out.push({ pc, paycor, name: String(s.name || '').trim() || `Store ${pc}`, district: Number.isInteger(d) && d >= 1 ? d : null, fromLocations: true });
+    have.add(pc);
+  }
+  return out;
+}

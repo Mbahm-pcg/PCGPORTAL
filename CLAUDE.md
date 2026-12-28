@@ -652,7 +652,11 @@ External API → Netlify Function (proxy/cron) → Netlify Blob / Neon → Front
 6. **Token race condition** — Paycor token refresh uses a mutex.
 7. **Blob wrapper** — All blobs stored as `{ savedAt, data }`; `cloudLoad` unwraps.
 8. **Week start** — Labor uses Monday; Pulse uses Sunday.
-9. **Duplicated store config** — Store arrays live in multiple functions; update all when stores change.
+9. **Duplicated store config** — Store arrays live in multiple functions. v24.04: the shared list the tools use
+   (`ALL_STORES` in tips-report-cron-background.mjs, flagged `autoAddFromLocations`) picks up any store added in
+   Locations / District Alignment that has a PC# and a numeric Paycor ID (`newStoresFromLocations`, src/store-status.mjs;
+   applied by `refreshStoreList` / `syncDistricts`). Only Permanently Closed drops out. Other jobs' own lists (labor,
+   analyst, pulse, …) still need a manual add.
 10. **Daily Report photos (v23.11)** — a report photo is uploaded on its own (`project-photos.mjs`
     `createForReport`: a `project_photos` row with `source='daily_report'`, `report_id`, and two
     blobs — 1600px at `image_key`, 800px at `med_key`). The report blob `pcg_dr_{id}` keeps only a
