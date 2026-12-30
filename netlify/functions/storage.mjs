@@ -6,7 +6,7 @@ import { sql } from './_shared/db.mjs';
 import { requireActiveUser } from './auth-lib/require-user.js';
 import { reconcileReportRefs, canUploadReportPhotos } from '../../src/report-photos.mjs';
 import { REPORT_PDF_PREFIX } from '../../src/report-pdf-chunks.mjs';
-import { pnlStorageRule, pnlStorageAllowed, PNL_ACCESS_KEY } from '../../src/pnl-access.mjs';
+import { pnlStorageRule, pnlStorageAllowed, PNL_ACCESS_KEY, isCanonicalKey, isPnlReport } from '../../src/pnl-access.mjs';
 import { REPORT_INDEX_KEY, REPORT_LEGACY_KEY, REPORT_DELETED_KEY, mergeReportList, missingFromIncoming, addDeleted, deletedIds } from '../../src/report-index.mjs';
 
 // A Daily Report blob (pcg_dr_<id>) — not its legacy photo map (pcg_dr_<id>_photos).
@@ -49,6 +49,10 @@ export default async (request) => {
   // Sanitize key — allow alphanumeric, underscore, hyphen, slash, dot (for path-style keys like analyst/briefs/...)
   const safeKey = key.replace(/[^a-zA-Z0-9_\-/.]/g, '_').slice(0, 128);
 
+  // v24.07: one file, one name. A key such as 'x/../pcg_users_v1' could otherwise slip past the rules
+  // below (they compare names) and still reach the file they protect.
+  if (!isCanonicalKey(safeKey)) return new Response(JSON.stringify({ error: 'Invalid key' }), { status: 400, headers });
+
   // Emailed report PDFs are public links — only report-pdf.mjs (signed in) may write or read them.
   if (safeKey.startsWith(REPORT_PDF_PREFIX)) return new Response(JSON.stringify({ error: 'Not allowed' }), { status: 403, headers });
 
@@ -73,22 +77,20 @@ export default async (request) => {
     // (src/pnl-access.mjs). The figures are read only by people on the list and written only by the
     // nightly jobs; the list itself is saved only by its managers. Username and email are re-read
     // from the database (the token carries no email); any failure here refuses the request.
+    // Does the caller pass a P&L rule ('view' / 'manage')? Any failure here refuses.
+    const pnlPasses = async (rule) => {
+      if (rule === 'deny') return false;
+      try {
+        const rows = claims.sub != null ? await sql()`SELECT username, email, active FROM users WHERE id = ${claims.sub}`
+          : claims.username ? await sql()`SELECT username, email, active FROM users WHERE lower(username) = ${String(claims.username).toLowerCase()}` : [];
+        const u = rows[0];
+        if (!u || u.active === false) return false;
+        const list = rule === 'view' ? (await store.get(PNL_ACCESS_KEY, { type: 'json' }))?.data?.allowed : undefined;
+        return pnlStorageAllowed(rule, { username: u.username, email: u.email }, list);
+      } catch (e) { console.warn('[storage] P&L access check failed:', e.message); return false; }
+    };
     const pnlRule = pnlStorageRule(safeKey, action);
-    if (pnlRule && pnlRule !== 'open') {
-      let ok = false;
-      if (pnlRule !== 'deny') {
-        try {
-          const rows = claims.sub != null ? await sql()`SELECT username, email, active FROM users WHERE id = ${claims.sub}`
-            : claims.username ? await sql()`SELECT username, email, active FROM users WHERE lower(username) = ${String(claims.username).toLowerCase()}` : [];
-          const u = rows[0];
-          if (u && u.active !== false) {
-            const list = pnlRule === 'view' ? (await store.get(PNL_ACCESS_KEY, { type: 'json' }))?.data?.allowed : undefined;
-            ok = pnlStorageAllowed(pnlRule, { username: u.username, email: u.email }, list);
-          }
-        } catch (e) { console.warn('[storage] P&L access check failed:', e.message); }
-      }
-      if (!ok) return new Response(JSON.stringify({ error: 'Not allowed' }), { status: 403, headers });
-    }
+    if (pnlRule && pnlRule !== 'open' && !(await pnlPasses(pnlRule))) return new Response(JSON.stringify({ error: 'Not allowed' }), { status: 403, headers });
 
     if (action === 'save') {
       if (!data) return new Response(JSON.stringify({ error: 'Missing data' }), { status: 400, headers });
@@ -153,6 +155,8 @@ export default async (request) => {
     if (action === 'load') {
       const result = await store.get(safeKey, { type: 'json' });
       if (!result) return new Response(JSON.stringify({ ok: true, data: null }), { status: 200, headers });
+      // v24.07: a saved Orion report of the P&L kind holds the same figures as the P&L page.
+      if (isPnlReport(safeKey, result.data) && !(await pnlPasses('view'))) return new Response(JSON.stringify({ error: 'Not allowed' }), { status: 403, headers });
       return new Response(JSON.stringify({ ok: true, ...result }), { status: 200, headers });
     }
 

@@ -4,6 +4,7 @@ import { getStore } from '@netlify/blobs';
 import { sql } from './_shared/db.mjs';
 import { parseDistricts, formatDistricts } from '../../src/director-scope.mjs';
 import { requireActiveUser } from './auth-lib/require-user.js';
+import { pnlIdentityChangeAllowed, PNL_ACCESS_KEY } from '../../src/pnl-access.mjs';
 import { hashPassword, validatePasswordComplexity, isSharedDevice } from './auth-lib/passwords.js';
 import { paycorPhoneFor, LEADER_ROLES } from './_shared/paycor-phone.mjs';
 
@@ -15,6 +16,21 @@ const cors = {
 };
 const reply = (code, obj) => new Response(JSON.stringify(obj), { status: code, headers: cors });
 const lc = s => (s == null ? '' : String(s).trim().toLowerCase());
+
+// v24.07: P&L access is matched on username or email, and anyone can edit their own email, so a
+// username or email that is a P&L manager's or on the P&L access list can only be given to an
+// account by a P&L access manager (src/pnl-access.mjs). Nothing to check → true without any lookup;
+// a failed lookup refuses the change.
+const PNL_IDENTITY_ERROR = 'That email or username is tied to P&L access. Ask a P&L access manager to make this change.';
+async function pnlIdentityOk(db, claims, current, next) {
+  const ids = (next || []).map(lc).filter(Boolean);
+  if (!ids.length) return true;
+  try {
+    const blob = await getStore({ name: 'pcg-portal', consistency: 'strong', siteID: process.env.PCG_SITE_ID, token: process.env.PCG_AUTH_TOKEN }).get(PNL_ACCESS_KEY, { type: 'json' });
+    const [caller] = claims?.sub != null ? await db`SELECT username, email FROM users WHERE id = ${claims.sub}` : [];
+    return pnlIdentityChangeAllowed({ caller: caller || {}, current: current || {}, next: ids, allowed: blob?.data?.allowed });
+  } catch (e) { console.warn('[users] P&L identity check failed:', e.message); return false; }
+}
 const AUDITS_ACCESS_VALUES = new Set([null, 'view', 'full']);
 
 // v22.95: every Admin · Notifications list (ManualNotifyListPanel in app.jsx). Entries added by
@@ -245,6 +261,7 @@ export default async (request) => {
       }
 
       const username = lc(u.username);
+      if (!(await pnlIdentityOk(db, claims, {}, [u.username, u.email]))) return reply(409, { error: PNL_IDENTITY_ERROR });
       // Enforce password complexity on create — except for shared devices (store tablets/kiosks).
       if (u.password && !isSharedDevice(u.userType)) {
         const v = validatePasswordComplexity(String(u.password));
@@ -335,6 +352,12 @@ export default async (request) => {
       // via ON CONFLICT) — the main UPDATE below only ever narrows to this one row, so
       // a duplicate would otherwise only surface as a generic 500 from the DB's unique
       // constraint instead of a clear 409.
+      {
+        const changed = [];
+        if (patch.email != null && lc(patch.email) !== lc(target.email)) changed.push(patch.email);
+        if (patch.username != null && lc(patch.username) !== lc(target.username)) changed.push(patch.username);
+        if (!(await pnlIdentityOk(db, claims, target, changed))) return reply(409, { error: PNL_IDENTITY_ERROR });
+      }
       if (patch.username != null) {
         const newUsername = lc(patch.username);
         if (newUsername && newUsername !== lc(target.username)) {

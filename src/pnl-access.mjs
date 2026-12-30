@@ -56,3 +56,23 @@ export function pnlStorageAllowed(rule, user, allowed) {
   if (rule === 'view') return canViewPnl(user, Array.isArray(allowed) ? allowed : DEFAULT_PNL_ALLOWED);
   return false;
 }
+
+/** A storage key is canonical when no path segment is empty, '.' or '..', so it cannot name a file by another route. */
+export const isCanonicalKey = (key) => typeof key === 'string' && key.length > 0 && !key.split('/').some(seg => seg === '' || seg === '.' || seg === '..');
+
+/** A saved Orion report of the P&L kind carries the same figures, so reading it needs P&L access too. */
+export const isPnlReport = (key, stored) => typeof key === 'string' && key.startsWith('analyst/reports/') && !!stored && stored.type === 'pnl';
+
+/**
+ * P&L access is matched on username or email, and people can edit their own email. So an account may
+ * not be given a username or email that is a P&L manager's or is on the access list, unless a P&L
+ * access manager is the one making the change. Identifiers the account already has are not a change.
+ * @param {{ caller: object, current: object, next: string[], allowed: any }} o
+ */
+export function pnlIdentityChangeAllowed({ caller, current, next, allowed }) {
+  const list = Array.isArray(allowed) ? allowed : DEFAULT_PNL_ALLOWED;
+  const privileged = new Set([...PNL_MANAGERS, ...list.map(normalizeId)]);
+  const has = pnlIds(current);
+  const gained = (next || []).map(normalizeId).filter(id => id && privileged.has(id) && !has.includes(id));
+  return gained.length === 0 || canManagePnlAccess(caller);
+}

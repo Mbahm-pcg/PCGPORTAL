@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
-import { canViewPnl, canManagePnlAccess, pnlIds, DEFAULT_PNL_ALLOWED, pnlStorageRule, pnlStorageAllowed } from './pnl-access.mjs';
+import { canViewPnl, canManagePnlAccess, pnlIds, DEFAULT_PNL_ALLOWED, pnlStorageRule, pnlStorageAllowed, isCanonicalKey, isPnlReport, pnlIdentityChangeAllowed } from './pnl-access.mjs';
 
 const mike   = { username: 'mike.bahm', email: 'Mike@PeopleCapitalGroup.com' };
 const ahmed1 = { username: 'ahmed', email: 'ahmed@Peoplecapitalgroup.com' };
@@ -103,5 +103,36 @@ describe('P&L files in shared storage', () => {
     assert.equal(pnlStorageAllowed('view', {}, ['']), false);
     assert.equal(pnlStorageAllowed('view', null, undefined), false);
     assert.equal(pnlStorageAllowed('manage', { username: '', email: '' }, []), false);
+  });
+});
+
+describe('P&L lock-down: other routes to the same figures', () => {
+  test('a key that reaches a file by another route is not canonical', () => {
+    for (const k of ['./pcg_pnl_live_v1', 'x/../pcg_pnl_access_v1', 'a//b', '/pcg_users_v1', 'a/', '..', '.', '']) assert.equal(isCanonicalKey(k), false, k);
+    for (const k of ['pcg_pnl_live_v1', 'analyst/reports/rpt-1', 'analyst/reports-read/12', 'a.b/c-d_e', 'file.v1.json']) assert.equal(isCanonicalKey(k), true, k);
+    assert.equal(isCanonicalKey(null), false);
+  });
+  test('only a saved report of the P&L kind counts as a P&L report', () => {
+    assert.equal(isPnlReport('analyst/reports/rpt-1', { type: 'pnl' }), true);
+    assert.equal(isPnlReport('analyst/reports/rpt-1', { type: 'brief' }), false);
+    assert.equal(isPnlReport('analyst/reports-index', [{ type: 'pnl' }]), false);
+    assert.equal(isPnlReport('pcg_other', { type: 'pnl' }), false);
+    assert.equal(isPnlReport('analyst/reports/rpt-1', null), false);
+  });
+  test('nobody can take on a P&L manager or listed email / username, except through a P&L manager', () => {
+    const list = ['someone@example.com', 'krunal'];
+    const change = (caller, current, next) => pnlIdentityChangeAllowed({ caller, current, next, allowed: list });
+    assert.equal(change(taylor, taylor, ['mike@peoplecapitalgroup.com']), false); // own profile → a manager's email
+    assert.equal(change(taylor, taylor, ['Someone@Example.com']), false);         // own profile → a listed email
+    assert.equal(change(office, taylor, ['krunal']), false);                      // an admin renaming an account onto the list
+    assert.equal(change(office, {}, ['new.user', 'ahmed']), false);               // creating an account under a manager's name
+    assert.equal(change(mike, taylor, ['someone@example.com']), true);            // a P&L manager may
+    assert.equal(change(taylor, taylor, ['taylor.new@example.com']), true);       // an ordinary change
+    assert.equal(change(taylor, taylor, []), true);
+    assert.equal(change(krunal1, krunal1, ['KRUNAL']), true);                     // already theirs: not a change
+  });
+  test('with no stored list the default list is what is protected', () => {
+    assert.equal(pnlIdentityChangeAllowed({ caller: taylor, current: taylor, next: ['krunal@raogroupinc.com'], allowed: undefined }), false);
+    assert.equal(pnlIdentityChangeAllowed({ caller: taylor, current: taylor, next: ['krunal@raogroupinc.com'], allowed: [] }), true);
   });
 });
