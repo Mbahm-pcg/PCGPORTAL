@@ -65,6 +65,11 @@
 [functions.pulse-compare-cron-background]
   schedule = "*/30 * * * *"
 
+# Pulse sales history (pulse_daily_sales) — hourly. Nightly top-up of the last closed days, and the
+# one-time backfill from 2023 a slice at a time until it is complete. -background: 15-minute budget.
+[functions.pulse-history-cron-background]
+  schedule = "20 * * * *"
+
 [functions.system-health-cron]
   schedule = "*/30 * * * *"
 

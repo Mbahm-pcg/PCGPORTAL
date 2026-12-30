@@ -54,6 +54,7 @@ import { TipsReportBuilder } from './src/screens/TipsReportBuilder.jsx';
 import { DistrictAlignmentTool } from './src/screens/DistrictAlignmentTool.jsx';
 import { StoreMap } from './src/screens/StoreMap.jsx';
 import { PropertyMgmt } from './src/screens/PropertyMgmt.jsx';
+import { PulseCompare } from './src/screens/PulseCompare.jsx';
 import { pmCall } from './src/pm-api.mjs';
 import { rentForDays, rentKey } from './src/pnl-rent.mjs';
 import { leasesForStore } from './src/pm-store-match.mjs';
@@ -9994,6 +9995,9 @@ function StoreDetail({ pc, stores, storeData, busDt, th, G, setPulseView, user, 
 
       <PulseComparisonStrip rows={comparisonRows} th={th} G={G} />
 
+      {/* v24.08: this store's week / month / quarter / year comparisons from the sales history */}
+      <PulseCompare th={th} pc={pc} />
+
       {/* Sales by Hour — full-width with 24-hour view + hour list below */}
       <div style={{ background:th.card, borderRadius:'0.75rem', padding:'1.5rem', marginBottom:'1.25rem', border:'1px solid ' + th.cardBorder }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1.25rem', gap:'0.5rem', flexWrap:'wrap' }}>
@@ -13453,6 +13457,10 @@ function AdminPulse({ stores, districts, th, user, users, drillInStore, onClearD
           );
         })()}
       </div>}
+
+      {/* v24.08: week / month / quarter / year comparisons from the sales history (server-scoped to
+             this person's stores) — on the network view, and on a DM's own district landing page. */}
+      {(pulseView === "network" || (isDMUser && pulseView?.level === "district" && pulseView.num === dmDistrict)) && <PulseCompare th={th} />}
 
       {/* ── Non-Open Stores Banner — network view, plus a DM's own district view (their
              landing page; without it a closed store's depressed totals lack context) ── */}
@@ -32025,7 +32033,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v24.07";
+const APP_VERSION = "v24.08";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
