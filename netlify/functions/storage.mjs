@@ -6,6 +6,7 @@ import { sql } from './_shared/db.mjs';
 import { requireActiveUser } from './auth-lib/require-user.js';
 import { reconcileReportRefs, canUploadReportPhotos } from '../../src/report-photos.mjs';
 import { REPORT_PDF_PREFIX } from '../../src/report-pdf-chunks.mjs';
+import { pnlStorageRule, pnlStorageAllowed, PNL_ACCESS_KEY } from '../../src/pnl-access.mjs';
 import { REPORT_INDEX_KEY, REPORT_LEGACY_KEY, REPORT_DELETED_KEY, mergeReportList, missingFromIncoming, addDeleted, deletedIds } from '../../src/report-index.mjs';
 
 // A Daily Report blob (pcg_dr_<id>) — not its legacy photo map (pcg_dr_<id>_photos).
@@ -67,6 +68,27 @@ export default async (request) => {
       siteID: process.env.PCG_SITE_ID,
       token: process.env.PCG_AUTH_TOKEN,
     });
+
+    // v24.06: P&L files follow the P&L access list here on the server, not only in the page
+    // (src/pnl-access.mjs). The figures are read only by people on the list and written only by the
+    // nightly jobs; the list itself is saved only by its managers. Username and email are re-read
+    // from the database (the token carries no email); any failure here refuses the request.
+    const pnlRule = pnlStorageRule(safeKey, action);
+    if (pnlRule && pnlRule !== 'open') {
+      let ok = false;
+      if (pnlRule !== 'deny') {
+        try {
+          const rows = claims.sub != null ? await sql()`SELECT username, email, active FROM users WHERE id = ${claims.sub}`
+            : claims.username ? await sql()`SELECT username, email, active FROM users WHERE lower(username) = ${String(claims.username).toLowerCase()}` : [];
+          const u = rows[0];
+          if (u && u.active !== false) {
+            const list = pnlRule === 'view' ? (await store.get(PNL_ACCESS_KEY, { type: 'json' }))?.data?.allowed : undefined;
+            ok = pnlStorageAllowed(pnlRule, { username: u.username, email: u.email }, list);
+          }
+        } catch (e) { console.warn('[storage] P&L access check failed:', e.message); }
+      }
+      if (!ok) return new Response(JSON.stringify({ error: 'Not allowed' }), { status: 403, headers });
+    }
 
     if (action === 'save') {
       if (!data) return new Response(JSON.stringify({ error: 'Missing data' }), { status: 400, headers });

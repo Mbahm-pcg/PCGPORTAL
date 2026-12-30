@@ -28,3 +28,31 @@ export const canViewPnl = (user, allowed) => {
   const list = Array.isArray(allowed) ? allowed.map(normalizeId) : [];
   return pnlIds(user).some((id) => list.includes(id));
 };
+
+// ── Server rule for P&L files in shared storage (storage.mjs) ───────────────────────────────────
+// Until v24.06 the P&L access list was only applied in the page, so any signed-in user who knew a
+// file name could load the figures directly, or add themselves to the list.
+export const PNL_ACCESS_KEY = 'pcg_pnl_access_v1';
+const PNL_PREFIX = 'pcg_pnl_';
+
+/**
+ * What a storage request for `key` needs:
+ *   null      not a P&L file: this rule does not apply
+ *   'open'    any signed-in user (reading the access list, which the app needs to decide who sees the tab)
+ *   'view'    only someone who can view the P&L (reading the figures)
+ *   'manage'  only someone who can manage P&L access (saving the access list)
+ *   'deny'    nobody through storage (the figures are written by the nightly jobs only; nothing is deleted)
+ */
+export function pnlStorageRule(key, action) {
+  if (typeof key !== 'string' || !key.startsWith(PNL_PREFIX)) return null;
+  if (key === PNL_ACCESS_KEY) return action === 'load' ? 'open' : action === 'save' ? 'manage' : 'deny';
+  return action === 'load' ? 'view' : 'deny';
+}
+
+/** Does `user` ({ username, email }) pass `rule`? `allowed` = the stored list, or anything else for the default. */
+export function pnlStorageAllowed(rule, user, allowed) {
+  if (rule === null || rule === 'open') return true;
+  if (rule === 'manage') return canManagePnlAccess(user);
+  if (rule === 'view') return canViewPnl(user, Array.isArray(allowed) ? allowed : DEFAULT_PNL_ALLOWED);
+  return false;
+}
