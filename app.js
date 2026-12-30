@@ -15119,6 +15119,16 @@ select.tn-blank { cursor: pointer; text-align-last: center; }
     });
   }
 
+  // src/pnl-rent.mjs
+  var pcKey3 = (v) => String(v ?? "").replace(/\D/g, "");
+  function rentForDays(monthRent, days) {
+    if (!monthRent) return null;
+    let total = 0;
+    for (const [m, n] of Object.entries(days || {})) total += (Number(monthRent[m]) || 0) * n / daysInMonth(m);
+    return Math.round(total * 100) / 100;
+  }
+  var rentKey = pcKey3;
+
   // src/pm-store-match.mjs
   var digits3 = (v) => String(v ?? "").replace(/\D/g, "");
   var zip5 = (v) => digits3(v).slice(0, 5);
@@ -39409,7 +39419,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     }
     return false;
   };
-  var APP_VERSION = "v24.04";
+  var APP_VERSION = "v24.05";
   var STORAGE_KEY = "pcg_portal_data_v9";
   var DATA_VERSION = 9;
   function loadFromStorage() {
@@ -45761,6 +45771,28 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
     useEffect33(() => {
       if (selectedStore) window.scrollTo(0, 0);
     }, [selectedStore]);
+    const [period, setPeriod] = useState38("day");
+    const [periods, setPeriods] = useState38(null);
+    const isExecutive = user?.userType === "executive";
+    const [rent, setRent] = useState38(null);
+    useEffect33(() => {
+      cloudLoad("pcg_pnl_periods_v1").then((d) => {
+        if (d?.stores) setPeriods(d);
+      }).catch(() => {
+      });
+    }, []);
+    useEffect33(() => {
+      if (!isExecutive) return;
+      let on = true;
+      pmCall("storeRent").then((d) => {
+        if (on && d?.byStore) setRent(d);
+      }).catch(() => {
+      });
+      return () => {
+        on = false;
+      };
+    }, [isExecutive]);
+    const usePeriod = period !== "day" && !!periods?.stores;
     const isDM = user?.userType === "dm";
     const isManager = user?.userType === "manager";
     useEffect33(() => {
@@ -45776,11 +45808,15 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       return new Set(stores.filter((s) => isManagersStore(s, user)).map((s) => String(s.pc)));
     }, [isManager, stores, user]);
     const visibleStores = React.useMemo(() => {
-      const all = pnl?.stores || [];
-      if (isDM && user.district) return all.filter((s) => String(s.district) === String(user.district));
-      if (isManager) return all.filter((s) => managerStorePCs.has(String(s.pc)));
-      return all;
-    }, [pnl, isDM, isManager, user, managerStorePCs]);
+      const oneDay = pnl?.busDt ? { [String(pnl.busDt).slice(0, 7)]: 1 } : {};
+      const source = usePeriod ? periods.stores.map((s) => ({ pc: s.pc, name: s.name, district: s.district, ...s.periods?.[period] || {} })).filter((s) => s.revenue > 0) : (pnl?.stores || []).map((s) => ({ ...s, daysByMonth: oneDay }));
+      const mine = isDM && user.district ? source.filter((s) => String(s.district) === String(user.district)) : isManager ? source.filter((s) => managerStorePCs.has(String(s.pc))) : source;
+      if (!rent) return mine;
+      return mine.map((s) => {
+        const r = rentForDays(rent.byStore?.[rentKey(s.pc)], s.daysByMonth);
+        return { ...s, rent: r, afterRent: r === null ? null : s.contribution - r };
+      });
+    }, [pnl, periods, period, usePeriod, rent, isDM, isManager, user, managerStorePCs]);
     const ranked = React.useMemo(
       () => [...visibleStores].sort((a, b) => b.contribution - a.contribution),
       [visibleStores]
@@ -45791,10 +45827,11 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         acc.labor += s.labor;
         acc.cogs += s.cogs;
         acc.contribution += s.contribution;
+        if (s.rent != null) acc.rent += s.rent;
         return acc;
-      }, { revenue: 0, labor: 0, cogs: 0, contribution: 0 });
+      }, { revenue: 0, labor: 0, cogs: 0, contribution: 0, rent: 0 });
       const p = (n) => a.revenue > 0 ? n / a.revenue * 100 : 0;
-      return { ...a, marginPct: p(a.contribution), laborPct: p(a.labor), cogsPct: p(a.cogs) };
+      return { ...a, afterRent: a.contribution - a.rent, marginPct: p(a.contribution), laborPct: p(a.labor), cogsPct: p(a.cogs) };
     }, [ranked]);
     useEffect33(() => {
       if (drillInStore && pnl?.stores) {
@@ -45810,9 +45847,46 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       { label: "Labor", value: fmtDollars(header.labor), color: "#f59e0b", sub: fmtPct(header.laborPct) },
       { label: "COGS", value: fmtDollars(header.cogs), color: "#a855f7", sub: fmtPct(header.cogsPct) },
       { label: "Contribution", value: fmtDollars(header.contribution), color: "#22c55e" },
-      { label: "Margin %", value: fmtPct(header.marginPct), color: header.marginPct >= 30 ? "#22c55e" : "#ef4444" }
+      { label: "Margin %", value: fmtPct(header.marginPct), color: header.marginPct >= 30 ? "#22c55e" : "#ef4444" },
+      ...rent ? [
+        { label: "Rent", value: fmtDollars(header.rent), color: "#64748b" },
+        { label: "After rent", value: fmtDollars(header.afterRent), color: header.afterRent >= 0 ? "#22c55e" : "#ef4444" }
+      ] : []
     ];
-    return /* @__PURE__ */ React.createElement("div", { style: { padding: "1rem" } }, /* @__PURE__ */ React.createElement("h2", { style: { fontFamily: "'Raleway'", fontWeight: 800, color: th.text, marginBottom: "1rem" } }, "P&L"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "0.75rem", marginBottom: "1.25rem" } }, kpis.map((k) => /* @__PURE__ */ React.createElement("div", { key: k.label, style: { ...card(th), padding: "1rem 1.125rem", borderTop: `3px solid ${k.color}` } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.45rem", color: th.text } }, k.value), k.sub && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, marginTop: "0.15rem" } }, k.sub), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.68rem", fontWeight: 600, color: th.muted, marginTop: "0.3rem", textTransform: "uppercase", letterSpacing: 0.5 } }, k.label)))), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), overflow: "hidden" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { style: { background: th.sidebar, color: th.muted, textAlign: "left" } }, ["#", "Store", "Revenue", "Labor %", "COGS %", "Contribution", "Margin %", "Method"].map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { padding: "0.6rem 0.75rem", fontWeight: 700 } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, ranked.map((s, i) => /* @__PURE__ */ React.createElement(
+    const fmtDay = (iso4) => iso4 ? (/* @__PURE__ */ new Date(`${iso4}T12:00:00`)).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+    const PERIOD_TABS = [["day", "Day"], ["wtd", "WTD"], ["mtd", "MTD"], ["qtd", "QTD"], ["ytd", "YTD"]];
+    const rangeLabel = (() => {
+      if (!usePeriod) return fmtDay(pnl?.busDt);
+      const start = periods.starts?.[period];
+      const first = ranked.reduce((m, s) => s.first && (!m || s.first < m) ? s.first : m, null);
+      return first && start && first > start ? `Since ${fmtDay(first)} (earlier days are not on file)` : `${fmtDay(start)} \u2013 ${fmtDay(periods.busDt)}`;
+    })();
+    const noRent = rent ? ranked.filter((s) => s.rent == null) : [];
+    const cols = ["#", "Store", "Revenue", "Labor %", "COGS %", "Contribution", "Margin %", ...rent ? ["Rent", "After rent"] : [], ...usePeriod ? [] : ["Method"]];
+    return /* @__PURE__ */ React.createElement("div", { style: { padding: "1rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap", marginBottom: "1rem" } }, /* @__PURE__ */ React.createElement("h2", { style: { fontFamily: "'Raleway'", fontWeight: 800, color: th.text, margin: 0 } }, "P&L"), /* @__PURE__ */ React.createElement("div", { role: "group", "aria-label": "Period", style: { display: "flex", gap: "0.3rem", flexWrap: "wrap" } }, PERIOD_TABS.map(([id, label]) => {
+      const on = period === id, off = id !== "day" && !periods?.stores;
+      return /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          key: id,
+          onClick: () => setPeriod(id),
+          disabled: off,
+          "aria-pressed": on,
+          style: {
+            padding: "0.3rem 0.75rem",
+            borderRadius: "999px",
+            fontSize: "0.78rem",
+            fontWeight: 700,
+            cursor: off ? "default" : "pointer",
+            border: `1px solid ${on ? "#FF671F" : th.cardBorder}`,
+            background: on ? "#FF671F" : "transparent",
+            color: on ? "#fff" : th.text,
+            opacity: off ? 0.45 : 1
+          }
+        },
+        label
+      );
+    })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.8rem", color: th.muted } }, rangeLabel)), !periods?.stores && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.75rem", color: th.muted, marginBottom: "0.75rem" } }, "Week, month, quarter and year to date appear after the next hourly update."), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "0.75rem", marginBottom: "1.25rem" } }, kpis.map((k) => /* @__PURE__ */ React.createElement("div", { key: k.label, style: { ...card(th), padding: "1rem 1.125rem", borderTop: `3px solid ${k.color}` } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: "'Raleway'", fontWeight: 800, fontSize: "1.45rem", color: th.text } }, k.value), k.sub && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.7rem", color: th.muted, marginTop: "0.15rem" } }, k.sub), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.68rem", fontWeight: 600, color: th.muted, marginTop: "0.3rem", textTransform: "uppercase", letterSpacing: 0.5 } }, k.label)))), /* @__PURE__ */ React.createElement("div", { style: { ...card(th), overflow: "hidden" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", { style: { background: th.sidebar, color: th.muted, textAlign: "left" } }, cols.map((h) => /* @__PURE__ */ React.createElement("th", { key: h, style: { padding: "0.6rem 0.75rem", fontWeight: 700 } }, h)))), /* @__PURE__ */ React.createElement("tbody", null, ranked.map((s, i) => /* @__PURE__ */ React.createElement(
       "tr",
       {
         key: s.pc,
@@ -45826,7 +45900,9 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
       /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.75rem" } }, fmtPct(s.cogsPct)),
       /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.75rem", fontWeight: 700 } }, fmtDollars(s.contribution)),
       /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.75rem", color: s.marginPct >= 30 ? "#22c55e" : "#ef4444", fontWeight: 700 } }, fmtPct(s.marginPct)),
-      /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.75rem" } }, /* @__PURE__ */ React.createElement("span", { style: {
+      rent && /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.75rem", color: s.rent == null ? th.muted : th.text } }, s.rent == null ? "\u2014" : fmtDollars(s.rent)),
+      rent && /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.75rem", fontWeight: 700, color: s.afterRent == null ? th.muted : s.afterRent >= 0 ? "#22c55e" : "#ef4444" } }, s.afterRent == null ? "\u2014" : fmtDollars(s.afterRent)),
+      !usePeriod && /* @__PURE__ */ React.createElement("td", { style: { padding: "0.55rem 0.75rem" } }, /* @__PURE__ */ React.createElement("span", { style: {
         fontSize: "0.65rem",
         fontWeight: 700,
         padding: "0.15rem 0.45rem",
@@ -45834,7 +45910,7 @@ Submitting locks the audit \u2014 it can't be edited afterward.`)) return;
         background: s.method === "BOM" ? "#22c55e22" : "#f59e0b22",
         color: s.method === "BOM" ? "#16a34a" : "#d97706"
       } }, s.method === "BOM" ? "BOM" : "est %"))
-    ))))), pnl?.excluded?.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted, marginTop: "0.6rem" } }, "Excluded (missing data): ", pnl.excluded.map((e) => e.name).join(", ")), selectedStore && /* @__PURE__ */ React.createElement(PnLStoreDetail, { store: selectedStore, th, onClose: () => setSelectedStore(null) }));
+    ))))), rent && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted, marginTop: "0.6rem", lineHeight: 1.5 } }, "Rent is shown to executives only. It is the base rent from Property Management, spread evenly across each month's days; taxes, insurance and shared-area charges are not included.", noRent.length > 0 && ` No rent on file for: ${noRent.map((s) => s.name).join(", ")}. The total after rent leaves these out; add the store number and rent under Property Management.`), !usePeriod && pnl?.excluded?.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.72rem", color: th.muted, marginTop: "0.6rem" } }, "Excluded (missing data): ", pnl.excluded.map((e) => e.name).join(", ")), selectedStore && /* @__PURE__ */ React.createElement(PnLStoreDetail, { store: selectedStore, th, onClose: () => setSelectedStore(null) }));
   }
   var HubIcon = ({ d, color, size = 19 }) => /* @__PURE__ */ React.createElement("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: "1.75", strokeLinecap: "round", strokeLinejoin: "round" }, d);
   var HubTile = ({ th, color, icon, name, sub, badge, onClick, pinned, onTogglePin, cta }) => /* @__PURE__ */ React.createElement(

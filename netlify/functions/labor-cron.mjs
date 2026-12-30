@@ -7,6 +7,7 @@ import https from 'node:https';
 import { getStore } from '@netlify/blobs';
 import { lookupUnitCost } from './analyst-lib/cost-lookup.mjs';
 import { computeStorePnL, DEFAULT_COGS_PCT } from './analyst-lib/pnl-calc.mjs';
+import { periodTotals, periodStarts } from '../../src/pnl-periods.mjs';
 import { recordHealth } from './health-lib/record-health.mjs';
 import { parsePaycorPunchMs } from '../../src/paycor-time.mjs';
 import { managerMatches, namesCorrespond, detectManagerCandidate, advanceVacantStreak, suggestUsername, generatePassword, shouldAutoApplyReplace } from '../../src/manager-sync.mjs';
@@ -1618,6 +1619,7 @@ export default async (request, context) => {
       });
       console.log('[labor-cron] Wrote pcg_pnl_live_v1 —', pnlStores.length, 'stores,', pnlExcluded.length, 'excluded');
 
+      const periodStores = [];
       for (const s of pnlStores) {
         const key = `pcg_pnl_store_${s.pc}`;
         let history = { daily: [] };
@@ -1634,8 +1636,25 @@ export default async (request, context) => {
           .sort((a, b) => a.date.localeCompare(b.date))
           .slice(-400);
         await blobStore.setJSON(key, { savedAt: new Date().toISOString(), data: history });
+        periodStores.push({ pc: s.pc, name: s.name, district: s.district, periods: periodTotals(history.daily, busDt) });
       }
       console.log('[labor-cron] Wrote pcg_pnl_store_{pc} history for', pnlStores.length, 'stores');
+
+      // Week / month / quarter / year to date for the P&L page (src/pnl-periods.mjs). A store with
+      // nothing today still has its earlier days, so it is read from its history and kept in.
+      for (const r of storeResults) {
+        if (!r || periodStores.some(p => String(p.pc) === String(r.pc))) continue;
+        try {
+          const existing = await blobStore.get(`pcg_pnl_store_${r.pc}`, { type: 'json' });
+          const daily = existing?.data?.daily || [];
+          if (daily.length) periodStores.push({ pc: r.pc, name: r.name, district: r.district, periods: periodTotals(daily, busDt) });
+        } catch {}
+      }
+      await blobStore.setJSON('pcg_pnl_periods_v1', {
+        savedAt: new Date().toISOString(),
+        data: { busDt, starts: periodStarts(busDt), stores: periodStores },
+      });
+      console.log('[labor-cron] Wrote pcg_pnl_periods_v1 —', periodStores.length, 'stores');
     } catch (e) {
       console.warn('[labor-cron] P&L snapshot write skipped:', e.message);
     }

@@ -55,6 +55,7 @@ import { DistrictAlignmentTool } from './src/screens/DistrictAlignmentTool.jsx';
 import { StoreMap } from './src/screens/StoreMap.jsx';
 import { PropertyMgmt } from './src/screens/PropertyMgmt.jsx';
 import { pmCall } from './src/pm-api.mjs';
+import { rentForDays, rentKey } from './src/pnl-rent.mjs';
 import { leasesForStore } from './src/pm-store-match.mjs';
 // (runLimited: PDF photo loading; form uploads use the hook's own queue)
 
@@ -32024,7 +32025,7 @@ const canManageUser = (actor, target) => {
 // ─── App version (single source of truth) ────────────────────────────────────
 // Bump this on every code change. Rendered in the sidebar footer AND the
 // Admin · System "Portal version / live build" field so they always match.
-const APP_VERSION = "v24.04";
+const APP_VERSION = "v24.05";
 
 // ─── Data Persistence ────────────────────────────────────────────────────────
 const STORAGE_KEY = "pcg_portal_data_v9";
@@ -43177,6 +43178,22 @@ function AdminPnL({ stores, th, user, drillInStore, onClearDrillIn }) {
   // Same drill-in scroll reset as Pulse/Labor — open the store view at the top.
   useEffect(() => { if (selectedStore) window.scrollTo(0, 0); }, [selectedStore]);
 
+  // v24: week / month / quarter / year to date, added up nightly by labor-cron (pcg_pnl_periods_v1).
+  const [period, setPeriod] = useState('day');
+  const [periods, setPeriods] = useState(null);
+  // Rent from Property Management: executives only (not IT). The server refuses everyone else, and
+  // rent is never written into the shared P&L data, so nobody else can load it.
+  const isExecutive = user?.userType === 'executive';
+  const [rent, setRent] = useState(null);
+  useEffect(() => { cloudLoad('pcg_pnl_periods_v1').then(d => { if (d?.stores) setPeriods(d); }).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!isExecutive) return;
+    let on = true;
+    pmCall('storeRent').then(d => { if (on && d?.byStore) setRent(d); }).catch(() => {});
+    return () => { on = false; };
+  }, [isExecutive]);
+  const usePeriod = period !== 'day' && !!periods?.stores;
+
   const isDM = user?.userType === 'dm';
   const isManager = user?.userType === 'manager';
 
@@ -43193,11 +43210,19 @@ function AdminPnL({ stores, th, user, drillInStore, onClearDrillIn }) {
   }, [isManager, stores, user]);
 
   const visibleStores = React.useMemo(() => {
-    const all = pnl?.stores || [];
-    if (isDM && user.district) return all.filter(s => String(s.district) === String(user.district));
-    if (isManager) return all.filter(s => managerStorePCs.has(String(s.pc)));
-    return all;
-  }, [pnl, isDM, isManager, user, managerStorePCs]);
+    const oneDay = pnl?.busDt ? { [String(pnl.busDt).slice(0, 7)]: 1 } : {};
+    const source = usePeriod
+      ? periods.stores.map(s => ({ pc: s.pc, name: s.name, district: s.district, ...(s.periods?.[period] || {}) })).filter(s => s.revenue > 0)
+      : (pnl?.stores || []).map(s => ({ ...s, daysByMonth: oneDay }));
+    const mine = (isDM && user.district) ? source.filter(s => String(s.district) === String(user.district))
+      : isManager ? source.filter(s => managerStorePCs.has(String(s.pc)))
+      : source;
+    if (!rent) return mine;
+    return mine.map(s => {
+      const r = rentForDays(rent.byStore?.[rentKey(s.pc)], s.daysByMonth);
+      return { ...s, rent: r, afterRent: r === null ? null : s.contribution - r };
+    });
+  }, [pnl, periods, period, usePeriod, rent, isDM, isManager, user, managerStorePCs]);
 
   const ranked = React.useMemo(
     () => [...visibleStores].sort((a, b) => b.contribution - a.contribution),
@@ -43206,10 +43231,12 @@ function AdminPnL({ stores, th, user, drillInStore, onClearDrillIn }) {
 
   const header = React.useMemo(() => {
     const a = ranked.reduce((acc, s) => {
-      acc.revenue += s.revenue; acc.labor += s.labor; acc.cogs += s.cogs; acc.contribution += s.contribution; return acc;
-    }, { revenue: 0, labor: 0, cogs: 0, contribution: 0 });
+      acc.revenue += s.revenue; acc.labor += s.labor; acc.cogs += s.cogs; acc.contribution += s.contribution;
+      if (s.rent != null) acc.rent += s.rent;
+      return acc;
+    }, { revenue: 0, labor: 0, cogs: 0, contribution: 0, rent: 0 });
     const p = (n) => (a.revenue > 0 ? (n / a.revenue) * 100 : 0);
-    return { ...a, marginPct: p(a.contribution), laborPct: p(a.labor), cogsPct: p(a.cogs) };
+    return { ...a, afterRent: a.contribution - a.rent, marginPct: p(a.contribution), laborPct: p(a.labor), cogsPct: p(a.cogs) };
   }, [ranked]);
 
   useEffect(() => {
@@ -43229,11 +43256,43 @@ function AdminPnL({ stores, th, user, drillInStore, onClearDrillIn }) {
     { label: 'COGS',         value: fmtDollars(header.cogs),         color: '#a855f7', sub: fmtPct(header.cogsPct) },
     { label: 'Contribution', value: fmtDollars(header.contribution), color: '#22c55e' },
     { label: 'Margin %',     value: fmtPct(header.marginPct),        color: header.marginPct >= 30 ? '#22c55e' : '#ef4444' },
+    ...(rent ? [
+      { label: 'Rent',       value: fmtDollars(header.rent),         color: '#64748b' },
+      { label: 'After rent', value: fmtDollars(header.afterRent),    color: header.afterRent >= 0 ? '#22c55e' : '#ef4444' },
+    ] : []),
   ];
+
+  const fmtDay = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '');
+  const PERIOD_TABS = [['day', 'Day'], ['wtd', 'WTD'], ['mtd', 'MTD'], ['qtd', 'QTD'], ['ytd', 'YTD']];
+  // A period can start later than its calendar start when the P&L history does not reach back that far.
+  const rangeLabel = (() => {
+    if (!usePeriod) return fmtDay(pnl?.busDt);
+    const start = periods.starts?.[period];
+    const first = ranked.reduce((m, s) => (s.first && (!m || s.first < m) ? s.first : m), null);
+    return first && start && first > start ? `Since ${fmtDay(first)} (earlier days are not on file)` : `${fmtDay(start)} – ${fmtDay(periods.busDt)}`;
+  })();
+  const noRent = rent ? ranked.filter(s => s.rent == null) : [];
+  const cols = ['#', 'Store', 'Revenue', 'Labor %', 'COGS %', 'Contribution', 'Margin %', ...(rent ? ['Rent', 'After rent'] : []), ...(usePeriod ? [] : ['Method'])];
 
   return (
     <div style={{ padding: '1rem' }}>
-      <h2 style={{ fontFamily: "'Raleway'", fontWeight: 800, color: th.text, marginBottom: '1rem' }}>P&amp;L</h2>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+        <h2 style={{ fontFamily: "'Raleway'", fontWeight: 800, color: th.text, margin: 0 }}>P&amp;L</h2>
+        <div role="group" aria-label="Period" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+          {PERIOD_TABS.map(([id, label]) => {
+            const on = period === id, off = id !== 'day' && !periods?.stores;
+            return (
+              <button key={id} onClick={() => setPeriod(id)} disabled={off} aria-pressed={on}
+                style={{ padding: '0.3rem 0.75rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 700, cursor: off ? 'default' : 'pointer',
+                  border: `1px solid ${on ? '#FF671F' : th.cardBorder}`, background: on ? '#FF671F' : 'transparent', color: on ? '#fff' : th.text, opacity: off ? 0.45 : 1 }}>{label}</button>
+            );
+          })}
+        </div>
+        <div style={{ fontSize: '0.8rem', color: th.muted }}>{rangeLabel}</div>
+      </div>
+      {!periods?.stores && (
+        <div style={{ fontSize: '0.75rem', color: th.muted, marginBottom: '0.75rem' }}>Week, month, quarter and year to date appear after the next hourly update.</div>
+      )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
         {kpis.map(k => (
@@ -43249,7 +43308,7 @@ function AdminPnL({ stores, th, user, drillInStore, onClearDrillIn }) {
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
           <thead>
             <tr style={{ background: th.sidebar, color: th.muted, textAlign: 'left' }}>
-              {['#', 'Store', 'Revenue', 'Labor %', 'COGS %', 'Contribution', 'Margin %', 'Method'].map(h => (
+              {cols.map(h => (
                 <th key={h} style={{ padding: '0.6rem 0.75rem', fontWeight: 700 }}>{h}</th>
               ))}
             </tr>
@@ -43266,20 +43325,29 @@ function AdminPnL({ stores, th, user, drillInStore, onClearDrillIn }) {
                 <td style={{ padding: '0.55rem 0.75rem' }}>{fmtPct(s.cogsPct)}</td>
                 <td style={{ padding: '0.55rem 0.75rem', fontWeight: 700 }}>{fmtDollars(s.contribution)}</td>
                 <td style={{ padding: '0.55rem 0.75rem', color: s.marginPct >= 30 ? '#22c55e' : '#ef4444', fontWeight: 700 }}>{fmtPct(s.marginPct)}</td>
-                <td style={{ padding: '0.55rem 0.75rem' }}>
+                {rent && <td style={{ padding: '0.55rem 0.75rem', color: s.rent == null ? th.muted : th.text }}>{s.rent == null ? '—' : fmtDollars(s.rent)}</td>}
+                {rent && <td style={{ padding: '0.55rem 0.75rem', fontWeight: 700, color: s.afterRent == null ? th.muted : s.afterRent >= 0 ? '#22c55e' : '#ef4444' }}>{s.afterRent == null ? '—' : fmtDollars(s.afterRent)}</td>}
+                {!usePeriod && <td style={{ padding: '0.55rem 0.75rem' }}>
                   <span style={{
                     fontSize: '0.65rem', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '0.4rem',
                     background: s.method === 'BOM' ? '#22c55e22' : '#f59e0b22',
                     color: s.method === 'BOM' ? '#16a34a' : '#d97706',
                   }}>{s.method === 'BOM' ? 'BOM' : 'est %'}</span>
-                </td>
+                </td>}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {pnl?.excluded?.length > 0 && (
+      {rent && (
+        <div style={{ fontSize: '0.72rem', color: th.muted, marginTop: '0.6rem', lineHeight: 1.5 }}>
+          Rent is shown to executives only. It is the base rent from Property Management, spread evenly across each month's days; taxes, insurance and shared-area charges are not included.
+          {noRent.length > 0 && ` No rent on file for: ${noRent.map(s => s.name).join(', ')}. The total after rent leaves these out; add the store number and rent under Property Management.`}
+        </div>
+      )}
+
+      {!usePeriod && pnl?.excluded?.length > 0 && (
         <div style={{ fontSize: '0.72rem', color: th.muted, marginTop: '0.6rem' }}>
           Excluded (missing data): {pnl.excluded.map(e => e.name).join(', ')}
         </div>

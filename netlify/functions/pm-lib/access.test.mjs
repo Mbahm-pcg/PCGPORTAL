@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pmLevel, pmLevelFresh } from './access.mjs';
+import { pmLevel, pmLevelFresh, pmExecFresh } from './access.mjs';
 
 test('exec and IT are admins', () => {
   assert.equal(pmLevel({ userType: 'executive' }), 'admin');
@@ -33,4 +33,17 @@ test('fresh check: a non-admin token never reaches the database, and a database 
   assert.equal(await pmLevelFresh(async () => { asked = true; return [{ user_type: 'executive', active: true }]; }, { sub: 1, userType: 'dm' }), null);
   assert.equal(asked, false);
   await assert.rejects(pmLevelFresh(fakeDb([], true), { sub: 1, userType: 'executive' }), /db down/);
+});
+
+test('store rent on the P&L: executives only, not IT, re-read from the database', async () => {
+  const exec = fakeDb([{ user_type: 'executive', active: true }]);
+  assert.equal(await pmExecFresh(exec, { sub: 1, userType: 'executive' }), true);
+  assert.equal(await pmExecFresh(fakeDb([{ user_type: 'it', active: true }]), { sub: 1, userType: 'it' }), false);
+  assert.equal(await pmExecFresh(exec, { sub: 1, userType: 'it' }), false);
+  assert.equal(await pmExecFresh(exec, { sub: 1, userType: 'executive', realUserType: 'it' }), false);
+  assert.equal(await pmExecFresh(fakeDb([{ user_type: 'it', active: true }]), { sub: 1, userType: 'executive' }), false);
+  assert.equal(await pmExecFresh(fakeDb([{ user_type: 'executive', active: false }]), { sub: 1, userType: 'executive' }), false);
+  assert.equal(await pmExecFresh(fakeDb([]), { sub: 1, userType: 'executive' }), false);
+  assert.equal(await pmExecFresh(exec, null), false);
+  await assert.rejects(pmExecFresh(fakeDb([], true), { sub: 1, userType: 'executive' }));
 });

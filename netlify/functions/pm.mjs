@@ -35,6 +35,8 @@
 //   POST { action: 'search', q }                      → { q, groups: [{ kind, label, results, more }] }  (pm-lib/search.mjs;
 //        kind = leases | contacts | clauses; a result = { key, lease_id, title, subtitle, snippet?, open: { tab, clause_id? } })
 //   POST { action: 'rentSteps' }                      → { rent_steps }  every live lease's rent schedule, for the rent roll
+//   POST { action: 'storeRent' }                      → { months, byStore, unknown }  EXECUTIVES ONLY (not IT): each store's rent by month
+//        for the last 13 months, for the rent columns on the Finance P&L (src/pnl-rent.mjs)
 //   POST { action: 'views' }                          → { views }  the caller's own saved views of the lease list (pm-lib/views.mjs)
 //   POST { action: 'saveView', id?, name, view }      → { view }   view = { q, filters, sort: { key, dir }, columns }; with id = replace
 //   POST { action: 'renameView', id, name }           → { view }
@@ -47,7 +49,9 @@
 import { sql } from './_shared/db.mjs';
 import { requireActiveUser } from './auth-lib/require-user.js';
 import { ensureTables } from './pm-lib/schema.mjs';
-import { pmLevelFresh } from './pm-lib/access.mjs';
+import { pmLevelFresh, pmExecFresh } from './pm-lib/access.mjs';
+import { storeMonthlyRent } from '../../src/pnl-rent.mjs';
+import { addMonths, monthsFrom } from '../../src/pm-rent-roll.mjs';
 import { cleanProperty, cleanLease, cleanDate, cleanContact, cleanRentStep, cleanClause } from './pm-lib/clean.mjs';
 import { propertyKey } from './pm-lib/import-map.mjs';
 import { buildPayloadFromText } from './pm-lib/import-build.mjs';
@@ -526,6 +530,13 @@ export default async (request) => {
       // Phase 3: search and views. Saved views are the caller's own (by.id), never anyone else's.
       case 'search':     return json(200, { ok: true, ...(await runSearch(db, body.q)) });
       case 'rentSteps':  return json(200, { ok: true, rent_steps: await rowsOf(db, RENT_STEPS_SQL) });
+      case 'storeRent': {
+        if (!(await pmExecFresh(db, authed))) return json(403, { error: 'forbidden' });
+        const today = etDay();
+        const months = monthsFrom(addMonths(today.slice(0, 7), -12), 13); // a week or a year to date can reach back into last year
+        const [leases, steps] = await Promise.all([rowsOf(db, LIST_SQL), rowsOf(db, RENT_STEPS_SQL)]);
+        return json(200, { ok: true, months, ...storeMonthlyRent(leases, steps, months, today) });
+      }
       case 'views':      return json(200, { ok: true, views: await listViews(db, by.id) });
       case 'saveView':   return done(await saveView(db, by.id, body));
       case 'renameView': return done(await renameView(db, by.id, body));

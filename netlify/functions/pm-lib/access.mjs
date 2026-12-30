@@ -20,3 +20,15 @@ export async function pmLevelFresh(db, claims) {
   if (!u || u.active === false) return null;
   return ADMINS.has(u.user_type) ? 'admin' : null;
 }
+
+/**
+ * Executives only, not IT (user decision 2026-12-29): store rent on the P&L. Same fresh, fail-closed
+ * check as pmLevelFresh: the role and active flag are re-read from the database on every request.
+ * @returns {Promise<boolean>}
+ */
+export async function pmExecFresh(db, claims) {
+  if (!claims || (claims.realUserType || claims.userType) !== 'executive') return false;
+  const rows = await db`SELECT user_type, active FROM users WHERE id = ${claims.sub}`;
+  const u = rows[0];
+  return !!u && u.active !== false && u.user_type === 'executive';
+}
