@@ -150,3 +150,23 @@ export function historyScope(claims, stores, districts = []) {
   if (real === 'manager') return claims.storePC ? all.filter(pc => pc === String(claims.storePC)) : [];
   return null;
 }
+
+/**
+ * Tracks stores the POS keeps refusing during one backfill run, so one refused store cannot stall the rest.
+ * A store is set aside for the run after `limit` failures in a row; a success clears its count.
+ * @param {number} [limit]
+ */
+export function refusalTracker(limit = 3) {
+  const streaks = new Map(), blocked = new Set();
+  return {
+    isBlocked: pc => blocked.has(String(pc)),
+    record(pc, ok) {
+      const k = String(pc);
+      if (ok) { streaks.delete(k); return; }
+      const n = (streaks.get(k) || 0) + 1;
+      streaks.set(k, n);
+      if (n >= limit) blocked.add(k);
+    },
+    blocked: () => [...blocked].sort(),
+  };
+}

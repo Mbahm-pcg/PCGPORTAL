@@ -13,7 +13,7 @@ import { sql } from './_shared/db.mjs';
 import { todayET } from './_shared/store-status.mjs';
 import { APIS, apiRoute, postJSON } from './pulse-hourly-snapshot.mjs';
 import { ensureTables, allStores, saveDays, MAX_ATTEMPTS, STATUS_KEY } from './pulse-history-lib/store.mjs';
-import { sumOps, shiftDays, eachDay, HISTORY_START } from '../../src/pulse-history.mjs';
+import { sumOps, shiftDays, eachDay, HISTORY_START, refusalTracker } from '../../src/pulse-history.mjs';
 
 export const config = { schedule: '20 * * * *' };
 
@@ -22,6 +22,7 @@ const CONCURRENCY = 4;              // gentle on the POS: about 40 requests a se
 const TOPUP_DAYS = 4;
 const TOPUP_HOUR_ET = 5;
 const GIVE_UP_AFTER = 40;           // this many failures in a row = the POS is refusing us; stop the run
+const STORE_REFUSED_AFTER = 3;      // this many in a row for one store = set that store aside for the run
 
 async function fetchDay(pc, d) {
   try {
@@ -33,17 +34,23 @@ async function fetchDay(pc, d) {
   }
 }
 
-/** Fetch and save `jobs` ([{ pc, d }]) until done, out of time, or the POS keeps failing. */
+/**
+ * Fetch and save `jobs` ([{ pc, d }]) until done, out of time, or the POS keeps failing.
+ * A store the POS refuses is set aside after a few tries, so its days do not use up the run or trip the give-up count.
+ */
 async function work(db, jobs, deadline) {
-  let next = 0, fetched = 0, failed = 0, streak = 0, stopped = null, lastError = null;
+  let next = 0, fetched = 0, failed = 0, skipped = 0, streak = 0, stopped = null, lastError = null;
+  const refused = refusalTracker(STORE_REFUSED_AFTER);
   const pending = [];
   const flush = async () => { const batch = pending.splice(0); if (batch.length) await saveDays(db, batch); };
   const worker = async () => {
     while (next < jobs.length && !stopped) {
       if (Date.now() > deadline) { stopped = 'out of time'; break; }
       const job = jobs[next++];
+      if (refused.isBlocked(job.pc)) { skipped++; continue; }
       const r = await fetchDay(job.pc, job.d);
       fetched++;
+      refused.record(job.pc, r.ok);
       if (r.ok) streak = 0; else { failed++; lastError = r.error; if (++streak >= GIVE_UP_AFTER) stopped = 'the POS kept failing'; }
       pending.push(r);
       if (pending.length >= 400) await flush();
@@ -51,7 +58,7 @@ async function work(db, jobs, deadline) {
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
   await flush();
-  return { fetched, failed, stopped, lastError, left: jobs.length - next };
+  return { fetched, failed, skipped, refusedStores: refused.blocked(), stopped, lastError, left: jobs.length - next };
 }
 
 export default async () => {
@@ -83,7 +90,7 @@ export default async () => {
     // 2. Backfill, newest first
     const jobs = [];
     for (const d of eachDay(HISTORY_START, yesterday).reverse()) for (const s of stores) if (!done.has(`${s.pc}|${d}`)) jobs.push({ pc: s.pc, d });
-    const backfill = jobs.length ? await work(db, jobs, deadline) : { fetched: 0, failed: 0, stopped: null, lastError: null, left: 0 };
+    const backfill = jobs.length ? await work(db, jobs, deadline) : { fetched: 0, failed: 0, skipped: 0, refusedStores: [], stopped: null, lastError: null, left: 0 };
 
     const [sum] = await db.query(`SELECT count(*)::int AS rows, count(*) FILTER (WHERE has_data)::int AS traded, count(*) FILTER (WHERE NOT ok)::int AS failed,
       min(bus_dt)::text AS earliest, max(bus_dt)::text AS latest FROM pulse_daily_sales`);

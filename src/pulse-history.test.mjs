@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareRanges, rangeSpan, shiftDays, daysBetween, eachDay, lastYear, sumOps, comparePeriods, historyScope } from './pulse-history.mjs';
+import { compareRanges, rangeSpan, shiftDays, daysBetween, eachDay, lastYear, sumOps, comparePeriods, historyScope, refusalTracker } from './pulse-history.mjs';
 
 const R = (start, end) => ({ start, end });
 
@@ -108,4 +108,15 @@ test('historyScope: the same reach as the Pulse page, and nobody else', () => {
   for (const t of ['construction', 'maintenance', 'vendor', 'store_tablet', undefined]) assert.equal(historyScope({ userType: t }, STORES), null);
   assert.equal(historyScope({ userType: 'executive', realUserType: 'manager', storePC: '2' }, STORES).length, 1); // the real role decides
   assert.equal(historyScope(null, STORES), null);
+});
+
+test('refused stores: set aside after three failures in a row, a success resets the count, other stores are unaffected', () => {
+  const t = refusalTracker(3);
+  t.record('345986', false); t.record('345986', false);
+  assert.equal(t.isBlocked('345986'), false);
+  t.record('345986', false);
+  assert.equal(t.isBlocked(345986), true);
+  t.record('300001', false); t.record('300001', false); t.record('300001', true); t.record('300001', false);
+  assert.equal(t.isBlocked('300001'), false);
+  assert.deepEqual(t.blocked(), ['345986']);
 });
